@@ -1,0 +1,21 @@
+{
+  "section_id": "example-data-analytics",
+  "title": "Agentes de Dados, Métricas e Rigor Técnico (Modelo)",
+  "entity_type": "agent",
+  "domain_controller": "niobe",
+  "process_family": "technical-data-analysis",
+  "thematic_scope": "Seção modelo para agentes especializados em análise quantitativa, modelagem de dados e especificações técnicas formais.",
+  "correlated_knowledge_topics": [
+    "data-analysis",
+    "sql",
+    "modeling",
+    "technical-specs"
+  ],
+  "correlated_sections": [
+    "example-software-engineering"
+  ],
+  "entity_count": 1,
+  "entity_ids": [
+    "agent-001"
+  ]
+}

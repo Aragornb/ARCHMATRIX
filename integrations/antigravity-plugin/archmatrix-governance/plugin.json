@@ -1,0 +1,7 @@
+{
+  "name": "archmatrix-governance",
+  "displayName": "ARCHMATRIX Governance Bridge",
+  "version": "1.0.0",
+  "logo": "assets/logo.png",
+  "description": "Ponte portável Multi-OS da ARCHMATRIX para Antigravity: Neo (Nível 0) no portão de entrada e saída, Oracle & Architect (Nível 1), Morpheus/Trinity/Smith (Nível 2), coordenação de Nível 3 e todos os 12 agentes de núcleo."
+}

@@ -1,0 +1,12 @@
+.env
+.env.*
+*.log
+*.bak
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+.vscode/
+.idea/
+node_modules/
+tmp/

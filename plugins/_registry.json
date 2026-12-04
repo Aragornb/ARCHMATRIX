@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.1.0",
+  "last_updated_by": "architect",
+  "total_sections": 3,
+  "total_plugins": 3,
+  "domain_summary": {
+    "niobe": 1,
+    "cypher": 1,
+    "merovingian": 1
+  },
+  "sections": [
+    {
+      "section_id": "example-data-analytics",
+      "title": "Dados, Métricas e Análise Quantitativa (Modelo)",
+      "domain_controller": "niobe",
+      "process_family": "data-analytics-and-standards",
+      "entity_count": 1,
+      "path": "plugins/example-data-analytics"
+    },
+    {
+      "section_id": "example-software-engineering",
+      "title": "Engenharia de Software, APIs e Qualidade (Modelo)",
+      "domain_controller": "cypher",
+      "process_family": "software-engineering-and-qa",
+      "entity_count": 1,
+      "path": "plugins/example-software-engineering"
+    },
+    {
+      "section_id": "example-creative-design",
+      "title": "Design Visual, UI Craft e Narrativa (Modelo)",
+      "domain_controller": "merovingian",
+      "process_family": "creative-design-and-ux",
+      "entity_count": 1,
+      "path": "plugins/example-creative-design"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "skill-001",
+      "alias": "data-quality-checklist",
+      "source_plugin": "archmatrix-starter",
+      "section": "example-data-analytics",
+      "domain_controller": "niobe",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 186,
+        "avg_execution_cost": "low"
+      },
+      "triggers": [
+        "data",
+        "quality",
+        "dataset",
+        "sql",
+        "analytics",
+        "validation",
+        "schema",
+        "metrics"
+      ],
+      "path": "plugins/example-data-analytics/skill-001"
+    },
+    {
+      "id": "skill-002",
+      "alias": "clean-code-review",
+      "source_plugin": "archmatrix-starter",
+      "section": "example-software-engineering",
+      "domain_controller": "cypher",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 185,
+        "avg_execution_cost": "low"
+      },
+      "triggers": [
+        "code",
+        "review",
+        "refactor",
+        "test",
+        "bug",
+        "api",
+        "software",
+        "security"
+      ],
+      "path": "plugins/example-software-engineering/skill-002"
+    },
+    {
+      "id": "skill-003",
+      "alias": "visual-direction-brief",
+      "source_plugin": "archmatrix-starter",
+      "section": "example-creative-design",
+      "domain_controller": "merovingian",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 170,
+        "avg_execution_cost": "low"
+      },
+      "triggers": [
+        "design",
+        "ui",
+        "ux",
+        "visual",
+        "layout",
+        "typography",
+        "brand",
+        "creative"
+      ],
+      "path": "plugins/example-creative-design/skill-003"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "section_id": "example-software-engineering",
+  "title": "Agentes de Engenharia e Arquitetura de Software (Modelo)",
+  "entity_type": "agent",
+  "domain_controller": "cypher",
+  "process_family": "software-architecture-engineering",
+  "thematic_scope": "Seção modelo para agentes especializados em arquitetura, implementação de código limpo, APIs, testes e segurança.",
+  "correlated_knowledge_topics": [
+    "architecture",
+    "implementation",
+    "testing",
+    "security"
+  ],
+  "correlated_sections": [
+    "example-data-analytics",
+    "example-creative-design"
+  ],
+  "entity_count": 1,
+  "entity_ids": [
+    "agent-002"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "skill-003",
+  "alias": "visual-direction-brief",
+  "type": "plugin",
+  "source_plugin": "archmatrix-starter",
+  "section": "example-creative-design",
+  "domain_controller": "merovingian",
+  "status": "active",
+  "version": "1.0.0",
+  "last_validated_commit": "HEAD",
+  "security_clearance": "level-1",
+  "token_profile": {
+    "base_prompt_tokens": 170,
+    "avg_execution_cost": "low"
+  },
+  "triggers": [
+    "design",
+    "ui",
+    "ux",
+    "visual",
+    "layout",
+    "typography",
+    "brand",
+    "creative"
+  ],
+  "allowed_tools": [
+    "read_file"
+  ],
+  "evolution": {
+    "learning_enabled": true,
+    "enforced_by": "morpheus",
+    "feedback_controller": "bugs",
+    "protocol_version": "1.0.0",
+    "lessons_file": "knowledge/lessons-learned.md",
+    "upstream_sync_mode": "direct-and-overlay",
+    "last_evolved_at": null,
+    "lessons_count": 0
+  }
+}

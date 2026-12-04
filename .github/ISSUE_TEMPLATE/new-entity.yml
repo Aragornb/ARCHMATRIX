@@ -1,0 +1,66 @@
+name: Nova Entidade (Skill ou Agente)
+description: Template administrado pelo Bugs para propor ou catalogar uma nova Skill ou Agente em uma seção temática da ARCHMATRIX.
+title: "[CATALOG] "
+labels: ["level-3:bugs", "level-1:architect"]
+body:
+  - type: dropdown
+    id: entity_type
+    attributes:
+      label: Tipo de Entidade
+      options:
+        - plugin (Skill)
+        - agent (Agente)
+    validations:
+      required: true
+  - type: input
+    id: alias
+    attributes:
+      label: Alias (kebab-case)
+      placeholder: ex. meu-novo-plugin
+    validations:
+      required: true
+  - type: input
+    id: section
+    attributes:
+      label: Seção Temática (section-slug)
+      placeholder: ex. example-software-engineering (ou indique "criar nova: <slug>")
+    validations:
+      required: true
+  - type: input
+    id: source_plugin
+    attributes:
+      label: Origem / Pacote
+      placeholder: ex. custom, marketplace, internal
+    validations:
+      required: true
+  - type: dropdown
+    id: domain_controller
+    attributes:
+      label: Controlador de Nível 3
+      options:
+        - cypher (Software, APIs, Cloud, QA)
+        - niobe (Dados, Ciência, Normas, Docs)
+        - merovingian (Design, Criatividade, Mídia)
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objetivo, Correlação Temática e Comportamento Esperado
+      placeholder: Descreva o papel da entidade, como se correlaciona com a seção, entradas/saídas e limites de escopo.
+    validations:
+      required: true
+  - type: input
+    id: triggers
+    attributes:
+      label: Triggers sugeridos
+      placeholder: palavras-chave separadas por vírgula
+    validations:
+      required: true
+  - type: input
+    id: allowed_tools
+    attributes:
+      label: Ferramentas necessárias (allowed_tools)
+      placeholder: ex. read_file, run_command
+    validations:
+      required: true

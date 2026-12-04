@@ -1,0 +1,42 @@
+{
+  "archmatrix-level-0-to-3": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python hooks/matrix_hook_engine.py pre-invocation",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python hooks/matrix_hook_engine.py pre-tool-use",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python hooks/matrix_hook_engine.py post-tool-use",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python hooks/matrix_hook_engine.py stop",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+# ARCHMATRIX Rules for Cursor / Windsurf
+
+- Hierarchy: Level 0 Neo (Entry & Exit Security) -> Level 1 Oracle & Architect (Optimize via _registry.json & thematic sections) -> Level 2 Morpheus, Trinity & Smith (Enforce correctness, quarantine/rollback, and evolution) -> Level 3 Coordinators (Niobe, Cypher, Merovingian, Bugs, Tank, Keymaster) -> Level 4 Execution (plugins/<section>/skill-### and agents/<section>/agent-###).
+- Transversal Bus: Morpheus and Architect exchange information across all levels (0-4) strictly through Tank (payload normalization) and Keymaster (permissions/clearance).
+- Token Economy (Oracle): Always inspect `plugins/_registry.json` and `agents/_registry.json` before loading full `SKILL.md`, `AGENT.md`, or `knowledge/` files.
+- Continuous Learning: After bug fixes or user corrections on a task, update the assigned entity's `knowledge/lessons-learned.md` and `manifest.json` (`evolution`) following `docs/MORPHEUS_EVOLUTION_PROTOCOL.md`.
+- Safe External Research: Audit any external skill/agent with a security scanner (e.g., NVIDIA SkillSpector) and Neo checks before cataloging.
+- Always run `python scripts/validate_matrix.py` after editing `plugins/` or `agents/`.

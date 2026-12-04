@@ -1,0 +1,71 @@
+# Arquitetura ARCHMATRIX
+
+O repositório **ARCHMATRIX** é um template aberto e agnóstico de IDE/LLM para governança, catalogação por seções temáticas de processos, auditoria de segurança e evolução contínua de Skills (Plugins) e Agentes de IA.
+
+## Hierarquia de Níveis (0 a 4)
+
+| Nível | Camada | Entidades | Responsabilidade Principal |
+| :---: | :--- | :--- | :--- |
+| **0** | Segurança (Topo: Entrada e Saída) | `Neo` (`core/level-0-security/neo.md`) | Garante a segurança de **todos os agentes e skills (Níveis 1 a 4)** atuando na **entrada** (prompts, ferramentas, `knowledge/`) e na **saída final de resultados**. |
+| **1** | Orquestração & Otimização | `Oracle`, `Architect` (`core/level-1-orchestration/`) | Atuam após o `Neo` **otimizando a interação com o Nível 2** (`_registry.json`, economia de tokens e seções temáticas). |
+| **2** | Governança & Enforcement | `Morpheus`, `Trinity`, `Smith` (`core/level-2-governance/`) | Recebem a interação otimizada do Nível 1 e **forçam a execução correta (`Trinity`), contenção/rollback (`Smith`) e melhoria contínua (`Morpheus`) do Nível 4**. |
+| **3** | Coordenadores de Domínio e Infra | `Tank`, `Bugs`, `Keymaster`, `Niobe`, `Cypher`, `Merovingian` (`core/level-3-domain-controllers/`) | **Coordenam diretamente** as skills e agentes de Nível 4 (handoff, QA/feedback, permissões e supervisão setorial). |
+| **4** | Execução | `plugins/<section-slug>/skill-###`, `agents/<section-slug>/agent-###` | Executam as tarefas coordenadas pelo Nível 3 sob enforcement do Nível 2 e retornam para auditoria de saída do `Neo`. |
+
+## Seções Temáticas por Semelhança de Processos
+
+Para manter conhecimento e contexto correlacionados dentro de uma mesma temática, o `Architect` organiza todas as entidades de Nível 4 em pastas de seção (`plugins/<section-slug>/` e `agents/<section-slug>/`):
+
+- **Regra de alocação obrigatória:** nenhuma `skill-###` ou `agent-###` pode residir solta na raiz de `plugins/` ou `agents/`.
+- **Reutilização vs. criação:** se já existir uma seção compatível em processo, temática e `domain_controller`, a entidade é alocada nela; caso contrário, o `Architect` cria uma nova seção em `kebab-case` com `_section.json` e `SECTION_CONTEXT.md`.
+
+## Controladores de Domínio (Nível 3)
+
+- **`niobe`**: Dados, ciência, engenharia, análise quantitativa, normas técnicas e documentação formal.
+- **`cypher`**: Engenharia de software, agentes/LLMs, automação, APIs, cloud/deploy, bancos de dados, QA e segurança.
+- **`merovingian`**: Criatividade, design visual, apresentações, estética UI/UX, narrativa e mídia interativa.
+
+## Contratos de Metadados
+
+### `manifest.json`
+Campos obrigatórios:
+- `id`, `alias`, `type` (`"plugin"` | `"agent"`), `source_plugin`, `section`, `domain_controller` (`"niobe"` | `"cypher"` | `"merovingian"`), `status` (`"active"` | `"quarantine"` | `"deprecated"`), `version`, `last_validated_commit`, `security_clearance`, `token_profile` (`base_prompt_tokens`, `avg_execution_cost`), `triggers`, `allowed_tools`, `evolution` (`learning_enabled`, `enforced_by`, `feedback_controller`, `protocol_version`, `lessons_file`, `upstream_sync_mode`, `last_evolved_at`, `lessons_count`).
+
+### `_registry.json`
+`plugins/_registry.json` e `agents/_registry.json` consolidam os blocos `"sections"` e `"plugins"`/`"agents"` consultados pela `Oracle` antes de carregar qualquer `SKILL.md`, `AGENT.md` ou `knowledge/`.
+
+## Fluxo Hierárquico e Conectividade Transversal
+
+```mermaid
+flowchart TD
+    NEO_IN["Nível 0: Neo (Entrada — Segurança Global)"] --> L1["Nível 1: Oracle & Architect (Otimizam interação com Nível 2)"]
+    L1 --> L2["Nível 2: Morpheus, Trinity & Smith (Forçam execução correta e melhoria do Nível 4)"]
+    L2 --> L3["Nível 3: Niobe, Cypher, Merovingian, Bugs, Tank & Keymaster (Coordenam Nível 4)"]
+    L3 --> L4["Nível 4: Seções, Skills & Agentes"]
+    L4 --> NEO_OUT["Nível 0: Neo (Saída — Auditoria Final de Resultados)"]
+
+    BUS["Barramento Tank + Keymaster"]
+    L2 <-->|Morpheus| BUS
+    L1 <-->|Architect| BUS
+    BUS <--> NEO_IN
+    BUS <--> L3
+    BUS <--> L4
+    BUS <--> NEO_OUT
+```
+
+1. **Nível 0 — Entrada (`Neo`):** audita prompts, argumentos de ferramentas e bases `knowledge/` protegendo todos os agentes e skills (Níveis 1 a 4).
+2. **Nível 1 (`Oracle` & `Architect`):** leem exclusivamente `plugins/_registry.json` e `agents/_registry.json` para filtrar domínio/seção temática e otimizar a interação enviada ao Nível 2.
+3. **Nível 2 (`Morpheus`, `Trinity` & `Smith`):** recebem o contexto otimizado do Nível 1 e forçam a execução correta, aderência de escopo e melhoria contínua sobre as entidades de Nível 4.
+4. **Nível 3 (`Niobe`, `Cypher`, `Merovingian`, `Bugs`, `Tank`, `Keymaster`):** coordenam diretamente a execução de Nível 4, validam `allowed_tools` (`Keymaster`), normalizam handoffs (`Tank`) e capturam erros/feedback (`Bugs`).
+5. **Conectividade Transversal:** `Morpheus` e `Architect` comunicam-se com **todos os níveis (0 a 4)** exclusivamente através do barramento **`Tank` + `Keymaster`**.
+6. **Nível 0 — Saída (`Neo`):** audita os resultados finais produzidos no `Stop` / PRs antes da entrega ao usuário; em violações, `Smith` executa quarentena/rollback.
+
+## Integrações Multi-IDE & Multi-LLM
+
+- **Adaptadores universais (`integrations/universal-adapters/`):** arquivos prontos para Claude Code (`CLAUDE.md`), Cursor/Windsurf (`.cursorrules`), Gemini CLI (`GEMINI.md`) e Codex/Copilot (`AGENTS.md`).
+- **Plugin Antigravity portável (`integrations/antigravity-plugin/archmatrix-governance/`):** sincronizado via `python scripts/sync_antigravity_bridge.py`, com os 12 subagentes de núcleo e `hooks.json` executando os Níveis 0–3 de forma independente fora do LLM.
+
+## Validação Local & CI / Guardrails
+
+- **Validação local:** `python scripts/validate_matrix.py` e `python scripts/test_matrix_hooks.py`.
+- **Template GitHub Actions:** mantido em `docs/ci/matrix-guardrails.yml` (mova para `.github/workflows/matrix-guardrails.yml` para habilitar no CI).

@@ -1,0 +1,39 @@
+{
+  "id": "skill-001",
+  "alias": "data-quality-checklist",
+  "type": "plugin",
+  "source_plugin": "archmatrix-starter",
+  "section": "example-data-analytics",
+  "domain_controller": "niobe",
+  "status": "active",
+  "version": "1.0.0",
+  "last_validated_commit": "HEAD",
+  "security_clearance": "level-1",
+  "token_profile": {
+    "base_prompt_tokens": 186,
+    "avg_execution_cost": "low"
+  },
+  "triggers": [
+    "data",
+    "quality",
+    "dataset",
+    "sql",
+    "analytics",
+    "validation",
+    "schema",
+    "metrics"
+  ],
+  "allowed_tools": [
+    "read_file"
+  ],
+  "evolution": {
+    "learning_enabled": true,
+    "enforced_by": "morpheus",
+    "feedback_controller": "bugs",
+    "protocol_version": "1.0.0",
+    "lessons_file": "knowledge/lessons-learned.md",
+    "upstream_sync_mode": "direct-and-overlay",
+    "last_evolved_at": null,
+    "lessons_count": 0
+  }
+}

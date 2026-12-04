@@ -1,0 +1,40 @@
+{
+  "id": "skill-002",
+  "alias": "clean-code-review",
+  "type": "plugin",
+  "source_plugin": "archmatrix-starter",
+  "section": "example-software-engineering",
+  "domain_controller": "cypher",
+  "status": "active",
+  "version": "1.0.0",
+  "last_validated_commit": "HEAD",
+  "security_clearance": "level-3",
+  "token_profile": {
+    "base_prompt_tokens": 185,
+    "avg_execution_cost": "low"
+  },
+  "triggers": [
+    "code",
+    "review",
+    "refactor",
+    "test",
+    "bug",
+    "api",
+    "software",
+    "security"
+  ],
+  "allowed_tools": [
+    "read_file",
+    "run_command"
+  ],
+  "evolution": {
+    "learning_enabled": true,
+    "enforced_by": "morpheus",
+    "feedback_controller": "bugs",
+    "protocol_version": "1.0.0",
+    "lessons_file": "knowledge/lessons-learned.md",
+    "upstream_sync_mode": "direct-and-overlay",
+    "last_evolved_at": null,
+    "lessons_count": 0
+  }
+}

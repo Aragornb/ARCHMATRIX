@@ -1,0 +1,22 @@
+{
+  "section_id": "example-data-analytics",
+  "title": "Dados, Métricas e Análise Quantitativa (Modelo)",
+  "entity_type": "plugin",
+  "domain_controller": "niobe",
+  "process_family": "data-analytics-and-standards",
+  "thematic_scope": "Seção modelo para skills voltadas a análise de dados, qualidade de datasets, validação estatística e documentação técnica rastreável.",
+  "correlated_knowledge_topics": [
+    "data-quality",
+    "analytics",
+    "validation",
+    "metrics",
+    "documentation"
+  ],
+  "correlated_sections": [
+    "example-software-engineering"
+  ],
+  "entity_count": 1,
+  "entity_ids": [
+    "skill-001"
+  ]
+}

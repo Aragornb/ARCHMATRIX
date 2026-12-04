@@ -1,0 +1,45 @@
+name: Pesquisa Segura de Skill ou Agente (Morpheus + Auditoria de Segurança)
+description: Template administrado pelo Bugs para solicitar ao Morpheus pesquisa em repositórios seguros com auditoria obrigatória via NVIDIA SkillSpector (skill-inspector) ou scanner equivalente.
+title: "[SAFE-RESEARCH] "
+labels: ["level-3:bugs", "level-2:morpheus"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Solicitação administrada pelo **Bugs (Nível 3)** para que o **Morpheus (Nível 2)** pesquise
+        novas capacidades exclusivamente em fontes seguras (*allowlist*) em conjunto com um auditor
+        de skills externo (como **NVIDIA SkillSpector / `skill-inspector`**).
+  - type: textarea
+    id: capability_need
+    attributes:
+      label: Necessidade ou Lacuna Identificada
+      placeholder: Descreva qual capacidade está faltando ou precisa ser aprimorada na ARCHMATRIX.
+    validations:
+      required: true
+  - type: input
+    id: target_section
+    attributes:
+      label: Seção Temática e Controlador Alvo
+      placeholder: ex. example-software-engineering (cypher) ou criar nova seção
+    validations:
+      required: true
+  - type: textarea
+    id: candidate_sources
+    attributes:
+      label: Fontes ou Repositórios Seguros Sugeridos
+      placeholder: ex. Marketplaces oficiais, docs oficiais, repositórios verificados no GitHub.
+    validations:
+      required: true
+  - type: checkboxes
+    id: security_gates
+    attributes:
+      label: Portões Obrigatórios Antes da Catalogação
+      options:
+        - label: Morpheus validou que a origem pertence à allowlist de fontes seguras
+          required: true
+        - label: Auditoria de segurança (NVIDIA SkillSpector / skill-inspector ou equivalente) concluída sem risco crítico
+          required: true
+        - label: Neo (segredos/prompt injection) e Trinity (coerência de seção) aprovaram
+          required: true
+        - label: Bugs validou via python scripts/validate_matrix.py e Architect atualizou o catálogo
+          required: true

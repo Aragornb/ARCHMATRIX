@@ -1,0 +1,53 @@
+name: Feedback Evolutivo do Bugs (Aprendizado de Skill/Agente)
+description: Template administrado pelo Bugs para enviar feedback técnico e acionar o Morpheus, forçando a Skill ou Agente designado a executar o protocolo de aprendizado.
+title: "[BUGS-FEEDBACK] "
+labels: ["level-3:bugs", "level-2:morpheus"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Este template é administrado pelo **Bugs (Nível 3)**. O feedback técnico aqui registrado
+        aciona o **Morpheus (Nível 2)** para exigir que a **Skill ou Agente designado** execute
+        o protocolo de aprendizado em `knowledge/lessons-learned.md` e atualize seu `manifest.json`.
+  - type: input
+    id: target_entity
+    attributes:
+      label: Skill ou Agente Designado (ID e Alias)
+      placeholder: ex. skill-001 (data-quality-checklist) ou agent-002 (software-engineer)
+    validations:
+      required: true
+  - type: input
+    id: section
+    attributes:
+      label: Seção Temática (section-slug)
+      placeholder: ex. example-data-analytics ou example-software-engineering
+    validations:
+      required: true
+  - type: textarea
+    id: execution_context
+    attributes:
+      label: Contexto da Execução / Erro Corrigido
+      placeholder: Descreva a tarefa executada, o erro observado ou a correção feita pelo usuário.
+    validations:
+      required: true
+  - type: textarea
+    id: bugs_root_cause
+    attributes:
+      label: Causa Raiz Técnica (Parecer do Bugs)
+      placeholder: Indique a falha de instrução, script, validação, ferramenta ou premissa incorreta.
+    validations:
+      required: true
+  - type: textarea
+    id: actionable_feedback
+    attributes:
+      label: Feedback Acionável para a Skill/Agente Aprender
+      placeholder: O que a Skill ou Agente deve incorporar em knowledge/lessons-learned.md (e promover, se recorrente).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Critério de Validação para Encerramento (Bugs)
+      placeholder: ex. Lição gravada em knowledge/lessons-learned.md, lessons_count incrementado, python scripts/validate_matrix.py sem erros.
+    validations:
+      required: true

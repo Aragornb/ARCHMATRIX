@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.1.0",
+  "last_updated_by": "architect",
+  "total_sections": 3,
+  "total_agents": 3,
+  "domain_summary": {
+    "niobe": 1,
+    "cypher": 1,
+    "merovingian": 1
+  },
+  "sections": [
+    {
+      "section_id": "example-data-analytics",
+      "title": "Agentes de Dados, Métricas e Rigor Técnico (Modelo)",
+      "domain_controller": "niobe",
+      "process_family": "technical-data-analysis",
+      "entity_count": 1,
+      "path": "agents/example-data-analytics"
+    },
+    {
+      "section_id": "example-software-engineering",
+      "title": "Agentes de Engenharia e Arquitetura de Software (Modelo)",
+      "domain_controller": "cypher",
+      "process_family": "software-architecture-engineering",
+      "entity_count": 1,
+      "path": "agents/example-software-engineering"
+    },
+    {
+      "section_id": "example-creative-design",
+      "title": "Agentes de Direção Visual e UI/UX Craft (Modelo)",
+      "domain_controller": "merovingian",
+      "process_family": "creative-direction-craft",
+      "entity_count": 1,
+      "path": "agents/example-creative-design"
+    }
+  ],
+  "agents": [
+    {
+      "id": "agent-001",
+      "alias": "technical-data-analyst",
+      "source_plugin": "archmatrix-starter",
+      "section": "example-data-analytics",
+      "domain_controller": "niobe",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 119,
+        "avg_execution_cost": "low"
+      },
+      "triggers": [
+        "analyst",
+        "data",
+        "metrics",
+        "sql",
+        "statistics",
+        "report",
+        "audit"
+      ],
+      "path": "agents/example-data-analytics/agent-001"
+    },
+    {
+      "id": "agent-002",
+      "alias": "software-engineer",
+      "source_plugin": "archmatrix-starter",
+      "section": "example-software-engineering",
+      "domain_controller": "cypher",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 129,
+        "avg_execution_cost": "low"
+      },
+      "triggers": [
+        "engineer",
+        "software",
+        "code",
+        "architecture",
+        "api",
+        "tests",
+        "bugfix"
+      ],
+      "path": "agents/example-software-engineering/agent-002"
+    },
+    {
+      "id": "agent-003",
+      "alias": "creative-director",
+      "source_plugin": "archmatrix-starter",
+      "section": "example-creative-design",
+      "domain_controller": "merovingian",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 117,
+        "avg_execution_cost": "low"
+      },
+      "triggers": [
+        "creative",
+        "director",
+        "design",
+        "ui",
+        "ux",
+        "visual",
+        "aesthetics"
+      ],
+      "path": "agents/example-creative-design/agent-003"
+    }
+  ]
+}

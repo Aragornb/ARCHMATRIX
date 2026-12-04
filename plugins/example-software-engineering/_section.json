@@ -1,0 +1,23 @@
+{
+  "section_id": "example-software-engineering",
+  "title": "Engenharia de Software, APIs e Qualidade (Modelo)",
+  "entity_type": "plugin",
+  "domain_controller": "cypher",
+  "process_family": "software-engineering-and-qa",
+  "thematic_scope": "Seção modelo para skills voltadas a arquitetura de software, revisão de código, testes automatizados, automação e segurança de aplicações.",
+  "correlated_knowledge_topics": [
+    "clean-code",
+    "code-review",
+    "testing",
+    "security",
+    "api"
+  ],
+  "correlated_sections": [
+    "example-data-analytics",
+    "example-creative-design"
+  ],
+  "entity_count": 1,
+  "entity_ids": [
+    "skill-002"
+  ]
+}

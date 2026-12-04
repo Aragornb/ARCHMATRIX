@@ -1,0 +1,23 @@
+{
+  "section_id": "example-creative-design",
+  "title": "Design Visual, UI Craft e Narrativa (Modelo)",
+  "entity_type": "plugin",
+  "domain_controller": "merovingian",
+  "process_family": "creative-design-and-ux",
+  "thematic_scope": "Seção modelo para skills voltadas a direção visual, design systems, apresentações, copy criativa e experiência estética intencional.",
+  "correlated_knowledge_topics": [
+    "design",
+    "ui",
+    "ux",
+    "typography",
+    "visual-direction",
+    "storytelling"
+  ],
+  "correlated_sections": [
+    "example-software-engineering"
+  ],
+  "entity_count": 1,
+  "entity_ids": [
+    "skill-003"
+  ]
+}

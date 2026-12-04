@@ -1,0 +1,46 @@
+name: Incidente de Quarentena (Neo / Trinity / Bugs / Smith)
+description: Template administrado pelo Bugs para reportar exposição de segredo, prompt injection, drift de domínio ou regressão crítica.
+title: "[QUARANTINE] "
+labels: ["level-3:bugs", "status:quarantine", "level-2:smith"]
+body:
+  - type: input
+    id: entity_id
+    attributes:
+      label: ID da Entidade Afetada
+      placeholder: ex. skill-001 ou agent-002
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Nível de Risco (Neo)
+      options:
+        - CRITICAL
+        - LOW
+    validations:
+      required: true
+  - type: dropdown
+    id: trigger_reason
+    attributes:
+      label: Motivo do Bloqueio
+      options:
+        - Vazamento de segredo / credencial
+        - Prompt injection / envenenamento em knowledge/
+        - Drift de domínio (Trinity)
+        - Falha crítica em script / QA (Bugs)
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Evidências e Arquivos Afetados
+      placeholder: Liste os caminhos exatos, linhas ou commits envolvidos.
+    validations:
+      required: true
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Ação Requerida (Smith / Architect / Morpheus)
+      placeholder: ex. Alterar status para quarantine, executar git revert, corrigir via aprendizado e atualizar _registry.json.
+    validations:
+      required: true

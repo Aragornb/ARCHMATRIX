@@ -1,0 +1,22 @@
+name: Matrix Governance & Guardrails
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-matrix-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Bugs, Architect, Trinity & Neo - Full Integrity & Secret Scan
+        run: python scripts/validate_matrix.py

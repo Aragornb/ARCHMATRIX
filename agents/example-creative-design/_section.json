@@ -1,0 +1,21 @@
+{
+  "section_id": "example-creative-design",
+  "title": "Agentes de Direção Visual e UI/UX Craft (Modelo)",
+  "entity_type": "agent",
+  "domain_controller": "merovingian",
+  "process_family": "creative-direction-craft",
+  "thematic_scope": "Seção modelo para agentes especializados em direção estética, sistemas de design, prototipação visual e narrativa.",
+  "correlated_knowledge_topics": [
+    "creative-direction",
+    "ui-ux",
+    "design-systems",
+    "accessibility"
+  ],
+  "correlated_sections": [
+    "example-software-engineering"
+  ],
+  "entity_count": 1,
+  "entity_ids": [
+    "agent-003"
+  ]
+}
