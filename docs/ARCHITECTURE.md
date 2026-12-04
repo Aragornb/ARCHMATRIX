@@ -68,4 +68,4 @@ flowchart TD
 ## Validação Local & CI / Guardrails
 
 - **Validação local:** `python scripts/validate_matrix.py` e `python scripts/test_matrix_hooks.py`.
-- **Template GitHub Actions:** mantido em `docs/ci/matrix-guardrails.yml` (mova para `.github/workflows/matrix-guardrails.yml` para habilitar no CI).
+- **CI GitHub Actions:** ativo em `.github/workflows/matrix-guardrails.yml` (executa `scripts/validate_matrix.py` e `scripts/test_matrix_hooks.py` em `push`/PR para `main` e execução manual via `workflow_dispatch`).

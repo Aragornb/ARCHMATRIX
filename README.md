@@ -116,12 +116,14 @@ ARCHMATRIX/
 ├── .github/
 │   ├── CODEOWNERS
 │   ├── PULL_REQUEST_TEMPLATE.md
-│   └── ISSUE_TEMPLATE/
-│       ├── bugs-learning-feedback.yml
-│       ├── config.yml
-│       ├── new-entity.yml
-│       ├── quarantine-incident.yml
-│       └── safe-research-request.yml
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bugs-learning-feedback.yml
+│   │   ├── config.yml
+│   │   ├── new-entity.yml
+│   │   ├── quarantine-incident.yml
+│   │   └── safe-research-request.yml
+│   └── workflows/
+│       └── matrix-guardrails.yml        # CI automático (GitHub Actions)
 ├── core/
 │   ├── level-0-security/            # Neo
 │   ├── level-1-orchestration/       # Oracle, Architect
@@ -144,9 +146,7 @@ ARCHMATRIX/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── MIGRATION_GUIDE.md
-│   ├── MORPHEUS_EVOLUTION_PROTOCOL.md
-│   └── ci/
-│       └── matrix-guardrails.yml    # Template de GitHub Actions
+│   └── MORPHEUS_EVOLUTION_PROTOCOL.md
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── LICENSE                          # MIT
@@ -165,7 +165,7 @@ ARCHMATRIX/
 - [Guia de Contribuição](CONTRIBUTING.md)
 - [Política de Segurança e Quarentena](SECURITY.md)
 
-Para ativar o CI automático no GitHub Actions, mova [`docs/ci/matrix-guardrails.yml`](docs/ci/matrix-guardrails.yml) para `.github/workflows/matrix-guardrails.yml`.
+O CI automático do GitHub Actions está ativo em [`.github/workflows/matrix-guardrails.yml`](.github/workflows/matrix-guardrails.yml), executando `scripts/validate_matrix.py` e `scripts/test_matrix_hooks.py` em `push`/`pull_request` para `main` e sob demanda (`workflow_dispatch`).
 
 ---
 
