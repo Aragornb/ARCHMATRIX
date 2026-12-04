@@ -18,6 +18,7 @@ Para manter conhecimento e contexto correlacionados dentro de uma mesma temátic
 
 - **Regra de alocação obrigatória:** nenhuma `skill-###` ou `agent-###` pode residir solta na raiz de `plugins/` ou `agents/`.
 - **Reutilização vs. criação:** se já existir uma seção compatível em processo, temática e `domain_controller`, a entidade é alocada nela; caso contrário, o `Architect` cria uma nova seção em `kebab-case` com `_section.json` e `SECTION_CONTEXT.md`.
+- **Automação na instalação:** `python scripts/organize_catalog.py` (ou `python scripts/sync_antigravity_bridge.py --organize`) descobre skills/agentes locais, audita segredos com o `Neo` e aloca automaticamente cada entidade na seção temática correlacionada por objetivo, área de atuação ou disciplina.
 
 ## Controladores de Domínio (Nível 3)
 
@@ -67,5 +68,5 @@ flowchart TD
 
 ## Validação Local & CI / Guardrails
 
-- **Validação local:** `python scripts/validate_matrix.py` e `python scripts/test_matrix_hooks.py`.
-- **CI GitHub Actions:** ativo em `.github/workflows/matrix-guardrails.yml` (executa `scripts/validate_matrix.py` e `scripts/test_matrix_hooks.py` em `push`/PR para `main` e execução manual via `workflow_dispatch`).
+- **Validação local:** `python scripts/validate_matrix.py`, `python scripts/test_matrix_hooks.py` e `python scripts/test_organize_catalog.py`.
+- **CI GitHub Actions:** ativo em `.github/workflows/matrix-guardrails.yml` (executa `scripts/validate_matrix.py`, `scripts/test_matrix_hooks.py` e `scripts/test_organize_catalog.py` em `push`/PR para `main` e execução manual via `workflow_dispatch`).

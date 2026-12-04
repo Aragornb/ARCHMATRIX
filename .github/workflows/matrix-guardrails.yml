@@ -34,3 +34,6 @@ jobs:
 
       - name: Level 0-3 Lifecycle Hook Engine Test Suite
         run: python scripts/test_matrix_hooks.py
+
+      - name: Automated Section Organizer Test Suite
+        run: python scripts/test_organize_catalog.py

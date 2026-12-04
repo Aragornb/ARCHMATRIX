@@ -79,15 +79,26 @@ cd ARCHMATRIX
 ```bash
 python scripts/validate_matrix.py
 python scripts/test_matrix_hooks.py
+python scripts/test_organize_catalog.py
 ```
 
-### 3. Conecte à sua IDE / LLM preferida
+### 3. Conecte à sua IDE / LLM preferida e organize suas Skills e Agentes
 
 - **Antigravity (com Lifecycle Hooks independentes + 12 subagentes de núcleo):**
   ```bash
   python scripts/sync_antigravity_bridge.py
+  # Ou já instalando e organizando automaticamente suas skills/agentes em seções:
+  python scripts/sync_antigravity_bridge.py --organize
   ```
   Instala o plugin portável `archmatrix-governance` em `~/.gemini/config/plugins/archmatrix-governance/` e registra o caminho do seu clone em `~/.archmatrix/config.json`.
+- **Organização Automática por Contexto e Disciplina (qualquer IDE):**
+  ```bash
+  # Pré-visualizar a classificação automática sem alterar arquivos:
+  python scripts/organize_catalog.py --discover --dry-run
+  # Importar de pastas descobertas ou explícitas para seções temáticas em plugins/ e agents/:
+  python scripts/organize_catalog.py --discover
+  python scripts/organize_catalog.py --source /caminho/suas-skills --reorganize-existing
+  ```
 - **Claude Code, Cursor, Windsurf, Gemini CLI, Codex ou Copilot:**
   Copie o arquivo correspondente de [`integrations/universal-adapters/`](integrations/universal-adapters/README.md) (`CLAUDE.md`, `.cursorrules`, `GEMINI.md` ou `AGENTS.md`) para a raiz do seu projeto.
 
@@ -141,8 +152,10 @@ ARCHMATRIX/
 │   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 12 subagentes
 │   └── universal-adapters/          # CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
 ├── scripts/
+│   ├── organize_catalog.py          # Organizador automático em seções temáticas
 │   ├── sync_antigravity_bridge.py   # Instalador multi-OS da ponte Antigravity
 │   ├── test_matrix_hooks.py         # Suíte de testes dos hooks (Níveis 0-3)
+│   ├── test_organize_catalog.py     # Suíte de testes do organizador de seções
 │   └── validate_matrix.py           # Validador estrutural e scanner de segredos
 ├── docs/
 │   ├── ARCHITECTURE.md
