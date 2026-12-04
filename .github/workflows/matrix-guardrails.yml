@@ -37,3 +37,6 @@ jobs:
 
       - name: Automated Section Organizer Test Suite
         run: python scripts/test_organize_catalog.py
+
+      - name: Autonomous Level 0-3 Installer Test Suite
+        run: python scripts/test_install_archmatrix.py

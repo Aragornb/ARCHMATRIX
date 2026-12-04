@@ -80,15 +80,25 @@ cd ARCHMATRIX
 python scripts/validate_matrix.py
 python scripts/test_matrix_hooks.py
 python scripts/test_organize_catalog.py
+python scripts/test_install_archmatrix.py
 ```
 
-### 3. Conecte à sua IDE / LLM preferida e organize suas Skills e Agentes
+### 3. Ative a autonomia dos Níveis 0–3 na sua IDE e organize suas Skills/Agentes
 
-- **Antigravity (com Lifecycle Hooks independentes + 12 subagentes de núcleo):**
+- **Instalação Unificada de Autonomia (Antigravity, Claude Code hooks, Cursor, Gemini CLI, Codex + Git Hooks):**
+  ```bash
+  # Pré-visualizar o que será configurado na sua IDE e no Git local:
+  python scripts/install_archmatrix.py --dry-run
+
+  # Instalar autonomia Níveis 0–3 + verificar funcionamento ao vivo:
+  python scripts/install_archmatrix.py
+
+  # Ou instalar autonomia já organizando automaticamente suas skills e agentes em seções:
+  python scripts/install_archmatrix.py --organize
+  ```
+- **Somente ponte Antigravity (plugin `archmatrix-governance`):**
   ```bash
   python scripts/sync_antigravity_bridge.py
-  # Ou já instalando e organizando automaticamente suas skills/agentes em seções:
-  python scripts/sync_antigravity_bridge.py --organize
   ```
   Instala o plugin portável `archmatrix-governance` em `~/.gemini/config/plugins/archmatrix-governance/` e registra o caminho do seu clone em `~/.archmatrix/config.json`.
 - **Organização Automática por Contexto e Disciplina (qualquer IDE):**
@@ -99,8 +109,8 @@ python scripts/test_organize_catalog.py
   python scripts/organize_catalog.py --discover
   python scripts/organize_catalog.py --source /caminho/suas-skills --reorganize-existing
   ```
-- **Claude Code, Cursor, Windsurf, Gemini CLI, Codex ou Copilot:**
-  Copie o arquivo correspondente de [`integrations/universal-adapters/`](integrations/universal-adapters/README.md) (`CLAUDE.md`, `.cursorrules`, `GEMINI.md` ou `AGENTS.md`) para a raiz do seu projeto.
+- **Adaptadores manuais (Claude Code, Cursor, Windsurf, Gemini CLI, Codex ou Copilot):**
+  Consulte [`integrations/universal-adapters/`](integrations/universal-adapters/README.md) caso prefira copiar os arquivos manualmente para um projeto específico.
 
 ---
 
@@ -152,8 +162,10 @@ ARCHMATRIX/
 │   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 12 subagentes
 │   └── universal-adapters/          # CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
 ├── scripts/
+│   ├── install_archmatrix.py        # Instalador unificado de autonomia Níveis 0-3
 │   ├── organize_catalog.py          # Organizador automático em seções temáticas
 │   ├── sync_antigravity_bridge.py   # Instalador multi-OS da ponte Antigravity
+│   ├── test_install_archmatrix.py   # Suíte de testes do instalador autônomo
 │   ├── test_matrix_hooks.py         # Suíte de testes dos hooks (Níveis 0-3)
 │   ├── test_organize_catalog.py     # Suíte de testes do organizador de seções
 │   └── validate_matrix.py           # Validador estrutural e scanner de segredos

@@ -2,6 +2,20 @@
 
 Estes adaptadores permitem usar a arquitetura **ARCHMATRIX** em qualquer IDE ou cliente de IA, independentemente do modelo subjacente (Gemini, Claude, GPT/Codex, modelos locais via Ollama/vLLM, etc.).
 
+## Instalação Automatizada da Autonomia (Níveis 0–3)
+
+Em vez de copiar arquivos manualmente, você pode ativar automaticamente os agentes de hierarquia 0–3, hooks nativos e guardrails de Git com um único comando:
+
+```bash
+python scripts/install_archmatrix.py --ide auto   # ou: all | antigravity | claude | cursor | gemini-cli | codex
+```
+
+Para pré-visualizar sem gravar arquivos use `--dry-run`, e para já organizar suas skills/agentes em seções adicione `--organize`.
+
+---
+
+## Instalação Manual por IDE
+
 | Ferramenta / IDE | Arquivo Adaptador | Onde colocar no seu projeto ou home |
 | :--- | :--- | :--- |
 | **Antigravity IDE / CLI** | Plugin [`../antigravity-plugin/archmatrix-governance/`](../antigravity-plugin/archmatrix-governance/) | Execute `python scripts/sync_antigravity_bridge.py` (instala em `~/.gemini/config/plugins/archmatrix-governance/`) |

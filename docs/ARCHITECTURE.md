@@ -63,10 +63,11 @@ flowchart TD
 
 ## Integrações Multi-IDE & Multi-LLM
 
+- **Instalador unificado de autonomia (`scripts/install_archmatrix.py`):** configura automaticamente os Níveis 0–3 nas IDEs detectadas (`Antigravity`, hooks nativos de `Claude Code` via `--format claude`, regras do `Cursor`, adaptadores `Gemini CLI`/`Codex`), instala hooks Git locais (`pre-commit`/`pre-push`) e valida o funcionamento ao vivo.
 - **Adaptadores universais (`integrations/universal-adapters/`):** arquivos prontos para Claude Code (`CLAUDE.md`), Cursor/Windsurf (`.cursorrules`), Gemini CLI (`GEMINI.md`) e Codex/Copilot (`AGENTS.md`).
-- **Plugin Antigravity portável (`integrations/antigravity-plugin/archmatrix-governance/`):** sincronizado via `python scripts/sync_antigravity_bridge.py`, com os 12 subagentes de núcleo e `hooks.json` executando os Níveis 0–3 de forma independente fora do LLM.
+- **Plugin Antigravity portável (`integrations/antigravity-plugin/archmatrix-governance/`):** sincronizado via `python scripts/sync_antigravity_bridge.py` (ou `install_archmatrix.py`), com os 12 subagentes de núcleo e `hooks.json` executando os Níveis 0–3 de forma independente fora do LLM.
 
 ## Validação Local & CI / Guardrails
 
-- **Validação local:** `python scripts/validate_matrix.py`, `python scripts/test_matrix_hooks.py` e `python scripts/test_organize_catalog.py`.
-- **CI GitHub Actions:** ativo em `.github/workflows/matrix-guardrails.yml` (executa `scripts/validate_matrix.py`, `scripts/test_matrix_hooks.py` e `scripts/test_organize_catalog.py` em `push`/PR para `main` e execução manual via `workflow_dispatch`).
+- **Validação local:** `python scripts/validate_matrix.py`, `python scripts/test_matrix_hooks.py`, `python scripts/test_organize_catalog.py` e `python scripts/test_install_archmatrix.py`.
+- **CI GitHub Actions:** ativo em `.github/workflows/matrix-guardrails.yml` (executa `scripts/validate_matrix.py`, `scripts/test_matrix_hooks.py`, `scripts/test_organize_catalog.py` e `scripts/test_install_archmatrix.py` em `push`/PR para `main` e execução manual via `workflow_dispatch`).

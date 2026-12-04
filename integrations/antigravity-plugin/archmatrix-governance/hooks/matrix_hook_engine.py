@@ -654,17 +654,120 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
     return {}
 
 
+def parse_output_format(argv: list[str]) -> str:
+    fmt = "antigravity"
+    idx = 2
+    while idx < len(argv):
+        arg = argv[idx].strip()
+        if arg == "--format" and idx + 1 < len(argv):
+            fmt = argv[idx + 1].strip().lower()
+            idx += 2
+            continue
+        if arg.startswith("--format="):
+            fmt = arg.split("=", 1)[1].strip().lower()
+        idx += 1
+    return fmt if fmt in ("antigravity", "claude") else "antigravity"
+
+
+def normalize_claude_payload(event: str, payload: dict[str, Any]) -> dict[str, Any]:
+    norm = dict(payload)
+    if "conversationId" not in norm and "session_id" in norm:
+        norm["conversationId"] = norm["session_id"]
+    if "lastUserInput" not in norm and "prompt" in norm:
+        norm["lastUserInput"] = norm["prompt"]
+    if "transcriptPath" not in norm and "transcript_path" in norm:
+        norm["transcriptPath"] = norm["transcript_path"]
+
+    if event in ("pre-tool-use", "post-tool-use") and "toolCall" not in norm and "tool_name" in norm:
+        raw_name = str(norm.get("tool_name") or "")
+        tool_input = norm.get("tool_input") if isinstance(norm.get("tool_input"), dict) else {}
+        mapped_args: dict[str, Any] = dict(tool_input)
+        if raw_name == "Bash":
+            mapped_name = "run_command"
+            mapped_args["CommandLine"] = str(tool_input.get("command") or "")
+        elif raw_name == "Write":
+            mapped_name = "write_file"
+            mapped_args["Path"] = str(tool_input.get("file_path") or "")
+            if "content" in tool_input:
+                mapped_args["Content"] = tool_input["content"]
+        elif raw_name in ("Edit", "MultiEdit"):
+            mapped_name = "edit_file"
+            mapped_args["Path"] = str(tool_input.get("file_path") or "")
+        else:
+            mapped_name = raw_name
+        norm["toolCall"] = {"name": mapped_name, "args": mapped_args}
+
+        if event == "post-tool-use" and "error" not in norm:
+            tr = norm.get("tool_response")
+            if isinstance(tr, dict):
+                if tr.get("error"):
+                    norm["error"] = str(tr["error"])
+                elif tr.get("is_error") and tr.get("stderr"):
+                    norm["error"] = str(tr["stderr"])
+            elif isinstance(tr, str) and tr.lower().startswith("error"):
+                norm["error"] = tr
+
+    if event == "stop":
+        if "continuationActive" not in norm and "stop_hook_active" in norm:
+            norm["continuationActive"] = bool(norm["stop_hook_active"])
+        norm.setdefault("terminationReason", "NO_TOOL_CALL")
+        norm.setdefault("fullyIdle", True)
+
+    return norm
+
+
+def format_claude_result(event: str, result: dict[str, Any]) -> dict[str, Any]:
+    if event == "pre-invocation":
+        steps = result.get("injectSteps")
+        if isinstance(steps, list) and steps:
+            msg = steps[0].get("systemMessage", {}).get("systemMessage", "")
+            if msg:
+                return {
+                    "hookSpecificOutput": {
+                        "hookEventName": "UserPromptSubmit",
+                        "additionalContext": msg,
+                    }
+                }
+        return {}
+
+    if event == "pre-tool-use":
+        decision = result.get("decision")
+        if decision in ("deny", "ask"):
+            return {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": decision,
+                    "permissionDecisionReason": result.get("reason", ""),
+                }
+            }
+        return {}
+
+    if event == "stop":
+        if result.get("decision") == "continue":
+            return {
+                "decision": "block",
+                "reason": result.get("reason", ""),
+            }
+        return {}
+
+    return {}
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print("{}")
         return 0
 
     event = sys.argv[1].strip().lower()
+    output_format = parse_output_format(sys.argv)
     try:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
     except Exception:
         payload = {}
+
+    if output_format == "claude" and isinstance(payload, dict):
+        payload = normalize_claude_payload(event, payload)
 
     data_dir = get_plugin_data_dir()
     matrix_root = resolve_matrix_root(payload)
@@ -696,6 +799,9 @@ def main() -> int:
             }
         else:
             result = {}
+
+    if output_format == "claude":
+        result = format_claude_result(event, result)
 
     print(json.dumps(result, ensure_ascii=False))
     return 0
