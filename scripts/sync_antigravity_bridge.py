@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -21,20 +22,35 @@ DEFAULT_CONFIG_PATH = Path.home() / ".archmatrix" / "config.json"
 def sync_bridge(dst_plugin: Path, config_path: Path) -> None:
     if not SRC_PLUGIN.is_dir():
         raise FileNotFoundError(f"Source bridge plugin not found: {SRC_PLUGIN}")
+    if dst_plugin.is_symlink():
+        raise ValueError(f"Refusing to overwrite symlink target: {dst_plugin}")
 
-    dst_plugin.parent.mkdir(parents=True, exist_ok=True)
-    if dst_plugin.exists():
-        shutil.rmtree(dst_plugin)
-    shutil.copytree(SRC_PLUGIN, dst_plugin)
+    resolved_dst = dst_plugin.resolve(strict=False)
+    home_resolved = Path.home().resolve(strict=False)
+    if (
+        resolved_dst.name != "archmatrix-governance"
+        or resolved_dst == home_resolved
+        or resolved_dst.parent == resolved_dst
+    ):
+        raise ValueError(
+            f"Unsafe target directory '{dst_plugin}'; final directory name must be 'archmatrix-governance'."
+        )
+
+    resolved_dst.parent.mkdir(parents=True, exist_ok=True)
+    if resolved_dst.exists():
+        shutil.rmtree(resolved_dst)
+    shutil.copytree(SRC_PLUGIN, resolved_dst, symlinks=False)
 
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(
         json.dumps({"archmatrix_root": str(MATRIX_ROOT)}, indent=2) + "\n",
         encoding="utf-8",
     )
+    if os.name != "nt":
+        config_path.chmod(0o600)
 
-    installed_files = sorted(p.relative_to(dst_plugin) for p in dst_plugin.rglob("*") if p.is_file())
-    print(f"Synced archmatrix-governance bridge to {dst_plugin} ({len(installed_files)} files)")
+    installed_files = sorted(p.relative_to(resolved_dst) for p in resolved_dst.rglob("*") if p.is_file())
+    print(f"Synced archmatrix-governance bridge to {resolved_dst} ({len(installed_files)} files)")
     print(f"Recorded ARCHMATRIX root in {config_path}: {MATRIX_ROOT}")
 
 

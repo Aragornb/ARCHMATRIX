@@ -50,8 +50,20 @@ REQUIRED_SECTION_KEYS = (
 VALID_CONTROLLERS = ("niobe", "cypher", "merovingian")
 VALID_SYNC_MODES = ("overlay", "direct-and-overlay")
 SECRET_PATTERN = re.compile(
-    r"(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36}|AKIA[0-9A-Z]{16})"
+    r"(?:"
+    r"sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}"
+    r"|gh[pousr]_[A-Za-z0-9]{30,}"
+    r"|github_pat_[A-Za-z0-9_]{30,}"
+    r"|AKIA[0-9A-Z]{16}"
+    r"|AIza[0-9A-Za-z_-]{35}"
+    r"|xox[baprs]-[0-9A-Za-z-]{10,}"
+    r"|-----BEGIN\s+(?:[A-Z0-9]+\s+){0,3}PRIVATE KEY-----"
+    r"|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
+    r"|(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqps?)://[^\s:@/]+:[^\s@/]+@[^\s/]+"
+    r")"
 )
+FORBIDDEN_FILENAMES = {".env", "credentials.json"}
+FORBIDDEN_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".kdbx"}
 
 
 def validate_group(
@@ -198,19 +210,23 @@ def validate_all_json_files() -> int:
 
 def scan_secrets() -> list[tuple[Path, str]]:
     hits: list[tuple[Path, str]] = []
-    for sub in ("plugins", "agents", "core", "integrations"):
-        base = ROOT / sub
-        if not base.exists():
+    for file_path in ROOT.rglob("*"):
+        if ".git" in file_path.parts or file_path.is_symlink() or not file_path.is_file():
             continue
-        for file_path in base.rglob("*"):
-            if not file_path.is_file():
-                continue
-            try:
-                content = file_path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                continue
-            for match in SECRET_PATTERN.finditer(content):
-                hits.append((file_path, match.group(0)))
+        name = file_path.name
+        if (
+            name in FORBIDDEN_FILENAMES
+            or (name.startswith(".env.") and name != ".env.example")
+            or file_path.suffix.lower() in FORBIDDEN_SUFFIXES
+        ):
+            hits.append((file_path, f"forbidden_file:{name}"))
+            continue
+        try:
+            content = file_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for match in SECRET_PATTERN.finditer(content):
+            hits.append((file_path, match.group(0)))
     return hits
 
 

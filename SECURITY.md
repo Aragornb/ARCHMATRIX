@@ -17,3 +17,7 @@ Ao detectar vazamento de credenciais, *prompt injection* ou desvio grave de esco
 2. Altere `"status"` no `manifest.json` da entidade afetada para `"quarantine"` e atualize `plugins/_registry.json` ou `agents/_registry.json` para impedir sua seleção pela `Oracle`.
 3. Reverta o commit problemático na branch `main` com `git revert <sha>`.
 4. Somente após remediação e nova validação completa (`python scripts/validate_matrix.py` + revisão `Neo`/`Trinity`) a entidade pode retornar para `"active"`.
+
+## 3. Reporte Responsável de Vulnerabilidades
+
+Se você identificar uma vulnerabilidade de segurança, vazamento de credenciais ou bypass nos guardrails deste repositório, **não abra uma issue pública**. Utilize o recurso **GitHub Private Vulnerability Reporting** na aba **Security → Advisories → Report a vulnerability** do repositório.

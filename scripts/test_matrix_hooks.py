@@ -259,7 +259,130 @@ def main() -> int:
             f"Expected Neo exit gate reason, got: {s_exit_block}"
         )
 
-    print("[TEST SUITE] All 11 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 12. PreToolUse: path traversal & relative path into core/ cannot bypass Keymaster
+        for bad_core_path in (
+            str(MATRIX_ROOT / "README.md" / ".." / "core" / "level-0-security" / "neo.md"),
+            "core/level-0-security/neo.md",
+        ):
+            t_core_bypass = run_hook(
+                "pre-tool-use",
+                {
+                    "conversationId": "conv-test-9",
+                    "cwd": str(MATRIX_ROOT),
+                    "lastUserInput": "Atualizar arquivo",
+                    "toolCall": {
+                        "id": "t7",
+                        "name": "edit_file",
+                        "args": {"Path": bad_core_path},
+                    },
+                },
+                data_dir,
+            )
+            assert t_core_bypass.get("decision") == "ask", (
+                f"Expected Keymaster ask for '{bad_core_path}', got: {t_core_bypass}"
+            )
+
+        # 13. PreToolUse: relative & traversal orphan entity paths blocked by Trinity + Architect
+        for bad_orphan_path in (
+            "plugins/skill-999/SKILL.md",
+            str(MATRIX_ROOT / "plugins" / "example-data-analytics" / ".." / "skill-999" / "SKILL.md"),
+        ):
+            t_orphan_bypass = run_hook(
+                "pre-tool-use",
+                {
+                    "conversationId": "conv-test-9",
+                    "cwd": str(MATRIX_ROOT),
+                    "lastUserInput": "Criar skill",
+                    "toolCall": {
+                        "id": "t8",
+                        "name": "write_file",
+                        "args": {"Path": bad_orphan_path},
+                    },
+                },
+                data_dir,
+            )
+            assert t_orphan_bypass.get("decision") == "deny", (
+                f"Expected Trinity+Architect deny for '{bad_orphan_path}', got: {t_orphan_bypass}"
+            )
+
+        # 14. PreToolUse: destructive plugin command with 'archmatrix-governance' comment still denied
+        t_rm_bypass = run_hook(
+            "pre-tool-use",
+            {
+                "conversationId": "conv-test-9",
+                "lastUserInput": "Limpar plugins",
+                "toolCall": {
+                    "id": "t9",
+                    "name": "run_command",
+                    "args": {"CommandLine": "rm -rf ~/.gemini/config/plugins/other # archmatrix-governance"},
+                },
+            },
+            data_dir,
+        )
+        assert t_rm_bypass.get("decision") == "deny", (
+            f"Expected Keymaster deny on destructive comment bypass, got: {t_rm_bypass}"
+        )
+
+        # 15. PreToolUse: expanded Neo secret patterns (github_pat, AIza, PEM key)
+        expanded_secrets = (
+            "github_pat_" + ("A" * 36),
+            "AIza" + ("B" * 35),
+            "-----BEGIN RSA " + "PRIVATE KEY-----",
+        )
+        for idx, sec_val in enumerate(expanded_secrets, start=10):
+            t_sec_exp = run_hook(
+                "pre-tool-use",
+                {
+                    "conversationId": "conv-test-9",
+                    "lastUserInput": "Escrever arquivo",
+                    "toolCall": {
+                        "id": f"t{idx}",
+                        "name": "write_file",
+                        "args": {"Path": "tmp/out.txt", "Content": sec_val},
+                    },
+                },
+                data_dir,
+            )
+            assert t_sec_exp.get("decision") == "deny", (
+                f"Expected Neo deny for expanded secret #{idx}, got: {t_sec_exp}"
+            )
+
+        # 16. PostToolUse: error containing secret is redacted before writing bugs_feedback_queue.jsonl
+        err_secret = "AIza" + ("C" * 35)
+        run_hook(
+            "post-tool-use",
+            {
+                "conversationId": "conv-test-10",
+                "stepIdx": 1,
+                "error": f"Auth failed with key {err_secret}",
+                "toolCall": {"id": "t13", "name": "run_command", "args": {"CommandLine": "python check.py"}},
+            },
+            data_dir,
+        )
+        queue_text = (data_dir / "bugs_feedback_queue.jsonl").read_text(encoding="utf-8")
+        assert err_secret not in queue_text, "Raw secret leaked into bugs_feedback_queue.jsonl!"
+        assert "[REDACTED_SECRET]" in queue_text, "Expected [REDACTED_SECRET] in bugs_feedback_queue.jsonl"
+
+        # 17. PreToolUse: keywords ('core', 'neo') in user prompt do NOT bypass core/ approval
+        t_kw_bypass = run_hook(
+            "pre-tool-use",
+            {
+                "conversationId": "conv-test-11",
+                "cwd": str(MATRIX_ROOT),
+                "lastUserInput": "Alterar core neo imediatamente",
+                "toolCall": {
+                    "id": "t14",
+                    "name": "edit_file",
+                    "args": {"Path": str(MATRIX_ROOT / "core" / "level-0-security" / "neo.md")},
+                },
+            },
+            data_dir,
+        )
+        assert t_kw_bypass.get("decision") == "ask", (
+            f"Expected Keymaster ask even with keywords in prompt, got: {t_kw_bypass}"
+        )
+
+    print("[TEST SUITE] All 17 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 

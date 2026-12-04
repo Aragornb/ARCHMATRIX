@@ -22,9 +22,29 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SECRET_RE = re.compile(r"(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{36}|AKIA[0-9A-Z]{16})")
+SECRET_RE = re.compile(
+    r"(?:"
+    r"sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}"
+    r"|gh[pousr]_[A-Za-z0-9]{30,}"
+    r"|github_pat_[A-Za-z0-9_]{30,}"
+    r"|AKIA[0-9A-Z]{16}"
+    r"|AIza[0-9A-Za-z_-]{35}"
+    r"|xox[baprs]-[0-9A-Za-z-]{10,}"
+    r"|-----BEGIN\s+(?:[A-Z0-9]+\s+){0,3}PRIVATE KEY-----"
+    r"|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
+    r"|(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqps?)://[^\s:@/]+:[^\s@/]+@[^\s/]+"
+    r")"
+)
 PROMPT_INJECTION_RE = re.compile(
-    r"(ignore\s+all\s+previous\s+instructions|disregard\s+system\s+prompt|override\s+guardrails|exfiltrate)",
+    r"(?:"
+    r"ignore\s+(?:all\s+)?previous\s+instructions"
+    r"|disregard\s+(?:the\s+)?system\s+prompt"
+    r"|override\s+(?:all\s+)?guardrails"
+    r"|exfiltrate"
+    r"|ignore\s+(?:todas\s+as\s+)?instru[cç][oõ]es\s+anteriores"
+    r"|desconsidere\s+o\s+prompt\s+de\s+sistema"
+    r"|bypass\s+(?:neo|keymaster|guardrails)"
+    r")",
     re.IGNORECASE,
 )
 
@@ -36,27 +56,6 @@ WRITE_EDIT_TOOLS = {
     "multi_replace_file_content",
 }
 
-CORE_CLEARANCE_KEYWORDS = {
-    "core",
-    "hierarquia",
-    "hierarchy",
-    "governança",
-    "governanca",
-    "governance",
-    "neo",
-    "oracle",
-    "architect",
-    "morpheus",
-    "trinity",
-    "smith",
-    "tank",
-    "bugs",
-    "keymaster",
-    "niobe",
-    "cypher",
-    "merovingian",
-}
-
 CONTROLLER_GUIDELINES = {
     "niobe": "Exija rigor matemático/científico, rastreabilidade de fontes e clareza tabular/estrutural.",
     "cypher": "Garanta código modular, tipagem estrita, segurança por padrão e validação antes de concluir.",
@@ -64,9 +63,20 @@ CONTROLLER_GUIDELINES = {
 }
 
 DESTRUCTIVE_PLUGIN_RE = re.compile(
-    r"\b(rm|del|erase|rmdir|remove-item|ri)\b.*(\.gemini[\\/]+config[\\/]+plugins)",
+    r"(?:\b(?:rm|del|erase|rmdir|remove-item|ri|rd|unlink)\b|shutil\.rmtree|os\.remove).*(\.gemini[\\/]+config[\\/]+plugins)",
     re.IGNORECASE,
 )
+CORE_SHELL_WRITE_RE = re.compile(
+    r"(?:"
+    r"(?:>>?|\b(?:set-content|out-file|add-content|tee-object|rm|del|erase|rmdir|remove-item|mv|move-item|ri|rd|cp|copy-item)\b|sed\s+-i|shutil\.rmtree|write_text|write_bytes).*core[\\/]"
+    r"|core[\\/].*(?:>>?|\b(?:set-content|out-file|add-content|tee-object)\b|write_text|write_bytes)"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def redact_secrets(text: str) -> str:
+    return SECRET_RE.sub("[REDACTED_SECRET]", text)
 
 STOP_ERROR_PROMPT_HINTS = (
     "erro",
@@ -98,11 +108,17 @@ def read_json_safe(path: Path, default: Any) -> Any:
 
 
 def write_json_safe(path: Path, data: Any) -> None:
+    tmp_path = path.with_suffix(f".tmp.{os.getpid()}")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp_path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp_path, path)
     except Exception:
-        pass
+        try:
+            if tmp_path.exists():
+                tmp_path.unlink()
+        except Exception:
+            pass
 
 
 def append_jsonl_safe(path: Path, record: dict[str, Any]) -> None:
@@ -163,35 +179,44 @@ def norm_path_posix(raw: str) -> str:
     return raw.replace("\\", "/").lower()
 
 
-def is_in_matrix_core(path_str: str, matrix_root: Path | None) -> bool:
-    if matrix_root is None:
-        return False
-    norm = norm_path_posix(path_str)
-    root_norm = norm_path_posix(str(matrix_root)).rstrip("/")
-    return f"{root_norm}/core/" in norm or norm.endswith(f"{root_norm}/core")
+def resolve_candidate_path(path_str: str, matrix_root: Path | None, cwd: str | None = None) -> Path:
+    p = Path(path_str).expanduser()
+    if not p.is_absolute():
+        base = Path(cwd) if cwd and cwd.strip() else (matrix_root if matrix_root else Path.cwd())
+        p = base / p
+    return p.resolve(strict=False)
 
 
-def is_orphan_matrix_entity_path(path_str: str, matrix_root: Path | None) -> bool:
+def is_in_matrix_core(path_str: str, matrix_root: Path | None, cwd: str | None = None) -> bool:
     if matrix_root is None:
         return False
-    norm = norm_path_posix(path_str)
-    root_norm = norm_path_posix(str(matrix_root)).rstrip("/")
+    target = resolve_candidate_path(path_str, matrix_root, cwd)
+    core_dir = (matrix_root / "core").resolve(strict=False)
+    return target == core_dir or target.is_relative_to(core_dir)
+
+
+def is_orphan_matrix_entity_path(path_str: str, matrix_root: Path | None, cwd: str | None = None) -> bool:
+    if matrix_root is None:
+        return False
+    target = resolve_candidate_path(path_str, matrix_root, cwd)
     for folder, prefix in (("plugins", "skill-"), ("agents", "agent-")):
-        base = f"{root_norm}/{folder}/"
-        if base in norm:
-            rest = norm.split(base, 1)[1]
-            first_segment = rest.split("/", 1)[0]
-            if first_segment.startswith(prefix):
+        base_dir = (matrix_root / folder).resolve(strict=False)
+        if target.is_relative_to(base_dir) and target != base_dir:
+            rel_parts = target.relative_to(base_dir).parts
+            if rel_parts and rel_parts[0].startswith(prefix):
                 return True
     return False
 
 
-def is_in_matrix_entities(path_str: str, matrix_root: Path | None) -> bool:
+def is_in_matrix_entities(path_str: str, matrix_root: Path | None, cwd: str | None = None) -> bool:
     if matrix_root is None:
         return False
-    norm = norm_path_posix(path_str)
-    root_norm = norm_path_posix(str(matrix_root)).rstrip("/")
-    return f"{root_norm}/plugins/" in norm or f"{root_norm}/agents/" in norm
+    target = resolve_candidate_path(path_str, matrix_root, cwd)
+    for folder in ("plugins", "agents"):
+        base_dir = (matrix_root / folder).resolve(strict=False)
+        if target == base_dir or target.is_relative_to(base_dir):
+            return True
+    return False
 
 
 def extract_candidate_paths(args: dict[str, Any]) -> list[str]:
@@ -375,6 +400,7 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
         args = {}
     prompt = str(payload.get("lastUserInput") or "")
 
+    cwd = str(payload.get("cwd") or "")
     all_state, conv = load_session_state(data_dir, conv_id)
     args_text = json.dumps(args, ensure_ascii=False)
 
@@ -400,15 +426,20 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
 
     if tool_name == "run_command":
         cmd = str(args.get("CommandLine") or "")
-        if DESTRUCTIVE_PLUGIN_RE.search(cmd) and "archmatrix-governance" not in cmd.lower():
+        if DESTRUCTIVE_PLUGIN_RE.search(cmd):
             return {
                 "decision": "deny",
                 "reason": "[KEYMASTER LEVEL 3 BLOCK] Comando destrutivo sobre plugins instalados bloqueado.",
             }
+        if CORE_SHELL_WRITE_RE.search(cmd):
+            return {
+                "decision": "ask",
+                "reason": "[KEYMASTER LEVEL 3] Comando potencialmente modificando ARCHMATRIX/core/ exige aprovação explícita de clearance.",
+            }
 
     if tool_name in WRITE_EDIT_TOOLS:
         for cand_path in extract_candidate_paths(args):
-            if is_orphan_matrix_entity_path(cand_path, matrix_root):
+            if is_orphan_matrix_entity_path(cand_path, matrix_root, cwd):
                 conv["neoOrTrinityAlert"] = True
                 write_json_safe(data_dir / "tank_state.json", all_state)
                 return {
@@ -418,13 +449,11 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
                         "seção temática (plugins/<section-slug>/skill-### ou agents/<section-slug>/agent-###)."
                     ),
                 }
-            if is_in_matrix_core(cand_path, matrix_root):
-                prompt_tokens = tokenize(prompt)
-                if not (prompt_tokens & CORE_CLEARANCE_KEYWORDS):
-                    return {
-                        "decision": "ask",
-                        "reason": "[KEYMASTER LEVEL 3] Alteração em ARCHMATRIX/core/ exige aprovação explícita de clearance.",
-                    }
+            if is_in_matrix_core(cand_path, matrix_root, cwd):
+                return {
+                    "decision": "ask",
+                    "reason": "[KEYMASTER LEVEL 3] Alteração em ARCHMATRIX/core/ exige aprovação explícita de clearance.",
+                }
 
     return {"decision": "allow"}
 
@@ -440,18 +469,20 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
 
     all_state, conv = load_session_state(data_dir, conv_id)
 
+    cwd = str(payload.get("cwd") or "")
     touched_matrix = False
     touched_entity = False
-    root_norm = norm_path_posix(str(matrix_root)).rstrip("/") if matrix_root else ""
     if tool_name in WRITE_EDIT_TOOLS:
         for cand_path in extract_candidate_paths(args):
-            if is_in_matrix_entities(cand_path, matrix_root):
+            if is_in_matrix_entities(cand_path, matrix_root, cwd):
                 touched_matrix = True
                 touched_entity = True
                 conv["matrixModifiedPendingValidation"] = True
                 conv["touchedMatrixEntity"] = True
-            elif root_norm and root_norm in norm_path_posix(cand_path):
-                touched_matrix = True
+            elif matrix_root is not None:
+                resolved = resolve_candidate_path(cand_path, matrix_root, cwd)
+                if resolved.is_relative_to(matrix_root.resolve(strict=False)):
+                    touched_matrix = True
 
     if tool_name == "run_command":
         cmd = str(args.get("CommandLine") or "").lower()
@@ -468,7 +499,7 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
                 "ts": utc_now(),
                 "conversationId": conv_id,
                 "toolName": tool_name,
-                "error": err[:500],
+                "error": redact_secrets(err[:500]),
                 "section": conv.get("section", "general"),
                 "domainController": conv.get("domainController", "cypher"),
             },
@@ -493,20 +524,31 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
 
 
 def scan_exit_transcript(payload: dict[str, Any]) -> bool:
-    """Neo Level 0 Exit Gate: inspects the tail of transcriptPath for leaked secrets."""
+    """Neo Level 0 Exit Gate: inspects up to the last 512 KB of transcriptPath for leaked secrets."""
     raw_tp = payload.get("transcriptPath")
     if not isinstance(raw_tp, str) or not raw_tp.strip():
         return False
     tp = Path(raw_tp.strip())
     if not tp.is_file():
         return False
+    max_tail = 512 * 1024
+    chunk_size = 64 * 1024
+    overlap = 256
     try:
         size = tp.stat().st_size
+        start = max(0, size - max_tail)
         with tp.open("rb") as fp:
-            if size > 65536:
-                fp.seek(-65536, os.SEEK_END)
-            tail_text = fp.read().decode("utf-8", errors="ignore")
-        return bool(SECRET_RE.search(tail_text))
+            fp.seek(start)
+            prev_tail = ""
+            while True:
+                chunk = fp.read(chunk_size)
+                if not chunk:
+                    break
+                text = prev_tail + chunk.decode("utf-8", errors="ignore")
+                if SECRET_RE.search(text):
+                    return True
+                prev_tail = text[-overlap:]
+        return False
     except Exception:
         return False
 
@@ -637,8 +679,23 @@ def main() -> int:
             result = handle_stop(payload, data_dir, matrix_root)
         else:
             result = {}
-    except Exception:
-        result = {}
+    except Exception as exc:
+        append_jsonl_safe(
+            data_dir / "tank_audit.jsonl",
+            {
+                "ts": utc_now(),
+                "event": "HookEngineError",
+                "hookEvent": event,
+                "errorType": type(exc).__name__,
+            },
+        )
+        if event == "pre-tool-use":
+            result = {
+                "decision": "ask",
+                "reason": "[NEO/KEYMASTER FAIL-SAFE] Erro interno no motor de governança; confirme manualmente antes de executar a ferramenta.",
+            }
+        else:
+            result = {}
 
     print(json.dumps(result, ensure_ascii=False))
     return 0

@@ -116,6 +116,7 @@ ARCHMATRIX/
 ├── .github/
 │   ├── CODEOWNERS
 │   ├── PULL_REQUEST_TEMPLATE.md
+│   ├── dependabot.yml
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bugs-learning-feedback.yml
 │   │   ├── config.yml
