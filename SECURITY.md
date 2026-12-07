@@ -21,7 +21,8 @@ Ao detectar vazamento de credenciais, *prompt injection* ou desvio grave de esco
 ## 3. Invariantes de Aprendizado Seguro do `Neo` e Limites de Garantia
 
 - **Aprendizado exclusivamente aditivo:** `scripts/neo_learning.py` permite que o `Neo` aprenda novos padrões em `core/level-0-security/neo-knowledge/learned_signatures.json` sem jamais desativar ou enfraquecer as regras *built-in*.
-- **Integridade e validação anti-ReDoS:** assinaturas exigem aprovação tripla (`morpheus`, `bugs`, `trinity`), amostras sintéticas com repetição (`"A*36"`), prova contra corpus benigno, teste de tempo ReDoS e hash `integrity_sha256` verificado em tempo de execução.
+- **Integridade e validação anti-ReDoS:** assinaturas exigem aprovação tripla (`morpheus`, `bugs`, `trinity`), amostras sintéticas com repetição (`"A*36"`), prova contra corpus benigno, teste de tempo ReDoS (com ambiente sanitizado) e hash `integrity_sha256` verificado em tempo de execução.
+- **Defesa em profundidade (`Neo` Nível 0):** além de segredos ancorados, o `Neo` suporta modo `fail-closed` (`--neo-failure-mode closed`), inspeção de *prompt injection* indireto em saídas de ferramentas (`PostToolUse`), PII validado por checksum (Luhn, CPF Mod-11, SSN, IBAN Mod-97), bloqueio de ofuscação Unicode / *Trojan Source* e auditoria MCP anti-*rug pull* (`scripts/neo_mcp_scanner.py`) + benchmark (`scripts/neo_learning.py eval`).
 - **Transparência sobre limites:** a detecção de *prompt injection* por regex funciona como **alarme heurístico de boa fé**, não como barreira semântica absoluta; em repositórios críticos, recomenda-se combinar `validate_matrix.py` com ferramentas dedicadas como `gitleaks` ou `detect-secrets`.
 
 ## 4. Reporte Responsável de Vulnerabilidades

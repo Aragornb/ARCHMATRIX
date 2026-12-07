@@ -75,7 +75,7 @@ Para total transparência técnica, a tabela abaixo (auditada em [`core/enforcem
 
 | Personagem | Mecanismo Real | IDEs com Enforcement por Código | IDEs Somente por Instrução |
 | :--- | :--- | :--- | :--- |
-| `Neo` (Nível 0) | Hook `matrix_hook_engine.py` (entrada/saída), `validate_matrix.py`, `neo_learning.py` (assinaturas aditivas + hash SHA-256) | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Neo` (Nível 0) | Hook `matrix_hook_engine.py` (entrada, saída de ferramentas e `Stop`, modo `fail-closed`, PII por checksum, anti-ofuscação Unicode), `validate_matrix.py`, `neo_mcp_scanner.py` (MCP/SRI), `neo_learning.py` (`eval` + hash SHA-256) | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
 | `Oracle` (Nível 1) | `oracle_triage()` em `PreInvocation` / `UserPromptSubmit` | Antigravity, Claude Code | Cursor, Windsurf, Gemini CLI, Codex |
 | `Architect` (Nível 1) | `organize_catalog.py`, `validate_group()`, `sync_adapters.py`, bloqueio de órfãos | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
 | `Morpheus` (Nível 2) | `Stop` hook (pós-erro/incidente) + `neo_learning.py` (`review`/`propose`/`approve`) | Antigravity, Claude Code, CLI | Cursor, Windsurf, Gemini CLI, Codex |
@@ -99,11 +99,14 @@ cd ARCHMATRIX
 ```bash
 python scripts/validate_matrix.py
 python scripts/neo_learning.py verify
+python scripts/neo_learning.py eval
+python scripts/neo_mcp_scanner.py --scan-catalog
 python scripts/sync_adapters.py --check
 python scripts/test_matrix_hooks.py
 python scripts/test_organize_catalog.py
 python scripts/test_install_archmatrix.py
 python scripts/test_neo_learning.py
+python scripts/test_neo_crowdstrike.py
 ```
 
 ### 3. Ative a autonomia dos Níveis 0–3 na sua IDE e organize suas Skills/Agentes
@@ -187,12 +190,14 @@ ARCHMATRIX/
 │   └── universal-adapters/          # SOURCE.md -> CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
 ├── scripts/
 │   ├── install_archmatrix.py        # Instalador unificado de autonomia Níveis 0-3
-│   ├── neo_learning.py              # Protocolo seguro Neo <-> Morpheus (review/propose/approve)
+│   ├── neo_learning.py              # Protocolo seguro Neo <-> Morpheus e Efficacy Lab (`eval`)
+│   ├── neo_mcp_scanner.py           # Scanner MCP & catálogo anti-Trojan Source / rug-pull (SRI)
 │   ├── organize_catalog.py          # Organizador automático em seções temáticas
 │   ├── sync_adapters.py             # Gerador/verificador de fonte única (SOURCE.md)
 │   ├── sync_antigravity_bridge.py   # Instalador multi-OS da ponte Antigravity
 │   ├── test_install_archmatrix.py   # Suíte de testes do instalador autônomo
 │   ├── test_matrix_hooks.py         # Suíte de testes dos hooks (Níveis 0-3)
+│   ├── test_neo_crowdstrike.py      # Suíte de defesas CrowdStrike-inspired (PII, Unicode, MCP, fail-closed)
 │   ├── test_neo_learning.py         # Suíte de testes Neo <-> Morpheus, inventário e baseline
 │   ├── test_organize_catalog.py     # Suíte de testes do organizador de seções
 │   └── validate_matrix.py           # Validador estrutural, inventário, baseline e Neo scan

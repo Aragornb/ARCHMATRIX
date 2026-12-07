@@ -216,6 +216,8 @@ def build_git_hook_script(hook_name: str, root: Path) -> str:
         'if [ -f scripts/test_organize_catalog.py ]; then "$PY" scripts/test_organize_catalog.py; fi\n'
         'if [ -f scripts/test_install_archmatrix.py ]; then "$PY" scripts/test_install_archmatrix.py; fi\n'
         'if [ -f scripts/test_neo_learning.py ]; then "$PY" scripts/test_neo_learning.py; fi\n'
+        'if [ -f scripts/test_neo_crowdstrike.py ]; then "$PY" scripts/test_neo_crowdstrike.py; fi\n'
+        'if [ -f core/level-0-security/neo-knowledge/efficacy_dataset.jsonl ]; then "$PY" scripts/neo_learning.py eval; fi\n'
     )
 
 
@@ -254,6 +256,7 @@ def write_autonomy_config(
     bridges: list[str],
     engine_path: Path,
     dry_run: bool,
+    neo_failure_mode: str = "ask",
 ) -> Path:
     cfg_path = home / ".archmatrix" / "config.json"
     if dry_run:
@@ -265,6 +268,7 @@ def write_autonomy_config(
             "enabled": True,
             "levels": [0, 1, 2, 3],
             "entry_exit_gate": "neo",
+            "neo_failure_mode": neo_failure_mode,
             "orchestration": ["oracle", "architect"],
             "governance": ["morpheus", "trinity", "smith"],
             "coordination": ["tank", "bugs", "keymaster", "niobe", "cypher", "merovingian"],
@@ -387,6 +391,7 @@ def install_autonomy(
     organize_opts: dict[str, Any] | None = None,
     verify: bool = True,
     dry_run: bool = False,
+    neo_failure_mode: str = "ask",
 ) -> dict[str, Any]:
     root = root.resolve()
     home = home.resolve()
@@ -448,7 +453,7 @@ def install_autonomy(
             )
         )
 
-    cfg_path = write_autonomy_config(root, home, bridges, engine_path, dry_run)
+    cfg_path = write_autonomy_config(root, home, bridges, engine_path, dry_run, neo_failure_mode=neo_failure_mode)
     report["artifacts"].append(str(cfg_path) if not dry_run else f"would write {cfg_path}")
 
     if install_git_hooks:
@@ -556,6 +561,12 @@ def main() -> int:
     parser.add_argument("--source", type=Path, action="append", default=[], help="Source directory to organize (repeatable).")
     parser.add_argument("--reorganize-existing", action="store_true", help="Move loose orphan entities into sections.")
     parser.add_argument("--replace-examples", action="store_true", help="Remove starter example-* sections once real entities exist.")
+    parser.add_argument(
+        "--neo-failure-mode",
+        choices=("ask", "closed"),
+        default="ask",
+        help="Neo fail-safe mode on errors/PII/integrity failure (default: ask; closed enforces deny).",
+    )
     parser.add_argument("--skip-verify", action="store_true", help="Skip live Level 0-3 autonomy verification smoke tests.")
     parser.add_argument("--uninstall", action="store_true", help="Remove ARCHMATRIX-managed bridges, hooks, and config.")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying files.")
@@ -591,6 +602,7 @@ def main() -> int:
         organize_opts=organize_opts,
         verify=not args.skip_verify,
         dry_run=args.dry_run,
+        neo_failure_mode=args.neo_failure_mode,
     )
 
     if args.json_report:

@@ -457,6 +457,17 @@ def main(argv: list[str] | None = None) -> int:
     for path, token in secret_hits:
         security_errors.append(f"[NEO CRITICAL] Potential secret in {path}: {token[:12]}...")
 
+    if (repo_root / "integrations").is_dir():
+        try:
+            import neo_mcp_scanner  # noqa: E402
+
+            for p_hit in neo_mcp_scanner.scan_catalog_poisoning(repo_root):
+                security_errors.append(
+                    f"[NEO CRITICAL] Catalog Unicode poisoning in {p_hit['file']}: {p_hit['signatureId']}"
+                )
+        except ImportError:
+            pass
+
     if args.write_baseline:
         baseline_payload = {
             "schema_version": "1.0.0",

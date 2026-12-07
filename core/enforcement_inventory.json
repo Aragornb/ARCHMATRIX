@@ -25,12 +25,44 @@
           "symbol": "load_learned_signatures"
         },
         {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_pii_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "detect_unicode_obfuscation"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "scan_tool_output"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "get_neo_failure_mode"
+        },
+        {
           "file": "scripts/validate_matrix.py",
           "symbol": "scan_secrets"
         },
         {
           "file": "scripts/neo_learning.py",
           "symbol": "verify_knowledge"
+        },
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "evaluate_efficacy"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_mcp_config"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_catalog_poisoning"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "sri_sha256"
         }
       ],
       "ides_code_enforced": ["Antigravity (hooks.json)", "Claude Code (settings.json --format claude)", "Git Hooks & CI"],
@@ -408,6 +440,78 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "check_enforcement_inventory"
+        }
+      ]
+    },
+    {
+      "id": "rule-pii-checksum-guard",
+      "rule": "Detectar e mascarar PII validado por checksum (Cartão Luhn, CPF Mod-11, SSN, IBAN Mod-97) na entrada, ferramentas e saída.",
+      "owner": "neo",
+      "enforcement_level": "ask_gate",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_pii_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "redact_pii"
+        }
+      ]
+    },
+    {
+      "id": "rule-indirect-tool-output-guard",
+      "rule": "Inspecionar saídas de ferramentas (PostToolUse) contra prompt injection indireto, segredos e PII vazados.",
+      "owner": "neo",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "scan_tool_output"
+        }
+      ]
+    },
+    {
+      "id": "rule-unicode-obfuscation-guard",
+      "rule": "Bloquear ofuscação Unicode invisível, Tag smuggling (U+E0000-E007F) e controles BiDi Trojan Source.",
+      "owner": "neo",
+      "enforcement_level": "hard_block",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "detect_unicode_obfuscation"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_catalog_poisoning"
+        }
+      ]
+    },
+    {
+      "id": "rule-mcp-rugpull-supply-chain",
+      "rule": "Auditar servidores MCP e detectar mutações silenciosas (rug pulls) via lockfile SRI sha256.",
+      "owner": "neo",
+      "enforcement_level": "ci_check",
+      "mechanisms": [
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_mcp_config"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "sri_sha256"
+        }
+      ]
+    },
+    {
+      "id": "rule-neo-efficacy-benchmark",
+      "rule": "Garantir precisão/recall 100% dos detectores do Neo no benchmark rotulado antes do merge.",
+      "owner": "neo",
+      "enforcement_level": "ci_check",
+      "mechanisms": [
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "evaluate_efficacy"
         }
       ]
     }

@@ -46,3 +46,9 @@ jobs:
 
       - name: Neo <-> Morpheus Secure Learning Test Suite
         run: python scripts/test_neo_learning.py
+
+      - name: Neo Efficacy Benchmark Lab
+        run: python scripts/neo_learning.py eval
+
+      - name: CrowdStrike-Inspired Neo Defense Suite
+        run: python scripts/test_neo_crowdstrike.py

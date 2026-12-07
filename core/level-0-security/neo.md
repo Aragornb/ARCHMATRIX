@@ -27,3 +27,12 @@ O `Neo` evolui em conjunto com o `Morpheus` (Nível 2), `Bugs` (Nível 3) e `Tri
 5. **Zero segredos reais armazenados:** amostras usam matrizes de fragmentos sintéticos com repetição (`"A*36"`); o arquivo passa pelo próprio `scan_secrets()`.
 6. **Aprovação tripla e *clearance*:** ativação exige `--by morpheus --by bugs --by trinity` e aprovação explícita via `Keymaster` (`decision: "ask"`); descontinuação exige `--confirm-weaken --reason`.
 7. **Redação estrita:** incidentes em `neo_incidents.jsonl` registram apenas `signatureId`, `gate`, `kind`, `matchLength` e `fingerprint` (`sha256[:12]`), nunca o segredo bruto.
+
+## Camadas de Defesa Inspiradas nos Repositórios Abertos da CrowdStrike
+Baseado em padrões de `CrowdStrike/falcon-guardian-opencode-collector`, `aws-agentcore-gateway-lambda-interceptor`, `mcpscanner`, `aidr-mcp-proxy` e `aidr-aiguard-lab`:
+1. **Modo `Fail-Closed` Configurável (`get_neo_failure_mode`):** via `ARCHMATRIX_NEO_FAILURE_MODE=closed` ou `~/.archmatrix/config.json` (`--neo-failure-mode closed`), falhas internas, payloads malformados, PII e violação de integridade da base aprendida passam de `ask` para bloqueio estrito (`decision: "deny"`).
+2. **Guarda de Saída de Ferramentas (`PostToolUse` → `scan_tool_output`):** inspeciona saídas de ferramentas contra *prompt injection* indireto, ofuscação Unicode, segredos e PII vazados, alertando o modelo para tratar o retorno como dado não confiável.
+3. **Detecção de PII Validada por Checksum (`neo_pii_hit` / `redact_pii`):** valida cartão de crédito (Luhn), CPF (Mod-11), SSN e IBAN (ISO 7064 Mod-97) na entrada, ferramentas, logs de erro e saída (`Stop`).
+4. **Anti-Ofuscação Unicode (`detect_unicode_obfuscation`):** detecta e neutraliza caracteres invisíveis (*zero-width*), *Tag smuggling* (`U+E0000`–`U+E007F`) e controles BiDi *Trojan Source*.
+5. **Scanner MCP & *Rug Pull* (`scripts/neo_mcp_scanner.py`):** audita configurações MCP (`env`, HTTP inseguro, `stdio` perigoso) e verifica mutações silenciosas via *lockfile* SRI `sha256-<base64>`.
+6. **Laboratório de Eficácia (`scripts/neo_learning.py eval`):** mede TP/FP/TN/FN, precisão, recall e F1 contra `efficacy_dataset.jsonl` e isola variáveis sensíveis de ambiente em subprocessos.

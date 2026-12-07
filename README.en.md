@@ -22,7 +22,7 @@
 
 ## Hierarchical Architecture (Levels 0 to 4)
 
-- **Level 0 — `Neo` (Entry & Exit Security):** inspects prompts, tool arguments, `knowledge/`, `scripts/`, and final outputs for secrets and prompt-injection patterns; learns additively via `scripts/neo_learning.py` under `Morpheus` + `Bugs` + `Trinity` approval and SHA-256 integrity verification.
+- **Level 0 — `Neo` (Entry, Tool-Output & Exit Security):** inspects prompts, tool arguments, tool outputs (indirect prompt injection), `knowledge/`, `scripts/`, and final outputs for anchored secrets, checksum-validated PII (Luhn/CPF/SSN/IBAN), and Unicode obfuscation / Trojan Source; supports configurable `fail-closed` mode, MCP rug-pull scanning (`scripts/neo_mcp_scanner.py`), efficacy benchmarking (`scripts/neo_learning.py eval`), and additive learning under `Morpheus` + `Bugs` + `Trinity` approval and SHA-256 integrity checks (incorporating patterns from CrowdStrike's open-source `falcon-guardian-opencode-collector`, `aws-agentcore-gateway-lambda-interceptor`, `mcpscanner`, `aidr-mcp-proxy`, and `aidr-aiguard-lab`).
 - **Level 1 — `Oracle` & `Architect` (Token-Aware Triage & Sections):** routes using lightweight `_registry.json` indexes and organizes entities into thematic context sections (`_section.json` + `SECTION_CONTEXT.md`).
 - **Level 2 — `Morpheus`, `Trinity` & `Smith` (Governance & Evolution):** enforces section coherence (`Trinity`), quarantine/rollback (`Smith`), and continuous learning (`Morpheus`) for both Level-4 entities and `Neo`.
 - **Level 3 — Coordinators (`Tank`, `Bugs`, `Keymaster`, `Niobe`, `Cypher`, `Merovingian`):** handle audit/state (`Tank`), validation/feedback (`Bugs`), least-privilege/core gates (`Keymaster`), and domain supervision.
@@ -52,11 +52,14 @@ cd ARCHMATRIX
 # 1. Validate integrity, Neo knowledge, adapters, and all test suites
 python scripts/validate_matrix.py
 python scripts/neo_learning.py verify
+python scripts/neo_learning.py eval
+python scripts/neo_mcp_scanner.py --scan-catalog
 python scripts/sync_adapters.py --check
 python scripts/test_matrix_hooks.py
 python scripts/test_organize_catalog.py
 python scripts/test_install_archmatrix.py
 python scripts/test_neo_learning.py
+python scripts/test_neo_crowdstrike.py
 
 # 2. Install Level 0-3 autonomy across detected IDEs + Git hooks (optional: --organize)
 python scripts/install_archmatrix.py --dry-run

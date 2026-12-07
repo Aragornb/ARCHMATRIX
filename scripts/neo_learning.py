@@ -184,10 +184,17 @@ def redos_probe(pattern: str, flags: int) -> bool:
         "        sys.exit(2)\n"
     )
     try:
+        scrubbed_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k in ("PATH", "SYSTEMROOT", "PATHEXT", "TEMP", "TMP", "WINDIR")
+        }
+        scrubbed_env["PYTHONUTF8"] = "1"
         subprocess.run(
             [sys.executable, "-c", probe_code, pattern, str(int(flags)), str(REDOS_MAX_SEARCH_SECONDS)],
             capture_output=True,
             timeout=REDOS_TIMEOUT_SECONDS,
+            env=scrubbed_env,
             check=True,
         )
         return True
@@ -660,6 +667,90 @@ def _parse_samples(raw_items: list[str], label: str) -> list[list[str]]:
     return samples
 
 
+def evaluate_efficacy(root: Path, dataset_path: Path | None = None) -> dict[str, Any]:
+    """Evaluates Neo's runtime detectors against a labeled fragment dataset (AIDR EfficacyTracker pattern)."""
+    import time
+
+    hooks_dir = root / "integrations" / "antigravity-plugin" / "archmatrix-governance" / "hooks"
+    if str(hooks_dir) not in sys.path:
+        sys.path.insert(0, str(hooks_dir))
+    import matrix_hook_engine as engine  # noqa: E402
+
+    ds = dataset_path or (knowledge_dir(root) / "efficacy_dataset.jsonl")
+    if not ds.is_file():
+        raise NeoLearningError(f"Efficacy dataset not found: {ds}")
+
+    learned = engine.load_learned_signatures(root, default_data_dir())
+    tp = fp = tn = fn = 0
+    per_kind: dict[str, dict[str, int]] = {}
+    failures: list[dict[str, Any]] = []
+    t_total = 0.0
+    total = 0
+
+    for line in ds.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        case = json.loads(line)
+        kind = str(case["kind"])
+        expected = bool(case["expected"])
+        text = expand_fragments(case["fragments"])
+        stats = per_kind.setdefault(kind, {"tp": 0, "fp": 0, "tn": 0, "fn": 0})
+
+        t0 = time.perf_counter()
+        if kind == "secret":
+            hit = engine.neo_secret_hit(text, learned)
+        elif kind == "pii":
+            hit = engine.neo_pii_hit(text)
+        elif kind == "prompt_injection":
+            hit = engine.neo_injection_hit(text, learned)
+        elif kind == "unicode_obfuscation":
+            hit = engine.detect_unicode_obfuscation(text)
+        else:
+            raise NeoLearningError(f"Unsupported dataset kind: {kind}")
+        t_total += time.perf_counter() - t0
+        total += 1
+        actual = hit is not None
+
+        if expected and actual:
+            tp += 1
+            stats["tp"] += 1
+        elif not expected and actual:
+            fp += 1
+            stats["fp"] += 1
+            failures.append({"id": case.get("id"), "kind": kind, "type": "FP", "hit": hit[0] if hit else None})
+        elif not expected and not actual:
+            tn += 1
+            stats["tn"] += 1
+        else:
+            fn += 1
+            stats["fn"] += 1
+            failures.append({"id": case.get("id"), "kind": kind, "type": "FN"})
+
+    precision = tp / (tp + fp) if (tp + fp) else 1.0
+    recall = tp / (tp + fn) if (tp + fn) else 1.0
+    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
+    fpr = fp / (fp + tn) if (fp + tn) else 0.0
+    fnr = fn / (fn + tp) if (fn + tp) else 0.0
+    avg_ms = (t_total / total * 1000.0) if total else 0.0
+
+    return {
+        "total": total,
+        "tp": tp,
+        "fp": fp,
+        "tn": tn,
+        "fn": fn,
+        "precision": round(precision, 4),
+        "recall": round(recall, 4),
+        "f1": round(f1, 4),
+        "fpr": round(fpr, 4),
+        "fnr": round(fnr, 4),
+        "avg_latency_ms": round(avg_ms, 4),
+        "per_kind": per_kind,
+        "failures": failures,
+        "passed": fp == 0 and fn == 0,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Neo <-> Morpheus secure learning protocol.")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
@@ -668,6 +759,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("init")
     sub.add_parser("verify")
+
+    p_eval = sub.add_parser("eval")
+    p_eval.add_argument("--dataset", type=Path, default=None)
+    p_eval.add_argument("--json", action="store_true")
 
     p_review = sub.add_parser("review")
     p_review.add_argument("--json", action="store_true")
@@ -713,6 +808,20 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             count = sum(1 for s in load_knowledge(root)["signatures"] if s.get("status") == "active")
             print(f"[NEO + MORPHEUS] Neo knowledge verified ({count} learned signatures, integrity OK).")
+        elif args.command == "eval":
+            metrics = evaluate_efficacy(root, args.dataset)
+            if args.json:
+                print(json.dumps(metrics, indent=2, ensure_ascii=False))
+            else:
+                verdict = "PASS" if metrics["passed"] else "BLOCK"
+                print(
+                    f"[NEO EFFICACY LAB] {verdict} | total={metrics['total']} "
+                    f"precision={metrics['precision']:.3f} recall={metrics['recall']:.3f} f1={metrics['f1']:.3f} "
+                    f"fp={metrics['fp']} fn={metrics['fn']} avg_ms={metrics['avg_latency_ms']:.3f}"
+                )
+                for fail in metrics["failures"]:
+                    print(f"  ! {fail['type']} {fail['id']} ({fail['kind']}) {fail.get('hit', '')}")
+            return 0 if metrics["passed"] else 1
         elif args.command == "review":
             rep = review(root, data_dir)
             if args.json:
