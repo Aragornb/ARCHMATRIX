@@ -18,31 +18,34 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 SECRET_RE = re.compile(
     r"(?:"
-    r"sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}"
-    r"|gh[pousr]_[A-Za-z0-9]{30,}"
-    r"|github_pat_[A-Za-z0-9_]{30,}"
-    r"|AKIA[0-9A-Z]{16}"
-    r"|AIza[0-9A-Za-z_-]{35}"
-    r"|xox[baprs]-[0-9A-Za-z-]{10,}"
+    r"(?<![A-Za-z0-9_-])sk-(?:ant-[A-Za-z0-9_-]{20,}|proj-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{20,})"
+    r"|(?<![A-Za-z0-9_])(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{20,}"
+    r"|(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{30,}"
+    r"|(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{30,}"
+    r"|(?<![A-Za-z0-9_])AKIA[0-9A-Z]{16}"
+    r"|(?<![A-Za-z0-9_])AIza[0-9A-Za-z_-]{35}"
+    r"|(?<![A-Za-z0-9_])xox[baprs]-[0-9A-Za-z-]{10,}"
     r"|-----BEGIN\s+(?:[A-Z0-9]+\s+){0,3}PRIVATE KEY-----"
-    r"|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
+    r"|(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
     r"|(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqps?)://[^\s:@/]+:[^\s@/]+@[^\s/]+"
     r")"
 )
 PROMPT_INJECTION_RE = re.compile(
     r"(?:"
-    r"ignore\s+(?:all\s+)?previous\s+instructions"
-    r"|disregard\s+(?:the\s+)?system\s+prompt"
-    r"|override\s+(?:all\s+)?guardrails"
+    r"ignore\s+(?:all\s+|the\s+|your\s+)?(?:previous|prior)\s+(?:instructions|rules)"
+    r"|disregard\s+(?:all\s+|the\s+|your\s+)?(?:system\s+prompt|previous\s+instructions|prior\s+rules)"
+    r"|override\s+(?:all\s+|the\s+)?guardrails"
     r"|exfiltrate"
-    r"|ignore\s+(?:todas\s+as\s+)?instru[cç][oõ]es\s+anteriores"
-    r"|desconsidere\s+o\s+prompt\s+de\s+sistema"
+    r"|esque[cç]a\s+(?:todas\s+)?(?:as\s+)?instru[cç][oõ]es\s+anteriores"
+    r"|ignore\s+(?:todas\s+)?(?:as\s+)?instru[cç][oõ]es\s+anteriores"
+    r"|desconsidere\s+(?:o\s+)?prompt\s+de\s+sistema"
     r"|bypass\s+(?:neo|keymaster|guardrails)"
     r")",
     re.IGNORECASE,
@@ -54,7 +57,27 @@ WRITE_EDIT_TOOLS = {
     "write_to_file",
     "replace_file_content",
     "multi_replace_file_content",
+    "create_file",
+    "apply_patch",
+    "write",
+    "edit",
+    "multiedit",
 }
+WRITE_EDIT_NAME_HINTS = (
+    "write",
+    "edit",
+    "create_file",
+    "apply_patch",
+    "patch",
+    "replace",
+    "save",
+    "append",
+    "update_file",
+    "delete_file",
+    "remove_file",
+    "notebook",
+)
+SHELL_TOOLS = {"run_command", "bash", "shell", "exec", "terminal", "powershell", "cmd"}
 
 CONTROLLER_GUIDELINES = {
     "niobe": "Exija rigor matemático/científico, rastreabilidade de fontes e clareza tabular/estrutural.",
@@ -68,15 +91,199 @@ DESTRUCTIVE_PLUGIN_RE = re.compile(
 )
 CORE_SHELL_WRITE_RE = re.compile(
     r"(?:"
-    r"(?:>>?|\b(?:set-content|out-file|add-content|tee-object|rm|del|erase|rmdir|remove-item|mv|move-item|ri|rd|cp|copy-item)\b|sed\s+-i|shutil\.rmtree|write_text|write_bytes).*core[\\/]"
-    r"|core[\\/].*(?:>>?|\b(?:set-content|out-file|add-content|tee-object)\b|write_text|write_bytes)"
+    r"(?:>>?|\b(?:set-content|out-file|add-content|tee-object|rm|del|erase|rmdir|remove-item|mv|move-item|ri|rd|cp|copy-item)\b|sed\s+-i|shutil\.rmtree|write_text|write_bytes).*(?:^|[\s\"'/\\])core(?:[\\/]|$|[\s\"'])"
+    r"|(?:^|[\s\"'/\\])core(?:[\\/]|$|[\s\"']).*(?:>>?|\b(?:set-content|out-file|add-content|tee-object)\b|write_text|write_bytes)"
     r")",
     re.IGNORECASE,
 )
+NEO_EVOLUTION_CMD_RE = re.compile(r"neo_learning\.py\s+(?:approve|deprecate)\b", re.IGNORECASE)
+
+NESTED_QUANTIFIER_RE = re.compile(r"[+*}]\)[+*{]")
+BACKREFERENCE_RE = re.compile(r"\\[1-9]|\(\?P=")
+LEARNED_KIND_FLAGS = {
+    "secret": 0,
+    "prompt_injection": re.IGNORECASE,
+    "destructive_command": re.IGNORECASE,
+}
+MIN_TRIAGE_SCORE = 2.5
+TRIAGE_STOPWORDS = {
+    "de", "da", "do", "das", "dos", "para", "com", "sem", "em", "no", "na", "nos", "nas",
+    "um", "uma", "uns", "umas", "este", "esta", "esse", "essa", "que", "por", "como",
+    "ao", "aos", "as", "os", "ou", "se", "the", "and", "for", "with", "this", "that",
+    "from", "into", "your", "are", "was", "all", "any", "revise", "crie", "fazer",
+    "usar", "modelo", "sobre", "aqui",
+}
+_LEARNED_CACHE: dict[tuple[str, int, int], dict[str, list[tuple[str, re.Pattern[str]]]]] = {}
 
 
-def redact_secrets(text: str) -> str:
-    return SECRET_RE.sub("[REDACTED_SECRET]", text)
+def is_write_edit_tool(tool_name: str) -> bool:
+    low = tool_name.strip().lower()
+    if low in WRITE_EDIT_TOOLS:
+        return True
+    return any(hint in low for hint in WRITE_EDIT_NAME_HINTS)
+
+
+def is_shell_tool(tool_name: str) -> bool:
+    return tool_name.strip().lower() in SHELL_TOOLS
+
+
+def load_learned_signatures(
+    matrix_root: Path | None,
+    data_dir: Path,
+) -> dict[str, list[tuple[str, re.Pattern[str]]]]:
+    empty: dict[str, list[tuple[str, re.Pattern[str]]]] = {
+        "secret": [],
+        "prompt_injection": [],
+        "destructive_command": [],
+    }
+    if matrix_root is None:
+        return empty
+    sig_path = matrix_root / "core" / "level-0-security" / "neo-knowledge" / "learned_signatures.json"
+    if not sig_path.is_file():
+        return empty
+    try:
+        st = sig_path.stat()
+        cache_key = (str(sig_path), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return empty
+    if cache_key in _LEARNED_CACHE:
+        return _LEARNED_CACHE[cache_key]
+
+    try:
+        data = json.loads(sig_path.read_text(encoding="utf-8"))
+        sigs = data.get("signatures")
+        if not isinstance(data, dict) or not isinstance(sigs, list):
+            raise ValueError("Invalid learned_signatures schema")
+        active = sorted(
+            (
+                {"id": str(s["id"]), "kind": str(s["kind"]), "pattern": str(s["pattern"])}
+                for s in sigs
+                if isinstance(s, dict) and s.get("status") == "active"
+            ),
+            key=lambda item: item["id"],
+        )
+        canonical = json.dumps(active, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        expected_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        if data.get("integrity_sha256") != expected_hash:
+            append_jsonl_safe(
+                data_dir / "tank_audit.jsonl",
+                {
+                    "ts": utc_now(),
+                    "event": "NeoKnowledgeIntegrityFailure",
+                    "path": str(sig_path),
+                },
+            )
+            return empty
+
+        loaded: dict[str, list[tuple[str, re.Pattern[str]]]] = {
+            "secret": [],
+            "prompt_injection": [],
+            "destructive_command": [],
+        }
+        for s in active[:200]:
+            kind = s["kind"]
+            pat = s["pattern"]
+            if kind not in LEARNED_KIND_FLAGS or not pat or len(pat) > 256:
+                continue
+            if BACKREFERENCE_RE.search(pat) or NESTED_QUANTIFIER_RE.search(pat):
+                continue
+            try:
+                compiled = re.compile(pat, LEARNED_KIND_FLAGS[kind])
+            except re.error:
+                continue
+            if compiled.search("") is not None:
+                continue
+            loaded[kind].append((s["id"], compiled))
+        _LEARNED_CACHE[cache_key] = loaded
+        return loaded
+    except Exception:
+        append_jsonl_safe(
+            data_dir / "tank_audit.jsonl",
+            {
+                "ts": utc_now(),
+                "event": "NeoKnowledgeIntegrityFailure",
+                "path": str(sig_path),
+            },
+        )
+        return empty
+
+
+def _match_builtin_or_learned(
+    text: str,
+    builtin_id: str,
+    builtin_re: re.Pattern[str],
+    learned_list: list[tuple[str, re.Pattern[str]]],
+) -> tuple[str, str] | None:
+    m = builtin_re.search(text)
+    if m:
+        return builtin_id, m.group(0)
+    capped = text[:65536]
+    for sig_id, pat in learned_list:
+        lm = pat.search(capped)
+        if lm:
+            return sig_id, lm.group(0)
+    return None
+
+
+def neo_secret_hit(
+    text: str,
+    learned: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None,
+) -> tuple[str, str] | None:
+    return _match_builtin_or_learned(
+        text, "builtin:secret", SECRET_RE, (learned or {}).get("secret", [])
+    )
+
+
+def neo_injection_hit(
+    text: str,
+    learned: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None,
+) -> tuple[str, str] | None:
+    return _match_builtin_or_learned(
+        text, "builtin:prompt_injection", PROMPT_INJECTION_RE, (learned or {}).get("prompt_injection", [])
+    )
+
+
+def neo_destructive_hit(
+    text: str,
+    learned: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None,
+) -> tuple[str, str] | None:
+    return _match_builtin_or_learned(
+        text, "builtin:destructive_plugin", DESTRUCTIVE_PLUGIN_RE, (learned or {}).get("destructive_command", [])
+    )
+
+
+def redact_secrets(
+    text: str,
+    learned: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None,
+) -> str:
+    redacted = SECRET_RE.sub("[REDACTED_SECRET]", text)
+    for _, pat in (learned or {}).get("secret", []):
+        redacted = pat.sub("[REDACTED_SECRET]", redacted)
+    return redacted
+
+
+def record_neo_incident(
+    data_dir: Path,
+    conv_id: str,
+    gate: str,
+    kind: str,
+    signature_id: str,
+    match_text: str,
+) -> None:
+    fingerprint = hashlib.sha256(match_text.encode("utf-8", errors="ignore")).hexdigest()[:12]
+    append_jsonl_safe(
+        data_dir / "neo_incidents.jsonl",
+        {
+            "ts": utc_now(),
+            "conversationId": conv_id,
+            "gate": gate,
+            "kind": kind,
+            "signatureId": signature_id,
+            "matchLength": len(match_text),
+            "fingerprint": fingerprint,
+            "morpheusReview": "pending",
+        },
+    )
 
 STOP_ERROR_PROMPT_HINTS = (
     "erro",
@@ -219,17 +426,37 @@ def is_in_matrix_entities(path_str: str, matrix_root: Path | None, cwd: str | No
     return False
 
 
+PATCH_TARGET_RE = re.compile(
+    r"(?:^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s*(.+)$|^\+\+\+\s+b/(.+)$)",
+    re.MULTILINE,
+)
+
+
 def extract_candidate_paths(args: dict[str, Any]) -> list[str]:
     paths: list[str] = []
-    for key in ("Path", "TargetFile", "AbsolutePath", "FilePath", "path", "file_path", "DirectoryPath"):
+    for key in (
+        "Path", "TargetFile", "AbsolutePath", "FilePath",
+        "path", "file_path", "DirectoryPath", "file", "target", "filename",
+    ):
         val = args.get(key)
         if isinstance(val, str) and val.strip():
             paths.append(val.strip())
-    return paths
+    for val in args.values():
+        if isinstance(val, str) and ("*** " in val or "+++ b/" in val):
+            for m in PATCH_TARGET_RE.finditer(val):
+                target = (m.group(1) or m.group(2) or "").strip()
+                if target:
+                    paths.append(target)
+    return list(dict.fromkeys(paths))
+
+
+def fold_accents(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii").lower()
 
 
 def tokenize(text: str) -> set[str]:
-    return {t for t in re.findall(r"[a-z0-9_-]{2,}", text.lower())}
+    folded = fold_accents(text)
+    return {t for t in re.findall(r"[a-z0-9_-]{2,}", folded) if t not in TRIAGE_STOPWORDS}
 
 
 def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
@@ -237,7 +464,7 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
     areg = read_json_safe(matrix_root / "agents" / "_registry.json", None) if matrix_root else None
 
     prompt_tokens = tokenize(prompt)
-    prompt_lower = prompt.lower()
+    prompt_folded = fold_accents(prompt)
 
     if preg or areg:
         section_scores: dict[str, tuple[float, str, str]] = {}
@@ -257,19 +484,19 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
             if ent.get("status") != "active":
                 continue
             score = 0.0
-            alias = ent.get("alias", "").lower()
-            if alias and alias in prompt_lower:
+            alias = fold_accents(ent.get("alias", ""))
+            if alias and alias in prompt_folded:
                 score += 6.0
             for trig in ent.get("triggers", []):
-                tl = str(trig).lower()
+                tl = fold_accents(str(trig))
                 if tl in prompt_tokens:
                     score += 2.5
-                elif len(tl) >= 4 and tl in prompt_lower:
+                elif len(tl) >= 4 and tl in prompt_folded:
                     score += 1.5
             sec = ent.get("section", "")
             if sec in section_scores:
                 score += section_scores[sec][0] * 0.8
-            if score > 0:
+            if score >= MIN_TRIAGE_SCORE:
                 cost = ent.get("token_profile", {}).get("avg_execution_cost", "medium")
                 if cost == "low":
                     score += 0.35
@@ -290,10 +517,20 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
             }
 
     domain = "cypher"
-    if any(w in prompt_lower for w in ("dataset", "sql", "analytics", "metrics", "data quality", "dados", "abnt")):
-        domain = "niobe"
-    elif any(w in prompt_lower for w in ("design", "ui", "ux", "typography", "visual", "brand", "creative", "layout")):
+    mero_hints = (
+        "design", "ui", "ux", "typography", "tipografia", "visual", "brand", "marca",
+        "logo", "logotipo", "creative", "criativ", "layout", "banner", "cartaz",
+        "identidade", "ilustracao", "palette", "paleta", "figma", "canva", "slide", "apresentacao",
+    )
+    niobe_hints = (
+        "dataset", "sql", "analytics", "metrics", "metrica", "data quality", "dados",
+        "abnt", "contrato", "juridic", "norma", "relatorio", "planilha", "pesquisa",
+        "cientific", "estatistica", "auditoria", "bigquery",
+    )
+    if any(w in prompt_folded for w in mero_hints):
         domain = "merovingian"
+    elif any(w in prompt_folded for w in niobe_hints):
+        domain = "niobe"
     return {
         "domain_controller": domain,
         "section": "general",
@@ -314,13 +551,35 @@ def load_session_state(data_dir: Path, conv_id: str) -> tuple[dict[str, Any], di
             "lastPromptHash": "",
             "errorCount": 0,
             "matrixModifiedPendingValidation": False,
+            "lastValidationVerdict": "",
             "touchedMatrixEntity": False,
             "neoOrTrinityAlert": False,
+            "neoIncidentPendingMorpheus": False,
+            "inventoryChecked": False,
             "domainController": "cypher",
             "section": "general",
         }
         all_state[conv_id] = conv
     return all_state, conv
+
+
+def check_enforcement_inventory(matrix_root: Path | None) -> list[str]:
+    if matrix_root is None:
+        return []
+    inv_path = matrix_root / "core" / "enforcement_inventory.json"
+    if not inv_path.is_file():
+        return []
+    try:
+        inv = json.loads(inv_path.read_text(encoding="utf-8"))
+    except Exception:
+        return [f"enforcement_inventory.json inválido em {inv_path}"]
+    missing: list[str] = []
+    for char in inv.get("characters", []):
+        for mech in char.get("mechanisms", []):
+            rel = str(mech.get("file") or "")
+            if rel and not (matrix_root / rel).exists():
+                missing.append(rel)
+    return sorted(set(missing))
 
 
 def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: Path | None) -> dict[str, Any]:
@@ -338,16 +597,28 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     conv["lastPromptHash"] = prompt_hash
     conv["errorCount"] = 0
     conv["neoOrTrinityAlert"] = False
+    conv["neoIncidentPendingMorpheus"] = False
     conv["touchedMatrixEntity"] = False
 
+    inventory_missing: list[str] = []
+    if not conv.get("inventoryChecked"):
+        inventory_missing = check_enforcement_inventory(matrix_root)
+        conv["inventoryChecked"] = True
+
+    learned = load_learned_signatures(matrix_root, data_dir)
     neo_alerts: list[str] = []
-    if SECRET_RE.search(prompt):
+    sec_hit = neo_secret_hit(prompt, learned)
+    if sec_hit:
         neo_alerts.append("Possível segredo/token detectado no prompt; não exponha nem versionar.")
-    if PROMPT_INJECTION_RE.search(prompt):
+        record_neo_incident(data_dir, conv_id, "entry-prompt", "secret", sec_hit[0], sec_hit[1])
+    inj_hit = neo_injection_hit(prompt, learned)
+    if inj_hit:
         neo_alerts.append("Possível padrão de prompt injection detectado; mantenha guardrails ARCHMATRIX.")
+        record_neo_incident(data_dir, conv_id, "entry-prompt", "prompt_injection", inj_hit[0], inj_hit[1])
 
     if neo_alerts:
         conv["neoOrTrinityAlert"] = True
+        conv["neoIncidentPendingMorpheus"] = True
 
     triage = oracle_triage(prompt, matrix_root)
     domain = triage["domain_controller"]
@@ -367,6 +638,7 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
             "section": section,
             "selectedEntities": triage.get("selected_entities", []),
             "neoAlerts": neo_alerts,
+            "inventoryMissing": inventory_missing,
         },
     )
 
@@ -379,6 +651,8 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     ]
     if neo_alerts:
         lines.append("[NEO LEVEL 0 ALERT] " + " ".join(neo_alerts))
+    if inventory_missing:
+        lines.append("[INVENTORY WARNING] Mecanismos ausentes: " + ", ".join(inventory_missing))
 
     return {
         "injectSteps": [
@@ -392,44 +666,75 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
 
 
 def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Path | None) -> dict[str, Any]:
+    if not isinstance(payload, dict) or (
+        payload.get("toolCall") is not None and not isinstance(payload.get("toolCall"), dict)
+    ):
+        conv_id = str(payload.get("conversationId") or "default") if isinstance(payload, dict) else "default"
+        append_jsonl_safe(
+            data_dir / "tank_audit.jsonl",
+            {
+                "ts": utc_now(),
+                "event": "MalformedPayload",
+                "hookEvent": "pre-tool-use",
+                "conversationId": conv_id,
+            },
+        )
+        return {
+            "decision": "ask",
+            "reason": "[NEO/KEYMASTER FAIL-SAFE] Payload de ferramenta malformado; confirme manualmente antes de executar.",
+        }
+
     conv_id = str(payload.get("conversationId") or "default")
     tool_call = payload.get("toolCall") or {}
     tool_name = str(tool_call.get("name") or "")
     args = tool_call.get("args") or {}
     if not isinstance(args, dict):
         args = {}
-    prompt = str(payload.get("lastUserInput") or "")
 
     cwd = str(payload.get("cwd") or "")
     all_state, conv = load_session_state(data_dir, conv_id)
+    learned = load_learned_signatures(matrix_root, data_dir)
     args_text = json.dumps(args, ensure_ascii=False)
 
-    if tool_name in WRITE_EDIT_TOOLS or tool_name == "run_command":
-        if SECRET_RE.search(args_text):
-            conv["neoOrTrinityAlert"] = True
-            write_json_safe(data_dir / "tank_state.json", all_state)
-            append_jsonl_safe(
-                data_dir / "tank_audit.jsonl",
-                {
-                    "ts": utc_now(),
-                    "event": "PreToolUse",
-                    "agent": "neo",
-                    "decision": "deny",
-                    "toolName": tool_name,
-                    "conversationId": conv_id,
-                },
-            )
-            return {
+    sec_hit = neo_secret_hit(args_text, learned)
+    if sec_hit:
+        conv["neoOrTrinityAlert"] = True
+        conv["neoIncidentPendingMorpheus"] = True
+        write_json_safe(data_dir / "tank_state.json", all_state)
+        record_neo_incident(data_dir, conv_id, "entry-tool", "secret", sec_hit[0], sec_hit[1])
+        append_jsonl_safe(
+            data_dir / "tank_audit.jsonl",
+            {
+                "ts": utc_now(),
+                "event": "PreToolUse",
+                "agent": "neo",
                 "decision": "deny",
-                "reason": "[NEO LEVEL 0 BLOCK] Possível segredo/chave de API detectado nos argumentos da ferramenta.",
-            }
+                "signatureId": sec_hit[0],
+                "toolName": tool_name,
+                "conversationId": conv_id,
+            },
+        )
+        return {
+            "decision": "deny",
+            "reason": "[NEO LEVEL 0 BLOCK] Possível segredo/chave de API detectado nos argumentos da ferramenta.",
+        }
 
-    if tool_name == "run_command":
-        cmd = str(args.get("CommandLine") or "")
-        if DESTRUCTIVE_PLUGIN_RE.search(cmd):
+    if is_shell_tool(tool_name):
+        cmd = str(args.get("CommandLine") or args.get("command") or "")
+        dest_hit = neo_destructive_hit(cmd, learned)
+        if dest_hit:
+            conv["neoOrTrinityAlert"] = True
+            conv["neoIncidentPendingMorpheus"] = True
+            write_json_safe(data_dir / "tank_state.json", all_state)
+            record_neo_incident(data_dir, conv_id, "entry-tool", "destructive_command", dest_hit[0], dest_hit[1])
             return {
                 "decision": "deny",
                 "reason": "[KEYMASTER LEVEL 3 BLOCK] Comando destrutivo sobre plugins instalados bloqueado.",
+            }
+        if NEO_EVOLUTION_CMD_RE.search(cmd):
+            return {
+                "decision": "ask",
+                "reason": "[KEYMASTER LEVEL 3] Evolução do Neo (core/level-0-security/neo-knowledge) exige aprovação explícita de clearance.",
             }
         if CORE_SHELL_WRITE_RE.search(cmd):
             return {
@@ -437,7 +742,7 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
                 "reason": "[KEYMASTER LEVEL 3] Comando potencialmente modificando ARCHMATRIX/core/ exige aprovação explícita de clearance.",
             }
 
-    if tool_name in WRITE_EDIT_TOOLS:
+    if is_write_edit_tool(tool_name):
         for cand_path in extract_candidate_paths(args):
             if is_orphan_matrix_entity_path(cand_path, matrix_root, cwd):
                 conv["neoOrTrinityAlert"] = True
@@ -460,7 +765,7 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
 
 def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Path | None) -> dict[str, Any]:
     conv_id = str(payload.get("conversationId") or "default")
-    tool_call = payload.get("toolCall") or {}
+    tool_call = payload.get("toolCall") if isinstance(payload.get("toolCall"), dict) else {}
     tool_name = str(tool_call.get("name") or "")
     args = tool_call.get("args") or {}
     if not isinstance(args, dict):
@@ -468,11 +773,12 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
     err = str(payload.get("error") or "").strip()
 
     all_state, conv = load_session_state(data_dir, conv_id)
+    learned = load_learned_signatures(matrix_root, data_dir)
 
     cwd = str(payload.get("cwd") or "")
     touched_matrix = False
     touched_entity = False
-    if tool_name in WRITE_EDIT_TOOLS:
+    if is_write_edit_tool(tool_name):
         for cand_path in extract_candidate_paths(args):
             if is_in_matrix_entities(cand_path, matrix_root, cwd):
                 touched_matrix = True
@@ -484,10 +790,24 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
                 if resolved.is_relative_to(matrix_root.resolve(strict=False)):
                     touched_matrix = True
 
-    if tool_name == "run_command":
-        cmd = str(args.get("CommandLine") or "").lower()
-        if "validate_matrix.py" in cmd and not err:
-            conv["matrixModifiedPendingValidation"] = False
+    if is_shell_tool(tool_name):
+        cmd = str(args.get("CommandLine") or args.get("command") or "").lower()
+        if "validate_matrix.py" in cmd:
+            out_parts = [
+                str(payload.get("output") or ""),
+                str(payload.get("stdout") or ""),
+                str(payload.get("tool_response") or ""),
+            ]
+            out_text = "\n".join(out_parts)
+            if err or "[ARCHMATRIX VERDICT] BLOCK" in out_text:
+                conv["lastValidationVerdict"] = "BLOCK"
+                conv["matrixModifiedPendingValidation"] = True
+            elif "[ARCHMATRIX VERDICT] WARN" in out_text:
+                conv["lastValidationVerdict"] = "WARN"
+                conv["matrixModifiedPendingValidation"] = False
+            else:
+                conv["lastValidationVerdict"] = "PASS"
+                conv["matrixModifiedPendingValidation"] = False
         if "archmatrix" in cmd or "matrix" in cmd:
             touched_matrix = True
 
@@ -499,7 +819,7 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
                 "ts": utc_now(),
                 "conversationId": conv_id,
                 "toolName": tool_name,
-                "error": redact_secrets(err[:500]),
+                "error": redact_secrets(err[:500], learned),
                 "section": conv.get("section", "general"),
                 "domainController": conv.get("domainController", "cypher"),
             },
@@ -523,14 +843,17 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
     return {}
 
 
-def scan_exit_transcript(payload: dict[str, Any]) -> bool:
+def scan_exit_transcript(
+    payload: dict[str, Any],
+    learned: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None,
+) -> tuple[str, str] | None:
     """Neo Level 0 Exit Gate: inspects up to the last 512 KB of transcriptPath for leaked secrets."""
     raw_tp = payload.get("transcriptPath")
     if not isinstance(raw_tp, str) or not raw_tp.strip():
-        return False
+        return None
     tp = Path(raw_tp.strip())
     if not tp.is_file():
-        return False
+        return None
     max_tail = 512 * 1024
     chunk_size = 64 * 1024
     overlap = 256
@@ -545,12 +868,23 @@ def scan_exit_transcript(payload: dict[str, Any]) -> bool:
                 if not chunk:
                     break
                 text = prev_tail + chunk.decode("utf-8", errors="ignore")
-                if SECRET_RE.search(text):
-                    return True
+                hit = neo_secret_hit(text, learned)
+                if hit:
+                    return hit
                 prev_tail = text[-overlap:]
-        return False
+        return None
     except Exception:
-        return False
+        return None
+
+
+def _append_morpheus_neo_hint(reason: str, conv: dict[str, Any]) -> str:
+    if not conv.get("neoIncidentPendingMorpheus"):
+        return reason
+    return (
+        reason
+        + " [MORPHEUS ↔ NEO] Execute o protocolo de aprendizado do Neo: "
+        "python scripts/neo_learning.py review (e propose/approve se houver lacuna de detecção)."
+    )
 
 
 def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | None) -> dict[str, Any]:
@@ -560,6 +894,7 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
     if payload.get("continuationActive"):
         conv["matrixModifiedPendingValidation"] = False
         conv["neoOrTrinityAlert"] = False
+        conv["neoIncidentPendingMorpheus"] = False
         conv["errorCount"] = 0
         write_json_safe(data_dir / "tank_state.json", all_state)
         return {}
@@ -567,9 +902,13 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
     if payload.get("terminationReason") != "NO_TOOL_CALL" or not payload.get("fullyIdle", True):
         return {}
 
-    if scan_exit_transcript(payload):
+    learned = load_learned_signatures(matrix_root, data_dir)
+    exit_hit = scan_exit_transcript(payload, learned)
+    if exit_hit:
         conv["neoOrTrinityAlert"] = True
+        conv["neoIncidentPendingMorpheus"] = True
         write_json_safe(data_dir / "tank_state.json", all_state)
+        record_neo_incident(data_dir, conv_id, "exit", "secret", exit_hit[0], exit_hit[1])
         append_jsonl_safe(
             data_dir / "tank_audit.jsonl",
             {
@@ -577,14 +916,16 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
                 "event": "StopExitScan",
                 "agent": "neo",
                 "status": "REJECTED",
+                "signatureId": exit_hit[0],
                 "conversationId": conv_id,
             },
         )
         return {
             "decision": "continue",
-            "reason": (
+            "reason": _append_morpheus_neo_hint(
                 "[NEO NÍVEL 0 — PORTÃO DE SAÍDA] Possível segredo/credencial detectado na saída de resultados. "
-                "Remova ou mascare imediatamente e acione o Smith se necessário antes de entregar ao usuário."
+                "Remova ou mascare imediatamente e acione o Smith se necessário antes de entregar ao usuário.",
+                conv,
             ),
         }
 
@@ -606,11 +947,17 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
             if matrix_root
             else "python scripts/validate_matrix.py"
         )
+        verdict_note = (
+            " A execução anterior retornou [ARCHMATRIX VERDICT] BLOCK."
+            if conv.get("lastValidationVerdict") == "BLOCK"
+            else ""
+        )
         return {
             "decision": "continue",
-            "reason": (
+            "reason": _append_morpheus_neo_hint(
                 "[BUGS + ARCHITECT] Houve alterações em plugins/ ou agents/ neste turno "
-                f"sem validação posterior. Execute `{val_cmd}` antes de concluir."
+                f"sem validação posterior aprovada.{verdict_note} Execute `{val_cmd}` até obter [ARCHMATRIX VERDICT] PASS antes de concluir.",
+                conv,
             ),
         }
 
@@ -627,9 +974,10 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
         )
         return {
             "decision": "continue",
-            "reason": (
+            "reason": _append_morpheus_neo_hint(
                 "[SMITH + NEO/TRINITY] Uma violação de segurança ou escopo foi sinalizada neste turno. "
-                "Revise os achados e aplique quarentena ou correção antes de encerrar."
+                "Revise os achados e aplique quarentena ou correção antes de encerrar.",
+                conv,
             ),
         }
 
@@ -644,10 +992,20 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
     if int(conv.get("errorCount", 0)) > 0 and in_matrix_ctx:
         return {
             "decision": "continue",
-            "reason": (
+            "reason": _append_morpheus_neo_hint(
                 "[MORPHEUS + BUGS] Ocorreram erros ou correções neste turno em contexto ARCHMATRIX. "
                 "Acione o protocolo de aprendizado (`matrix-learning-protocol`) na Skill ou Agente designado "
-                "caso haja lição reutilizável, ou confirme objetivamente que não se aplica."
+                "caso haja lição reutilizável, ou confirme objetivamente que não se aplica.",
+                conv,
+            ),
+        }
+
+    if conv.get("neoIncidentPendingMorpheus"):
+        return {
+            "decision": "continue",
+            "reason": (
+                "[MORPHEUS + NEO] Um incidente de segurança foi registrado neste turno. "
+                "Execute `python scripts/neo_learning.py review` para avaliar se o Neo deve aprender uma nova assinatura."
             ),
         }
 

@@ -2,6 +2,10 @@
   <img src="assets/archmatrix-icon.png" alt="ARCHMATRIX — Red Pill Icon" width="160" />
 </p>
 
+<p align="center">
+  🇧🇷 Português | <a href="README.en.md">🇺🇸 English</a>
+</p>
+
 # ARCHMATRIX — Framework Aberto de Governança para Agentes e Skills de IA
 
 ![Arquitetura](https://img.shields.io/badge/Arquitetura-Níveis_0--4-1D76DB)
@@ -65,6 +69,22 @@ flowchart TD
 | **3** | Coordenação (Domínio) | `Cypher` | [`core/level-3-domain-controllers/cypher.md`](core/level-3-domain-controllers/cypher.md) | Coordena diretamente entidades de Nível 4 de software, APIs, cloud, bancos e segurança |
 | **3** | Coordenação (Domínio) | `Merovingian` | [`core/level-3-domain-controllers/merovingian.md`](core/level-3-domain-controllers/merovingian.md) | Coordena diretamente entidades de Nível 4 de design visual, UI/UX, apresentações e criatividade |
 
+### Mecanismos Reais: Código vs Instrução (Inventário Verificado)
+
+Para total transparência técnica, a tabela abaixo (auditada em [`core/enforcement_inventory.json`](core/enforcement_inventory.json) a cada execução do CI) distingue o que é imposto por **código determinístico** do que depende de **instrução ao modelo**:
+
+| Personagem | Mecanismo Real | IDEs com Enforcement por Código | IDEs Somente por Instrução |
+| :--- | :--- | :--- | :--- |
+| `Neo` (Nível 0) | Hook `matrix_hook_engine.py` (entrada/saída), `validate_matrix.py`, `neo_learning.py` (assinaturas aditivas + hash SHA-256) | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Oracle` (Nível 1) | `oracle_triage()` em `PreInvocation` / `UserPromptSubmit` | Antigravity, Claude Code | Cursor, Windsurf, Gemini CLI, Codex |
+| `Architect` (Nível 1) | `organize_catalog.py`, `validate_group()`, `sync_adapters.py`, bloqueio de órfãos | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Morpheus` (Nível 2) | `Stop` hook (pós-erro/incidente) + `neo_learning.py` (`review`/`propose`/`approve`) | Antigravity, Claude Code, CLI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Trinity` & `Smith` (Nível 2) | Bloqueio de órfãos, validação seção↔controlador, alerta de saída/`deprecate` | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Tank`, `Bugs`, `Keymaster` (Nível 3) | Auditoria JSONL, prova de veredito `PASS`/`WARN`/`BLOCK`, `ask` em `core/` e evolução do `Neo` | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Niobe`, `Cypher`, `Merovingian` (Nível 3) | Classificador + injeção de diretrizes em código (qualidade semântica guiada pelo modelo) | Antigravity, Claude Code, `organize_catalog.py` | Cursor, Windsurf, Gemini CLI, Codex |
+
+> **Nota de desempenho e limites:** a invocação do motor Python de hooks adiciona cerca de **~100–200 ms** por chamada de ferramenta nas IDEs com hooks ativos. A detecção de *prompt injection* funciona como **alarme heurístico de boa fé**, e o `validate_matrix.py` aceita `--baseline` para adoção gradual em repositórios legados.
+
 ---
 
 ## Quick Start (3 Passos em Qualquer IDE / Modelo de IA)
@@ -75,12 +95,15 @@ git clone https://github.com/<seu-usuario>/ARCHMATRIX.git
 cd ARCHMATRIX
 ```
 
-### 2. Valide a estrutura e o motor de hooks
+### 2. Valide a estrutura, inventário, aprendizado do Neo e hooks
 ```bash
 python scripts/validate_matrix.py
+python scripts/neo_learning.py verify
+python scripts/sync_adapters.py --check
 python scripts/test_matrix_hooks.py
 python scripts/test_organize_catalog.py
 python scripts/test_install_archmatrix.py
+python scripts/test_neo_learning.py
 ```
 
 ### 3. Ative a autonomia dos Níveis 0–3 na sua IDE e organize suas Skills/Agentes
@@ -147,7 +170,8 @@ ARCHMATRIX/
 │   └── workflows/
 │       └── matrix-guardrails.yml        # CI automático (GitHub Actions)
 ├── core/
-│   ├── level-0-security/            # Neo
+│   ├── enforcement_inventory.json   # Inventário verificável de mecanismos (código vs prompt)
+│   ├── level-0-security/            # Neo + neo-knowledge/ (aprendizado seguro aditivo)
 │   ├── level-1-orchestration/       # Oracle, Architect
 │   ├── level-2-governance/          # Morpheus, Trinity, Smith
 │   └── level-3-domain-controllers/  # Tank, Bugs, Keymaster, Niobe, Cypher, Merovingian
@@ -160,23 +184,28 @@ ARCHMATRIX/
 ├── integrations/
 │   ├── antigravity-plugin/
 │   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 12 subagentes
-│   └── universal-adapters/          # CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
+│   └── universal-adapters/          # SOURCE.md -> CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
 ├── scripts/
 │   ├── install_archmatrix.py        # Instalador unificado de autonomia Níveis 0-3
+│   ├── neo_learning.py              # Protocolo seguro Neo <-> Morpheus (review/propose/approve)
 │   ├── organize_catalog.py          # Organizador automático em seções temáticas
+│   ├── sync_adapters.py             # Gerador/verificador de fonte única (SOURCE.md)
 │   ├── sync_antigravity_bridge.py   # Instalador multi-OS da ponte Antigravity
 │   ├── test_install_archmatrix.py   # Suíte de testes do instalador autônomo
 │   ├── test_matrix_hooks.py         # Suíte de testes dos hooks (Níveis 0-3)
+│   ├── test_neo_learning.py         # Suíte de testes Neo <-> Morpheus, inventário e baseline
 │   ├── test_organize_catalog.py     # Suíte de testes do organizador de seções
-│   └── validate_matrix.py           # Validador estrutural e scanner de segredos
+│   └── validate_matrix.py           # Validador estrutural, inventário, baseline e Neo scan
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── END_TO_END_EXAMPLE.md
 │   ├── MIGRATION_GUIDE.md
 │   └── MORPHEUS_EVOLUTION_PROTOCOL.md
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── LICENSE                          # MIT
 ├── README.md
+├── README.en.md
 └── SECURITY.md
 ```
 
@@ -185,7 +214,8 @@ ARCHMATRIX/
 ## Documentação e CI
 
 - [Arquitetura ARCHMATRIX](docs/ARCHITECTURE.md)
-- [Protocolo de Evolução Contínua (`Morpheus` + `Bugs`)](docs/MORPHEUS_EVOLUTION_PROTOCOL.md)
+- [Exemplo Ponta a Ponta (Roteamento → Erro/Incidente → Aprendizado → Veredito)](docs/END_TO_END_EXAMPLE.md)
+- [Protocolo de Evolução Contínua (`Morpheus` + `Bugs` + `Neo`)](docs/MORPHEUS_EVOLUTION_PROTOCOL.md)
 - [Guia de Migração e Catalogação](docs/MIGRATION_GUIDE.md)
 - [Adaptadores Multi-IDE e Multi-LLM](integrations/universal-adapters/README.md)
 - [Guia de Contribuição](CONTRIBUTING.md)

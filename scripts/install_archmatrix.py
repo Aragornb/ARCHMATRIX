@@ -215,6 +215,7 @@ def build_git_hook_script(hook_name: str, root: Path) -> str:
         '"$PY" scripts/test_matrix_hooks.py\n'
         'if [ -f scripts/test_organize_catalog.py ]; then "$PY" scripts/test_organize_catalog.py; fi\n'
         'if [ -f scripts/test_install_archmatrix.py ]; then "$PY" scripts/test_install_archmatrix.py; fi\n'
+        'if [ -f scripts/test_neo_learning.py ]; then "$PY" scripts/test_neo_learning.py; fi\n'
     )
 
 

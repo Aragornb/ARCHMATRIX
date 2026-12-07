@@ -49,7 +49,17 @@ flowchart LR
    - Para plugins de terceiros/marketplace (`upstream_sync_mode: "overlay"`), concentre o aprendizado em `knowledge/lessons-learned.md` para preservar customizações em atualizações futuras.
    - Para agentes/plugins próprios (`upstream_sync_mode: "direct-and-overlay"`), registre em `knowledge/lessons-learned.md` e promova regras estruturais recorrentes para `SKILL.md`/`AGENT.md` ou `SECTION_CONTEXT.md` mantendo o orçamento de tokens da `Oracle`.
 5. **Atualizar `manifest.json`:** atualizar `evolution.last_evolved_at` e incrementar `evolution.lessons_count`.
-6. **Validar:** rodar `python scripts/validate_matrix.py`.
+6. **Validar:** rodar `python scripts/validate_matrix.py` (exigindo `[ARCHMATRIX VERDICT] PASS`).
+
+### Destino da Lição pelo Tipo (Fonte Única — Sem Duplicação)
+
+| Tipo de Conhecimento | Destino Único | O que NÃO fazer |
+| :--- | :--- | :--- |
+| **Como fazer / arquitetura / regra recorrente** | `SKILL.md` / `AGENT.md` (se `direct-and-overlay`) ou `docs/ARCHITECTURE.md` | Não repetir o mesmo procedimento em vários `.md` |
+| **Por que foi decidido assim (decisão)** | `SECTION_CONTEXT.md` ou documento da decisão | Não misturar decisões gerais com logs de erro em `lessons-learned.md` |
+| **Particularidade de ambiente / IDE / SO** | `integrations/` ou `docs/MIGRATION_GUIDE.md` | Não gravar paths pessoais ou regras de uma IDE dentro de skills |
+| **Erro corrigido / feedback `Bugs`** | `<entity>/knowledge/lessons-learned.md` + `manifest.json` | Não deixar lições sem atualizar `lessons_count` |
+| **Lacuna de segurança / detecção (`Neo`)** | `core/level-0-security/neo-knowledge/` via `scripts/neo_learning.py` | Não editar `learned_signatures.json` à mão sem hash SHA-256 |
 
 ---
 
@@ -58,3 +68,27 @@ flowchart LR
 1. **Restrição de Fontes (*Allowlist*):** marketplaces oficiais, documentação oficial de SDKs/fornecedores e repositórios verificados no GitHub.
 2. **Auditoria Obrigatória:** antes de copiar qualquer arquivo para `plugins/` ou `agents/`, submeta o candidato a um scanner de segurança de skills (como **NVIDIA SkillSpector / `skill-inspector`**) e às checagens do `Neo`.
 3. **Integração Controlada:** somente após aprovação conjunta de `Auditor + Neo + Bugs + Trinity`, o `Architect` cria/associa a seção temática e cataloga o novo `skill-###` ou `agent-###`.
+
+---
+
+## 4. Aprendizado Seguro do `Neo` (Nível 0 ↔ `Morpheus`)
+
+```mermaid
+flowchart LR
+    INC["Incidente Neo (neo_incidents.jsonl — redatado)"] --> REV["Morpheus: neo_learning.py review"]
+    REV --> PROP["Proposta segura: neo_learning.py propose (ReDoS + precisão + corpus benigno)"]
+    PROP --> APPR["Aprovação tripla + Keymaster: approve --by morpheus --by bugs --by trinity"]
+    APPR --> HASH["SHA-256 + neo_manifest.json + lessons-learned.md"]
+    HASH --> LOAD["Hook Engine & validate_matrix.py carregam aditivamente"]
+```
+
+- **Monotonicidade:** proteções *built-in* do `Neo` permanecem imutáveis no código; assinaturas aprendidas só adicionam cobertura.
+- **Integridade:** se `integrity_sha256` falhar, o motor ignora a base aprendida, registra `NeoKnowledgeIntegrityFailure`, mantém os *built-ins* ativos e bloqueia o CI.
+- **Comandos principais:**
+  ```bash
+  python scripts/neo_learning.py review
+  python scripts/neo_learning.py report --type false-negative --kind secret --description "..."
+  python scripts/neo_learning.py propose --kind secret --pattern "..." --description "..." --positive '["prefix_","A*24"]' --negative '["safe"]'
+  python scripts/neo_learning.py approve neo-sig-005 --by morpheus --by bugs --by trinity
+  python scripts/neo_learning.py verify
+  ```

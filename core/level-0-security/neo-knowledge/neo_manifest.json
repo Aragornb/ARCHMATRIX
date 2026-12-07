@@ -1,0 +1,25 @@
+{
+  "entity": "neo",
+  "level": 0,
+  "role": "entry-exit-security-gate",
+  "knowledge_files": [
+    "learned_signatures.json",
+    "lessons-learned.md"
+  ],
+  "evolution": {
+    "learning_enabled": true,
+    "enforced_by": "morpheus",
+    "feedback_controller": "bugs",
+    "required_approvers": [
+      "bugs",
+      "morpheus",
+      "trinity"
+    ],
+    "protocol_version": "1.0.0",
+    "lessons_file": "lessons-learned.md",
+    "last_evolved_at": "2026-12-07T08:54:21Z",
+    "lessons_count": 4,
+    "active_signatures": 4,
+    "integrity_sha256": "0ec61e751babf85f2b5e3fd0c2a2e887a062c3677e60f8212b7c657736857cc7"
+  }
+}

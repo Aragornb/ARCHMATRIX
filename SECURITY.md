@@ -18,6 +18,12 @@ Ao detectar vazamento de credenciais, *prompt injection* ou desvio grave de esco
 3. Reverta o commit problemático na branch `main` com `git revert <sha>`.
 4. Somente após remediação e nova validação completa (`python scripts/validate_matrix.py` + revisão `Neo`/`Trinity`) a entidade pode retornar para `"active"`.
 
-## 3. Reporte Responsável de Vulnerabilidades
+## 3. Invariantes de Aprendizado Seguro do `Neo` e Limites de Garantia
+
+- **Aprendizado exclusivamente aditivo:** `scripts/neo_learning.py` permite que o `Neo` aprenda novos padrões em `core/level-0-security/neo-knowledge/learned_signatures.json` sem jamais desativar ou enfraquecer as regras *built-in*.
+- **Integridade e validação anti-ReDoS:** assinaturas exigem aprovação tripla (`morpheus`, `bugs`, `trinity`), amostras sintéticas com repetição (`"A*36"`), prova contra corpus benigno, teste de tempo ReDoS e hash `integrity_sha256` verificado em tempo de execução.
+- **Transparência sobre limites:** a detecção de *prompt injection* por regex funciona como **alarme heurístico de boa fé**, não como barreira semântica absoluta; em repositórios críticos, recomenda-se combinar `validate_matrix.py` com ferramentas dedicadas como `gitleaks` ou `detect-secrets`.
+
+## 4. Reporte Responsável de Vulnerabilidades
 
 Se você identificar uma vulnerabilidade de segurança, vazamento de credenciais ou bypass nos guardrails deste repositório, **não abra uma issue pública**. Utilize o recurso **GitHub Private Vulnerability Reporting** na aba **Security → Advisories → Report a vulnerability** do repositório.
