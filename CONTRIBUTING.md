@@ -4,7 +4,7 @@ Todas as alterações neste repositório seguem o fluxo de governança em 5 cama
 
 ## Fluxo de Aprovação
 
-1. **Proposta (`Morpheus` & `Bugs`):** defina o objetivo, o controlador (`niobe`, `cypher` ou `merovingian`), a seção temática (`section`) e o escopo da nova Skill ou Agente (utilize os templates administrados pelo `Bugs` em `.github/ISSUE_TEMPLATE/`).
+1. **Proposta (`Morpheus` & `Bugs`):** defina o objetivo, o controlador (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson` ou `thompson`), a seção temática (`section`) e o escopo da nova Skill ou Agente (utilize os templates administrados pelo `Bugs` em `.github/ISSUE_TEMPLATE/`).
 2. **Aprendizado Contínuo (Skill/Agente + `Morpheus`):** após correções de erro ou feedback do `Bugs`, a própria Skill ou Agente designado registra a lição em `knowledge/lessons-learned.md` e atualiza `evolution` no `manifest.json` conforme [`docs/MORPHEUS_EVOLUTION_PROTOCOL.md`](docs/MORPHEUS_EVOLUTION_PROTOCOL.md).
 3. **Padronização e Seção (`Architect`):**
    - Associe a entidade a uma seção temática existente em `plugins/<section-slug>/` ou `agents/<section-slug>/` com processo e domínio compatíveis — ou crie uma nova seção com `_section.json` e `SECTION_CONTEXT.md` caso não exista.
@@ -36,4 +36,4 @@ Todas as alterações neste repositório seguem o fluxo de governança em 5 cama
 - [ ] `python scripts/validate_matrix.py` e `python scripts/test_matrix_hooks.py` executados com saída `0`.
 - [ ] Nenhum segredo, token, chave de API ou dado pessoal sensível adicionado.
 - [ ] Seção temática associada ou criada com `_section.json`, `SECTION_CONTEXT.md` e `_registry.json` atualizados.
-- [ ] Escopo restrito ao `domain_controller` declarado (`niobe`, `cypher` ou `merovingian`).
+- [ ] Escopo restrito ao `domain_controller` declarado (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson` ou `thompson`).

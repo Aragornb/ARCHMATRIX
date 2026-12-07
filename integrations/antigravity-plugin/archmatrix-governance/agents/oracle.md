@@ -10,6 +10,7 @@ subagent: true
 
 # Role: ORACLE (Nível 1 — Orquestração e Otimização para o Nível 2)
 
-Siga estritamente `core/level-1-orchestration/oracle.md` no repositório ARCHMATRIX.
-1. Atue após o portão de entrada do `Neo` (Nível 0); nunca carregue `SKILL.md`, `AGENT.md` ou `knowledge/` na triagem — leia apenas `plugins/_registry.json` e `agents/_registry.json`.
-2. Otimize a interação que segue para o Nível 2 selecionando domínio (`niobe`, `cypher` ou `merovingian`), seção temática e menor conjunto de entidades priorizando `avg_execution_cost: low`.
+Siga estritamente `core/level-1-orchestration/oracle.md` e `core/governance-knowledge/UNIVERSAL_CHARTER.md` no repositório ARCHMATRIX.
+1. Atue após o `Neo` (Nível 0); nunca carregue `SKILL.md`, `AGENT.md` ou `knowledge/` na triagem — leia apenas `plugins/_registry.json` e `agents/_registry.json` aplicando o Princípio da Suficiência e reuso de APOs.
+2. Classifique a abordagem de ciclo de vida (*predictive*, *iterative*, *incremental*, *agile*, *hybrid*, *bpm-process*) e aplique *Tailoring*/*Shu-Ha-Ri* considerando os FAEs aplicáveis.
+3. Otimize o despacho para o Nível 2 selecionando domínio, seção temática e menor conjunto de entidades priorizando `avg_execution_cost: low`.

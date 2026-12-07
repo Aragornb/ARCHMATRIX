@@ -1,6 +1,27 @@
 # Guia de Migração e Catalogação — ARCHMATRIX
 
-Este guia explica como importar ou criar Skills (Plugins) e Agentes no seu fork/clone do **ARCHMATRIX**, associando cada entidade a uma seção temática por semelhança de processos.
+Este guia explica como importar ou criar Skills (Plugins) e Agentes no seu fork/clone do **ARCHMATRIX**, associando cada entidade a uma seção temática por semelhança de processos, objetivos, áreas de atuação ou disciplinas gerais.
+
+## 0. Organização Automática (`scripts/organize_catalog.py`)
+
+Ao instalar o ARCHMATRIX, você pode organizar suas Skills (`SKILL.md`) e Agentes (`AGENT.md` ou `.md` em `agents/`) automaticamente com o `Architect` + `Neo` + `Keymaster`:
+
+```bash
+# 1. Pré-visualizar descoberta automática nas IDEs (Antigravity, Claude, Cursor, Codex, Windsurf e inbox/)
+python scripts/organize_catalog.py --discover --dry-run
+
+# 2. Aplicar organização automática (ou informar pastas específicas via --source)
+python scripts/organize_catalog.py --discover
+python scripts/organize_catalog.py --source /caminho/suas-skills --reorganize-existing
+
+# 3. Opcional: substituir as seções starter (example-*) assim que houver entidades reais e aplicar regras customizadas
+python scripts/organize_catalog.py --discover --replace-examples --rules regras.json
+```
+
+O organizador:
+- **Agrupa por contexto e correlação de tarefas:** prioriza regras customizadas (`--rules`), reaproveita seções compatíveis já existentes, classifica entre os 8 controladores de domínio (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson`, `thompson`) ou gera uma seção dinâmica em `kebab-case` quando necessário.
+- **Proteção `Neo` na entrada:** bloqueia e não importa entidades que contenham segredos ou arquivos sensíveis (`.env`, `.pem`, `.key`, tokens).
+- **Idempotência e conformidade:** evita duplicatas por `alias`, gera `manifest.json`, `knowledge/lessons-learned.md`, `_section.json`, `SECTION_CONTEXT.md` (com `correlated_sections`) e atualiza `plugins/_registry.json` e `agents/_registry.json`.
 
 ## 1. Estrutura Obrigatória por Seção e Entidade
 

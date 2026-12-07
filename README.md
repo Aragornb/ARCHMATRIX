@@ -2,12 +2,16 @@
   <img src="assets/archmatrix-icon.png" alt="ARCHMATRIX — Red Pill Icon" width="160" />
 </p>
 
+<p align="center">
+  🇧🇷 Português | <a href="README.en.md">🇺🇸 English</a>
+</p>
+
 # ARCHMATRIX — Framework Aberto de Governança para Agentes e Skills de IA
 
 ![Arquitetura](https://img.shields.io/badge/Arquitetura-Níveis_0--4-1D76DB)
 ![Compatibilidade](https://img.shields.io/badge/Compatível-Multi--IDE_%C2%B7_Multi--LLM-2EA44F)
 ![Seções Starter](https://img.shields.io/badge/Starter_Kit-3_Skills_%C2%B7_3_Agentes-0052CC)
-![Controladores](https://img.shields.io/badge/Controladores-Niobe_%C2%B7_Cypher_%C2%B7_Merovingian-5319E7)
+![Controladores](https://img.shields.io/badge/Controladores-8_Domínios_%C2%B7_3_Infra-5319E7)
 ![Licença](https://img.shields.io/badge/Licença-MIT-0E8A16)
 
 **ARCHMATRIX** é um repositório-template aberto, agnóstico de modelo de IA e de IDE, para **catalogar, proteger, rotear com economia de tokens e evoluir continuamente** suas Skills (`plugins/`) e Agentes (`agents/`).
@@ -22,7 +26,7 @@
 - **Economia Real de Tokens (`Oracle` & `Architect` — Nível 1):** o roteamento inicial consulta apenas índices leves (`_registry.json`), sem carregar instruções completas (`SKILL.md` / `AGENT.md`) até escolher exatamente a seção e entidade certas para otimizar a interação com o Nível 2.
 - **Execução Correta e Evolução Contínua (`Morpheus`, `Trinity` & `Smith` — Nível 2):** força aderência de escopo, quarentena/rollback via Git e melhoria contínua — **quem aprende após erros e correções é a própria Skill ou Agente designado** (`knowledge/lessons-learned.md` + `manifest.json`).
 - **Organização por Seções Temáticas (`Architect`):** toda skill ou agente pertence a uma seção temática por semelhança de processos (`_section.json` + `SECTION_CONTEXT.md`), mantendo contexto correlacionado.
-- **Coordenação Setorial (`Niobe`, `Cypher`, `Merovingian`, `Bugs`, `Tank`, `Keymaster` — Nível 3):** coordena a execução de Nível 4, normaliza handoffs, valida permissões `allowed_tools` e administra Templates de Issue para feedback evolutivo.
+- **Coordenação Setorial (`Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`, `Bugs`, `Tank`, `Keymaster` — Nível 3):** coordena a execução de Nível 4 em 8 domínios especializados, normaliza handoffs, valida permissões `allowed_tools` e administra Templates de Issue para feedback evolutivo.
 - **Conectividade Transversal (`Morpheus` & `Architect` ↔ Todos os Níveis):** comunicam-se com os Níveis 0 a 4 exclusivamente através do barramento **`Tank` + `Keymaster`**.
 
 ---
@@ -34,7 +38,7 @@ flowchart TD
     U["Usuário / Tarefa"] --> NEO_IN["Nível 0: Neo (Entrada — Segurança de Todos os Agentes e Skills)"]
     NEO_IN --> L1["Nível 1: Oracle & Architect (Otimizam interação com Nível 2)"]
     L1 --> L2["Nível 2: Morpheus, Trinity & Smith (Forçam execução correta e melhoria do Nível 4)"]
-    L2 --> L3["Nível 3: Niobe, Cypher, Merovingian, Bugs, Tank & Keymaster (Coordenam Nível 4)"]
+    L2 --> L3["Nível 3: 8 Controladores de Domínio + Bugs, Tank & Keymaster (Coordenam Nível 4)"]
     L3 --> L4["Nível 4: Seções Temáticas (<section-slug>/skill-### e agent-###)"]
     L4 --> NEO_OUT["Nível 0: Neo (Saída — Auditoria Final de Resultados)"]
     NEO_OUT --> U
@@ -61,9 +65,30 @@ flowchart TD
 | **3** | Coordenação (Infra) | `Tank` | [`core/level-3-domain-controllers/tank.md`](core/level-3-domain-controllers/tank.md) | Coordena handoff de Nível 4 e provê barramento transversal para `Morpheus`/`Architect` |
 | **3** | Coordenação (Infra) | `Bugs` | [`core/level-3-domain-controllers/bugs.md`](core/level-3-domain-controllers/bugs.md) | Coordena QA de Nível 4, validação JSON/scripts, Templates de Issue e feedback evolutivo |
 | **3** | Coordenação (Infra) | `Keymaster` | [`core/level-3-domain-controllers/keymaster.md`](core/level-3-domain-controllers/keymaster.md) | Coordena `allowed_tools` do Nível 4 e autoriza comunicações no barramento `Tank` |
-| **3** | Coordenação (Domínio) | `Niobe` | [`core/level-3-domain-controllers/niobe.md`](core/level-3-domain-controllers/niobe.md) | Coordena diretamente entidades de Nível 4 de dados, ciência, normas e documentação técnica |
-| **3** | Coordenação (Domínio) | `Cypher` | [`core/level-3-domain-controllers/cypher.md`](core/level-3-domain-controllers/cypher.md) | Coordena diretamente entidades de Nível 4 de software, APIs, cloud, bancos e segurança |
-| **3** | Coordenação (Domínio) | `Merovingian` | [`core/level-3-domain-controllers/merovingian.md`](core/level-3-domain-controllers/merovingian.md) | Coordena diretamente entidades de Nível 4 de design visual, UI/UX, apresentações e criatividade |
+| **3** | Coordenação (Domínio) | `Niobe` | [`core/level-3-domain-controllers/niobe.md`](core/level-3-domain-controllers/niobe.md) | Coordena entidades de Nível 4 de dados, analytics, BI, normas formais e documentação |
+| **3** | Coordenação (Domínio) | `Cypher` | [`core/level-3-domain-controllers/cypher.md`](core/level-3-domain-controllers/cypher.md) | Coordena entidades de Nível 4 de software, APIs, cloud, IA/LLM, bancos, QA e segurança |
+| **3** | Coordenação (Domínio) | `Merovingian` | [`core/level-3-domain-controllers/merovingian.md`](core/level-3-domain-controllers/merovingian.md) | Coordena entidades de Nível 4 de entretenimento, design visual, UI/UX, apresentações e narrativa |
+| **3** | Coordenação (Domínio) | `Brown` | [`core/level-3-domain-controllers/brown.md`](core/level-3-domain-controllers/brown.md) | Coordena entidades de Nível 4 de publicidade, marketing, jornalismo e propaganda |
+| **3** | Coordenação (Domínio) | `Jones` | [`core/level-3-domain-controllers/jones.md`](core/level-3-domain-controllers/jones.md) | Coordena entidades de Nível 4 da área financeira, economia e contabilidade |
+| **3** | Coordenação (Domínio) | `Jackson` | [`core/level-3-domain-controllers/jackson.md`](core/level-3-domain-controllers/jackson.md) | Coordena entidades de Nível 4 de ciências gerais e desenvolvimento científico |
+| **3** | Coordenação (Domínio) | `Johnson` | [`core/level-3-domain-controllers/johnson.md`](core/level-3-domain-controllers/johnson.md) | Coordena entidades de Nível 4 de gestão de processos e acompanhamento de indicadores |
+| **3** | Coordenação (Domínio) | `Thompson` | [`core/level-3-domain-controllers/thompson.md`](core/level-3-domain-controllers/thompson.md) | Coordena entidades de Nível 4 de 3D, CAD, BIM, engenharias (civil, mecânica, segurança, elétrica, hidráulica), arquitetura, urbanismo e design de interiores |
+
+### Mecanismos Reais: Código vs Instrução (Inventário Verificado)
+
+Para total transparência técnica, a tabela abaixo (auditada em [`core/enforcement_inventory.json`](core/enforcement_inventory.json) a cada execução do CI) distingue o que é imposto por **código determinístico** do que depende de **instrução ao modelo**:
+
+| Personagem | Mecanismo Real | IDEs com Enforcement por Código | IDEs Somente por Instrução |
+| :--- | :--- | :--- | :--- |
+| `Neo` (Nível 0) | Hook `matrix_hook_engine.py` (entrada, saída de ferramentas e `Stop`, modo `fail-closed`, PII por checksum, anti-ofuscação Unicode), `validate_matrix.py`, `neo_mcp_scanner.py` (MCP/SRI), `neo_learning.py` (`eval` + hash SHA-256) | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Oracle` (Nível 1) | `oracle_triage()` em `PreInvocation` / `UserPromptSubmit` | Antigravity, Claude Code | Cursor, Windsurf, Gemini CLI, Codex |
+| `Architect` (Nível 1) | `organize_catalog.py`, `validate_group()`, `sync_adapters.py`, bloqueio de órfãos | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Morpheus` (Nível 2) | `Stop` hook (pós-erro/incidente) + `neo_learning.py` (`review`/`propose`/`approve`) | Antigravity, Claude Code, CLI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Trinity` & `Smith` (Nível 2) | Bloqueio de órfãos, validação seção↔controlador, alerta de saída/`deprecate` | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Tank`, `Bugs`, `Keymaster` (Nível 3) | Auditoria JSONL, prova de veredito `PASS`/`WARN`/`BLOCK`, `ask` em `core/` e evolução do `Neo` | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
+| `Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson` (Nível 3) | Classificador + injeção de diretrizes em código (qualidade semântica guiada pelo modelo) | Antigravity, Claude Code, `organize_catalog.py` | Cursor, Windsurf, Gemini CLI, Codex |
+
+> **Nota de desempenho e limites:** a invocação do motor Python de hooks adiciona cerca de **~100–200 ms** por chamada de ferramenta nas IDEs com hooks ativos. A detecção de *prompt injection* funciona como **alarme heurístico de boa fé**, e o `validate_matrix.py` aceita `--baseline` para adoção gradual em repositórios legados.
 
 ---
 
@@ -75,21 +100,48 @@ git clone https://github.com/<seu-usuario>/ARCHMATRIX.git
 cd ARCHMATRIX
 ```
 
-### 2. Valide a estrutura e o motor de hooks
+### 2. Valide a estrutura, inventário, aprendizado do Neo e hooks
 ```bash
 python scripts/validate_matrix.py
+python scripts/neo_learning.py verify
+python scripts/neo_learning.py eval
+python scripts/neo_mcp_scanner.py --scan-catalog
+python scripts/sync_adapters.py --check
 python scripts/test_matrix_hooks.py
+python scripts/test_organize_catalog.py
+python scripts/test_install_archmatrix.py
+python scripts/test_neo_learning.py
+python scripts/test_neo_crowdstrike.py
 ```
 
-### 3. Conecte à sua IDE / LLM preferida
+### 3. Ative a autonomia dos Níveis 0–3 na sua IDE e organize suas Skills/Agentes
 
-- **Antigravity (com Lifecycle Hooks independentes + 12 subagentes de núcleo):**
+- **Instalação Unificada de Autonomia (Antigravity, Claude Code hooks, Cursor, Gemini CLI, Codex + Git Hooks):**
+  ```bash
+  # Pré-visualizar o que será configurado na sua IDE e no Git local:
+  python scripts/install_archmatrix.py --dry-run
+
+  # Instalar autonomia Níveis 0–3 + verificar funcionamento ao vivo:
+  python scripts/install_archmatrix.py
+
+  # Ou instalar autonomia já organizando automaticamente suas skills e agentes em seções:
+  python scripts/install_archmatrix.py --organize
+  ```
+- **Somente ponte Antigravity (plugin `archmatrix-governance`):**
   ```bash
   python scripts/sync_antigravity_bridge.py
   ```
   Instala o plugin portável `archmatrix-governance` em `~/.gemini/config/plugins/archmatrix-governance/` e registra o caminho do seu clone em `~/.archmatrix/config.json`.
-- **Claude Code, Cursor, Windsurf, Gemini CLI, Codex ou Copilot:**
-  Copie o arquivo correspondente de [`integrations/universal-adapters/`](integrations/universal-adapters/README.md) (`CLAUDE.md`, `.cursorrules`, `GEMINI.md` ou `AGENTS.md`) para a raiz do seu projeto.
+- **Organização Automática por Contexto e Disciplina (qualquer IDE):**
+  ```bash
+  # Pré-visualizar a classificação automática sem alterar arquivos:
+  python scripts/organize_catalog.py --discover --dry-run
+  # Importar de pastas descobertas ou explícitas para seções temáticas em plugins/ e agents/:
+  python scripts/organize_catalog.py --discover
+  python scripts/organize_catalog.py --source /caminho/suas-skills --reorganize-existing
+  ```
+- **Adaptadores manuais (Claude Code, Cursor, Windsurf, Gemini CLI, Codex ou Copilot):**
+  Consulte [`integrations/universal-adapters/`](integrations/universal-adapters/README.md) caso prefira copiar os arquivos manualmente para um projeto específico.
 
 ---
 
@@ -126,10 +178,11 @@ ARCHMATRIX/
 │   └── workflows/
 │       └── matrix-guardrails.yml        # CI automático (GitHub Actions)
 ├── core/
-│   ├── level-0-security/            # Neo
+│   ├── enforcement_inventory.json   # Inventário verificável de mecanismos (código vs prompt)
+│   ├── level-0-security/            # Neo + neo-knowledge/ (aprendizado seguro aditivo)
 │   ├── level-1-orchestration/       # Oracle, Architect
 │   ├── level-2-governance/          # Morpheus, Trinity, Smith
-│   └── level-3-domain-controllers/  # Tank, Bugs, Keymaster, Niobe, Cypher, Merovingian
+│   └── level-3-domain-controllers/  # Tank, Bugs, Keymaster, Niobe, Cypher, Merovingian, Brown, Jones, Jackson, Johnson, Thompson
 ├── plugins/
 │   ├── _registry.json
 │   └── <section-slug>/              # _section.json, SECTION_CONTEXT.md, skill-###/
@@ -138,20 +191,31 @@ ARCHMATRIX/
 │   └── <section-slug>/              # _section.json, SECTION_CONTEXT.md, agent-###/
 ├── integrations/
 │   ├── antigravity-plugin/
-│   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 12 subagentes
-│   └── universal-adapters/          # CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
+│   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 17 subagentes
+│   └── universal-adapters/          # SOURCE.md -> CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
 ├── scripts/
+│   ├── install_archmatrix.py        # Instalador unificado de autonomia Níveis 0-3
+│   ├── neo_learning.py              # Protocolo seguro Neo <-> Morpheus e Efficacy Lab (`eval`)
+│   ├── neo_mcp_scanner.py           # Scanner MCP & catálogo anti-Trojan Source / rug-pull (SRI)
+│   ├── organize_catalog.py          # Organizador automático em seções temáticas
+│   ├── sync_adapters.py             # Gerador/verificador de fonte única (SOURCE.md)
 │   ├── sync_antigravity_bridge.py   # Instalador multi-OS da ponte Antigravity
+│   ├── test_install_archmatrix.py   # Suíte de testes do instalador autônomo
 │   ├── test_matrix_hooks.py         # Suíte de testes dos hooks (Níveis 0-3)
-│   └── validate_matrix.py           # Validador estrutural e scanner de segredos
+│   ├── test_neo_crowdstrike.py      # Suíte de defesas CrowdStrike-inspired (PII, Unicode, MCP, fail-closed)
+│   ├── test_neo_learning.py         # Suíte de testes Neo <-> Morpheus, inventário e baseline
+│   ├── test_organize_catalog.py     # Suíte de testes do organizador de seções
+│   └── validate_matrix.py           # Validador estrutural, inventário, baseline e Neo scan
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── END_TO_END_EXAMPLE.md
 │   ├── MIGRATION_GUIDE.md
 │   └── MORPHEUS_EVOLUTION_PROTOCOL.md
 ├── .gitignore
 ├── CONTRIBUTING.md
 ├── LICENSE                          # MIT
 ├── README.md
+├── README.en.md
 └── SECURITY.md
 ```
 
@@ -160,7 +224,8 @@ ARCHMATRIX/
 ## Documentação e CI
 
 - [Arquitetura ARCHMATRIX](docs/ARCHITECTURE.md)
-- [Protocolo de Evolução Contínua (`Morpheus` + `Bugs`)](docs/MORPHEUS_EVOLUTION_PROTOCOL.md)
+- [Exemplo Ponta a Ponta (Roteamento → Erro/Incidente → Aprendizado → Veredito)](docs/END_TO_END_EXAMPLE.md)
+- [Protocolo de Evolução Contínua (`Morpheus` + `Bugs` + `Neo`)](docs/MORPHEUS_EVOLUTION_PROTOCOL.md)
 - [Guia de Migração e Catalogação](docs/MIGRATION_GUIDE.md)
 - [Adaptadores Multi-IDE e Multi-LLM](integrations/universal-adapters/README.md)
 - [Guia de Contribuição](CONTRIBUTING.md)

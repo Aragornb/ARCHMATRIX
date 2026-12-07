@@ -29,8 +29,26 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Universal Adapters Sync Check
+        run: python scripts/sync_adapters.py --check
+
       - name: Bugs, Architect, Trinity & Neo - Full Integrity & Secret Scan
         run: python scripts/validate_matrix.py
 
       - name: Level 0-3 Lifecycle Hook Engine Test Suite
         run: python scripts/test_matrix_hooks.py
+
+      - name: Automated Section Organizer Test Suite
+        run: python scripts/test_organize_catalog.py
+
+      - name: Autonomous Level 0-3 Installer Test Suite
+        run: python scripts/test_install_archmatrix.py
+
+      - name: Neo <-> Morpheus Secure Learning Test Suite
+        run: python scripts/test_neo_learning.py
+
+      - name: Neo Efficacy Benchmark Lab
+        run: python scripts/neo_learning.py eval
+
+      - name: CrowdStrike-Inspired Neo Defense Suite
+        run: python scripts/test_neo_crowdstrike.py

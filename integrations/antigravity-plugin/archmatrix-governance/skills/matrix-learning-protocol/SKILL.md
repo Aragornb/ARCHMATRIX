@@ -40,3 +40,16 @@ Use este protocolo ao concluir uma tarefa com aprendizado relevante, após corri
 5. **Validar e versionar:**
    - Execute `python scripts/validate_matrix.py`.
    - Verifique que não há segredos expostos (`Neo`) e registre o commit (`feat(evolution): ...`).
+
+## Destino da Lição pelo Tipo (Sem Duplicação)
+- **Como fazer / arquitetura / processo recorrente:** `docs/ARCHITECTURE.md` ou `SKILL.md`/`AGENT.md` (se `direct-and-overlay`).
+- **Por que foi decidido assim (decisão arquitetural):** `SECTION_CONTEXT.md` ou registro de decisão (não duplicar em `lessons-learned.md`).
+- **Particularidade de ambiente / IDE / SO:** `integrations/` ou `docs/MIGRATION_GUIDE.md`.
+- **Erro corrigido / feedback `Bugs`:** `<entity_path>/knowledge/lessons-learned.md` + `manifest.json`.
+
+## Caso Especial: `Neo` (Nível 0 — Aprendizado Seguro)
+Para lacunas de detecção ou falsos positivos do `Neo`, **não** edite `learned_signatures.json` manualmente; execute o fluxo auditado:
+1. `python scripts/neo_learning.py review`
+2. `python scripts/neo_learning.py propose --kind <secret|prompt_injection|destructive_command> --pattern "..." --description "..." --positive '["..."]' --negative '["..."]'`
+3. `python scripts/neo_learning.py approve <neo-sig-###> --by morpheus --by bugs --by trinity`
+4. `python scripts/validate_matrix.py`

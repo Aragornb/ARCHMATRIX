@@ -1,0 +1,630 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Inventário verificável de mecanismos reais (código, hooks, validadores e CI) vs orientação por prompt para todos os personagens e regras de governança da ARCHMATRIX.",
+  "characters": [
+    {
+      "id": "neo",
+      "level": 0,
+      "spec_path": "core/level-0-security/neo.md",
+      "enforcement_type": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_secret_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_injection_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "scan_exit_transcript"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "load_learned_signatures"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_pii_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "detect_unicode_obfuscation"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "scan_tool_output"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "get_neo_failure_mode"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "scan_secrets"
+        },
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "verify_knowledge"
+        },
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "evaluate_efficacy"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_mcp_config"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_catalog_poisoning"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "sri_sha256"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (hooks.json)", "Claude Code (settings.json --format claude)", "Git Hooks & CI"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Detecção de prompt injection usa heurística por regex (alarme de boa fé, não barreira semântica). Scanner de segredos cobre padrões ancorados + assinaturas aprendidas."
+    },
+    {
+      "id": "oracle",
+      "level": 1,
+      "spec_path": "core/level-1-orchestration/oracle.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "oracle_triage"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "tokenize"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation)", "Claude Code (UserPromptSubmit)"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "A triagem injeta recomendações econômicas baseadas em _registry.json; a obediência estrita de leitura lazy antes de abrir SKILL.md depende do modelo."
+    },
+    {
+      "id": "architect",
+      "level": 1,
+      "spec_path": "core/level-1-orchestration/architect.md",
+      "enforcement_type": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "organize"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "validate_group"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "is_orphan_matrix_entity_path"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreToolUse/Stop)", "Claude Code", "Git Hooks & CI"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Alocação automática e validação de seções são determinísticas em Python."
+    },
+    {
+      "id": "morpheus",
+      "level": 2,
+      "spec_path": "core/level-2-governance/morpheus.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "approve_signature"
+        },
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "review"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "record_neo_incident"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "handle_stop"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (Stop)", "Claude Code (Stop)", "CLI neo_learning.py"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "O Stop força revisão após erros ou incidentes do Neo; a qualidade técnica das lições em lessons-learned.md das skills Nível 4 é auditada por revisão."
+    },
+    {
+      "id": "trinity",
+      "level": 2,
+      "spec_path": "core/level-2-governance/trinity.md",
+      "enforcement_type": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "is_orphan_matrix_entity_path"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "validate_group"
+        },
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "validate_signature"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreToolUse)", "Claude Code", "Git Hooks & CI"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Consistência estrutural seção↔controlador é garantida em código; aderência semântica de texto é heurística."
+    },
+    {
+      "id": "smith",
+      "level": 2,
+      "spec_path": "core/level-2-governance/smith.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "handle_stop"
+        },
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "deprecate_signature"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (Stop)", "Claude Code (Stop)"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Smith sinaliza bloqueios e exige revisão no Stop; ações de git revert e alteração de status para quarantine exigem execução explícita."
+    },
+    {
+      "id": "tank",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/tank.md",
+      "enforcement_type": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "load_session_state"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "append_jsonl_safe"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "tank_communication_brief"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (All Hooks)", "Claude Code (All Hooks)"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Persistência de estado, seleção de canal/ciclo, rastreamento de handoffs entre domínios e guarda de mudança informal ocorrem nos hooks; ritos completos de PMBOK/BPM/Scrum/GTD/PDCA são guiados pela base core/level-3-domain-controllers/tank-knowledge/communications-management-manual.md."
+    },
+    {
+      "id": "bugs",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/bugs.md",
+      "enforcement_type": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "validate_all_json_files"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "validate_enforcement_inventory"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "handle_post_tool_use"
+        },
+        {
+          "file": "scripts/sync_adapters.py",
+          "symbol": "check_adapters"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PostToolUse/Stop)", "Claude Code", "Git Hooks & CI"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Validação de schema, prova de veredito PASS/WARN/BLOCK e fila de erros funcionam deterministicamente."
+    },
+    {
+      "id": "keymaster",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/keymaster.md",
+      "enforcement_type": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "is_in_matrix_core"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_destructive_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "handle_pre_tool_use"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreToolUse)", "Claude Code (PreToolUse)"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Proteção de core/, bloqueio de remoção de plugins e aprovação de evolução do Neo exigem hooks ativos."
+    },
+    {
+      "id": "niobe",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/niobe.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação e injeção de diretrizes são em código; rigor quantitativo na resposta depende do modelo."
+    },
+    {
+      "id": "cypher",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/cypher.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        },
+        {
+          "file": "scripts/install_archmatrix.py",
+          "symbol": "install_autonomy"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier/CI)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "CI e testes automatizados garantem código validado; qualidade arquitetural depende do modelo e revisão."
+    },
+    {
+      "id": "merovingian",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/merovingian.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Direção visual e estética dependem da interpretação do modelo guiada pelo controlador."
+    },
+    {
+      "id": "brown",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/brown.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação e diretrizes editoriais/publicitárias são injetadas por código; rigor factual e persuasão dependem do modelo."
+    },
+    {
+      "id": "jones",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/jones.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação e proteção de PII/dados financeiros operam por código; modelagem contábil e econômica depende do modelo."
+    },
+    {
+      "id": "jackson",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/jackson.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação e injeção de diretrizes ocorrem em código; validação experimental e citações dependem de ferramentas científicas e revisão."
+    },
+    {
+      "id": "johnson",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/johnson.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação BPM/KPI ocorre em código; coerência de metas e planos de ação depende do modelo."
+    },
+    {
+      "id": "thompson",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/thompson.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação 3D/CAD/BIM/Engenharia ocorre em código; dimensionamentos normativos exigem validação técnica especializada."
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule-secret-blocking",
+      "rule": "Bloquear segredos/credenciais na entrada de ferramentas, saída (Stop) e no repositório.",
+      "owner": "neo",
+      "enforcement_level": "hard_block",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_secret_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "scan_exit_transcript"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "scan_secrets"
+        }
+      ]
+    },
+    {
+      "id": "rule-prompt-injection-alarm",
+      "rule": "Alertar padrões conhecidos de prompt injection na entrada (heurística aditiva, não barreira absoluta).",
+      "owner": "neo",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_injection_hit"
+        }
+      ]
+    },
+    {
+      "id": "rule-core-protection",
+      "rule": "Exigir aprovação explícita (decision=ask) para qualquer alteração em core/ ou evolução do Neo (caminhos normalizados e comandos shell).",
+      "owner": "keymaster",
+      "enforcement_level": "ask_gate",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "is_in_matrix_core"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "handle_pre_tool_use"
+        }
+      ]
+    },
+    {
+      "id": "rule-no-orphan-entities",
+      "rule": "Impedir skills ou agentes órfãos fora de seções temáticas em plugins/ ou agents/.",
+      "owner": "trinity",
+      "enforcement_level": "hard_block",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "is_orphan_matrix_entity_path"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "validate_group"
+        }
+      ]
+    },
+    {
+      "id": "rule-neo-learning-integrity",
+      "rule": "Aprendizado do Neo só adiciona assinaturas seguras, multi-aprovadas (morpheus+bugs+trinity) e verificadas por hash SHA-256.",
+      "owner": "morpheus",
+      "enforcement_level": "hard_block",
+      "mechanisms": [
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "verify_knowledge"
+        },
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "approve_signature"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "load_learned_signatures"
+        }
+      ]
+    },
+    {
+      "id": "rule-validation-proof-before-done",
+      "rule": "Exigir prova de validação aprovada (PASS/WARN) após edições em plugins/ ou agents/ antes de encerrar o turno.",
+      "owner": "bugs",
+      "enforcement_level": "ci_check",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "handle_post_tool_use"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "handle_stop"
+        },
+        {
+          "file": ".github/workflows/matrix-guardrails.yml"
+        }
+      ]
+    },
+    {
+      "id": "rule-single-source-adapters",
+      "rule": "Manter os 4 adaptadores universais sincronizados a partir de uma única fonte (SOURCE.md).",
+      "owner": "architect",
+      "enforcement_level": "ci_check",
+      "mechanisms": [
+        {
+          "file": "scripts/sync_adapters.py",
+          "symbol": "check_adapters"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "main"
+        }
+      ]
+    },
+    {
+      "id": "rule-session-inventory-check",
+      "rule": "Verificar no início da sessão se os mecanismos declarados em enforcement_inventory.json existem.",
+      "owner": "tank",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "check_enforcement_inventory"
+        }
+      ]
+    },
+    {
+      "id": "rule-pii-checksum-guard",
+      "rule": "Detectar e mascarar PII validado por checksum (Cartão Luhn, CPF Mod-11, SSN, IBAN Mod-97) na entrada, ferramentas e saída.",
+      "owner": "neo",
+      "enforcement_level": "ask_gate",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "neo_pii_hit"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "redact_pii"
+        }
+      ]
+    },
+    {
+      "id": "rule-indirect-tool-output-guard",
+      "rule": "Inspecionar saídas de ferramentas (PostToolUse) contra prompt injection indireto, segredos e PII vazados.",
+      "owner": "neo",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "scan_tool_output"
+        }
+      ]
+    },
+    {
+      "id": "rule-unicode-obfuscation-guard",
+      "rule": "Bloquear ofuscação Unicode invisível, Tag smuggling (U+E0000-E007F) e controles BiDi Trojan Source.",
+      "owner": "neo",
+      "enforcement_level": "hard_block",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "detect_unicode_obfuscation"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_catalog_poisoning"
+        }
+      ]
+    },
+    {
+      "id": "rule-mcp-rugpull-supply-chain",
+      "rule": "Auditar servidores MCP e detectar mutações silenciosas (rug pulls) via lockfile SRI sha256.",
+      "owner": "neo",
+      "enforcement_level": "ci_check",
+      "mechanisms": [
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "scan_mcp_config"
+        },
+        {
+          "file": "scripts/neo_mcp_scanner.py",
+          "symbol": "sri_sha256"
+        }
+      ]
+    },
+    {
+      "id": "rule-neo-efficacy-benchmark",
+      "rule": "Garantir precisão/recall 100% dos detectores do Neo no benchmark rotulado antes do merge.",
+      "owner": "neo",
+      "enforcement_level": "ci_check",
+      "mechanisms": [
+        {
+          "file": "scripts/neo_learning.py",
+          "symbol": "evaluate_efficacy"
+        }
+      ]
+    },
+    {
+      "id": "rule-tank-comms-handoff-guard",
+      "rule": "Classificar canal (interactive/push/pull) e ciclo de vida, rastrear handoffs e avaliação de interfaces (ICAT/ICD), prevenir scope creep/mudanças informais e alertar riscos de pleito (claims) ou violação de integridade histórica de baseline.",
+      "owner": "tank",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "tank_communication_brief"
+        }
+      ]
+    }
+  ]
+}
