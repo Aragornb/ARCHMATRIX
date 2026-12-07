@@ -3,7 +3,7 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python hooks/matrix_hook_engine.py pre-invocation",
+        "command": "python -X utf8 hooks/matrix_hook_engine.py pre-invocation",
         "timeout": 10
       }
     ],
@@ -13,7 +13,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python hooks/matrix_hook_engine.py pre-tool-use",
+            "command": "python -X utf8 hooks/matrix_hook_engine.py pre-tool-use",
             "timeout": 10
           }
         ]
@@ -25,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python hooks/matrix_hook_engine.py post-tool-use",
+            "command": "python -X utf8 hooks/matrix_hook_engine.py post-tool-use",
             "timeout": 10
           }
         ]
@@ -34,7 +34,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "python hooks/matrix_hook_engine.py stop",
+        "command": "python -X utf8 hooks/matrix_hook_engine.py stop",
         "timeout": 10
       }
     ]

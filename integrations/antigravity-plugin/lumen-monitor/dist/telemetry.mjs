@@ -845,6 +845,7 @@ export function createTelemetryEngine(options = {}) {
           action: resolvedAction,
           model: ev.model || '',
           status: ev.status || 'ok',
+          workspace: ev.workspace || '',
           source: 'hook',
         });
       }
@@ -1252,7 +1253,7 @@ export function createTelemetryEngine(options = {}) {
           title: cleanTitle(readAnnotationTitle(he.conversationId), he.conversationId),
           stepCount: 0,
           lastModifiedMs: he.ts,
-          workspace: '',
+          workspace: he.workspace || '',
           rawStatus: 'CASCADE_RUN_STATUS_RUNNING',
           agentName: '',
           parentConversationId: '',
@@ -1312,8 +1313,13 @@ export function createTelemetryEngine(options = {}) {
     }
 
     const activeActivityIds = new Set(activities.map((a) => a.id));
+    const actById = new Map(activities.map((a) => [a.id, a]));
     for (const he of hookEvents) {
       if (activeActivityIds.has(he.conversationId)) {
+        if (he.workspace) {
+          const targetAct = actById.get(he.conversationId);
+          if (targetAct && !targetAct.workspace) targetAct.workspace = he.workspace;
+        }
         allEvents.push(he);
       }
     }

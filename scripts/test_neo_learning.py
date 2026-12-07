@@ -111,7 +111,8 @@ def main() -> int:
             data_dir,
         )
         assert r_stop_pt.get("decision") == "continue"
-        assert "MORPHEUS" in r_stop_pt.get("reason", "") and "neo_learning.py review" in r_stop_pt.get("reason", "")
+        stop_reason = r_stop_pt.get("reason", "")
+        assert "MORPHEUS" in stop_reason and "neo_learning.py" in stop_reason and "review" in stop_reason
 
         # 4. Learned SendGrid secret redacted in bugs_feedback_queue.jsonl AND caught in Stop exit transcript
         sg_tok = "SG." + ("A" * 22) + "." + ("B" * 43)

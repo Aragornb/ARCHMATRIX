@@ -81,8 +81,8 @@ SHELL_TOOLS = {"run_command", "bash", "shell", "exec", "terminal", "powershell",
 
 CONTROLLER_GUIDELINES = {
     "niobe": "Exija rigor analítico, captura na fonte, rastreabilidade de dados/SQL, contratos (T&M c/ NTE, PCO->CO) e prevenção de pleitos.",
-    "cypher": "Garanta código modular, tipagem estrita, Scrum 2020/híbrido, arquitetura SOA/ESB/BPMS, regras versionadas e testes pré-produção.",
-    "merovingian": "Preserve coerência estética e fluxo iterativo sem burocracia excessiva, bloqueando scope creep fora dos critérios de aceitação.",
+    "cypher": "Garanta código modular, tipagem estrita, disciplina Ponytail (menor mudança completa, zero bloat), Scrum 2020/híbrido, arquitetura SOA/ESB/BPMS, regras versionadas e testes pré-produção.",
+    "merovingian": "Preserve coerência estética com padrão Unslop (quiet chrome, direção autoral) e fluxo iterativo sem burocracia excessiva, bloqueando scope creep fora dos critérios de aceitação.",
     "brown": "Exija verificação factual, neutralidade em temas polêmicos, gestão de stakeholders (4 fluxos) e bloqueio de scope creep.",
     "jones": "Exija precisão numérica, premissas explícitas, EVM (CPI/SPI), VE/TVD, reservas sigilosas e integridade histórica de custos.",
     "jackson": "Exija rigor metodológico iterativo, Três Pontos/Monte Carlo/causa-raiz, fontes primárias e transparência radical em desvios.",
@@ -111,6 +111,23 @@ LEARNED_KIND_FLAGS = {
     "destructive_command": re.IGNORECASE,
 }
 MIN_TRIAGE_SCORE = 4.0
+MAX_PARALLEL_TRACKS = 4
+PARALLEL_INTENT_HINTS = (
+    "em paralelo",
+    "paralelo",
+    "paralelamente",
+    "simultaneamente",
+    "ao mesmo tempo",
+    "in parallel",
+    "parallel",
+    "simultaneously",
+    "concurrently",
+    "fan-out",
+    "fan out",
+    "multi-track",
+    "multitrack",
+    "varias frentes",
+)
 TRIAGE_STOPWORDS = {
     "de", "da", "do", "das", "dos", "para", "com", "sem", "em", "no", "na", "nos", "nas",
     "um", "uma", "uns", "umas", "este", "esta", "esse", "essa", "que", "por", "como",
@@ -119,6 +136,7 @@ TRIAGE_STOPWORDS = {
     "usar", "modelo", "sobre", "aqui",
 }
 _LEARNED_CACHE: dict[tuple[str, int, int], dict[str, list[tuple[str, re.Pattern[str]]]]] = {}
+_REGISTRY_CACHE: dict[tuple[str, int, int], dict[str, Any]] = {}
 
 INVISIBLE_CHARS = frozenset(
     "\u200b\u200c\u200d\u2060\ufeff\u00ad\u034f\u061c\u180e"
@@ -126,6 +144,10 @@ INVISIBLE_CHARS = frozenset(
 BIDI_CONTROL_CHARS = frozenset(
     "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
 )
+_TAG_SMUGGLING_RE = re.compile(r"[\U000e0000-\U000e007f]")
+_BIDI_RE = re.compile(r"[\u202a-\u202e\u2066-\u2069]")
+_INVISIBLE_NON_ZWJ_RE = re.compile(r"[\u200b\u200c\u2060\ufeff\u00ad\u034f\u061c\u180e]")
+_ZWJ_RE = re.compile(r"\u200d")
 
 CARD_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9_])(?:[2-6](?:\d[ -]?){12,18})(?![A-Za-z0-9_])")
 CPF_CANDIDATE_RE = re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")
@@ -152,14 +174,22 @@ def get_neo_failure_mode(matrix_root: Path | None = None) -> str:
 
 
 def detect_unicode_obfuscation(text: str) -> tuple[str, str] | None:
-    for ch in text[:65536]:
-        cp = ord(ch)
-        if 0xE0000 <= cp <= 0xE007F:
-            return "builtin:unicode:tag_smuggling", ch
-        if ch in BIDI_CONTROL_CHARS:
-            return "builtin:unicode:bidi_trojan", ch
-        if ch in INVISIBLE_CHARS:
-            return "builtin:unicode:zero_width", ch
+    sample = text[:65536]
+    m = _TAG_SMUGGLING_RE.search(sample)
+    if m:
+        return "builtin:unicode:tag_smuggling", m.group(0)
+    m = _BIDI_RE.search(sample)
+    if m:
+        return "builtin:unicode:bidi_trojan", m.group(0)
+    m = _INVISIBLE_NON_ZWJ_RE.search(sample)
+    if m:
+        return "builtin:unicode:zero_width", m.group(0)
+    for m in _ZWJ_RE.finditer(sample):
+        idx = m.start()
+        if idx == 0 or idx + 1 >= len(sample):
+            return "builtin:unicode:zero_width", "\u200d"
+        if ord(sample[idx - 1]) < 0x2600 or ord(sample[idx + 1]) < 0x2600:
+            return "builtin:unicode:zero_width", "\u200d"
     return None
 
 
@@ -605,9 +635,170 @@ def tokenize(text: str) -> set[str]:
     return {t for t in re.findall(r"[a-z0-9_-]{2,}", folded) if t not in TRIAGE_STOPWORDS}
 
 
+def _read_registry_cached(path: Path) -> dict[str, Any] | None:
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    cache_key = (str(path), st.st_mtime_ns, st.st_size)
+    cached = _REGISTRY_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    data = read_json_safe(path, None)
+    if isinstance(data, dict):
+        _REGISTRY_CACHE[cache_key] = data
+        return data
+    return None
+
+
+SKILLSPECTOR_TRIGGER_HINTS = (
+    "skillspector",
+    "skill-inspector",
+    "instalar skill",
+    "auditar skill",
+    "novo plugin",
+    "nova skill",
+    "plugin externo",
+    "marketplace",
+    "install skill",
+    "review skill",
+    "audit skill",
+)
+UNSLOP_TRIGGER_HINTS = (
+    "unslop",
+    "redesign",
+    "ui/ux",
+    "landing page",
+    "dashboard",
+    "frontend",
+    "tailwind",
+    "css",
+    "layout",
+    "interface",
+    "design visual",
+)
+
+
+def resolve_active_framework_skills(
+    prompt_folded: str,
+    domain: str,
+    parallel_tracks: list[dict[str, Any]],
+) -> list[str]:
+    """Return recommended portable framework skills active for the routed domain(s) and prompt."""
+    domains = {domain} | {str(t.get("domain_controller") or "") for t in parallel_tracks}
+    active: list[str] = []
+    if "cypher" in domains:
+        active.append("ponytail")
+    if "merovingian" in domains or any(h in prompt_folded for h in UNSLOP_TRIGGER_HINTS):
+        active.append("unslop")
+    if any(h in prompt_folded for h in SKILLSPECTOR_TRIGGER_HINTS):
+        active.append("skill-inspector")
+    return active
+
+
+def detect_parallel_tracks(
+    prompt_folded: str,
+    candidates: list[tuple[float, dict[str, Any]]],
+    fallback_domains: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Build up to MAX_PARALLEL_TRACKS independent tracks for Fan-Out / Fan-In execution."""
+    has_parallel_hint = any(h in prompt_folded for h in PARALLEL_INTENT_HINTS)
+
+    if candidates:
+        by_section: dict[str, list[tuple[float, dict[str, Any]]]] = {}
+        for score, ent in candidates:
+            sec = str(ent.get("section") or "general")
+            by_section.setdefault(sec, []).append((score, ent))
+
+        ranked_sections = sorted(
+            by_section.items(),
+            key=lambda kv: (-kv[1][0][0], kv[0]),
+        )
+        if len(ranked_sections) < 2:
+            return []
+
+        top_score = ranked_sections[0][1][0][0]
+        distinct_domains = list(
+            dict.fromkeys(str(items[0][1].get("domain_controller") or "cypher") for _, items in ranked_sections)
+        )
+        second_domain_score = 0.0
+        top_domain = str(ranked_sections[0][1][0][1].get("domain_controller") or "cypher")
+        for _, items in ranked_sections[1:]:
+            if str(items[0][1].get("domain_controller") or "cypher") != top_domain:
+                second_domain_score = items[0][0]
+                break
+
+        multi_domain_trigger = (
+            len(distinct_domains) >= 2
+            and second_domain_score >= max(MIN_TRIAGE_SCORE + 1.5, top_score * 0.45)
+        )
+        multi_section_trigger = has_parallel_hint and ranked_sections[1][1][0][0] >= MIN_TRIAGE_SCORE
+
+        if not (multi_domain_trigger or multi_section_trigger):
+            return []
+
+        chosen: list[tuple[str, list[tuple[float, dict[str, Any]]]]] = []
+        seen_domains: set[str] = set()
+        deferred: list[tuple[str, list[tuple[float, dict[str, Any]]]]] = []
+        min_track_score = MIN_TRIAGE_SCORE if has_parallel_hint else max(MIN_TRIAGE_SCORE + 1.5, top_score * 0.45)
+
+        for sec_id, items in ranked_sections:
+            if items[0][0] < min_track_score:
+                continue
+            ctrl = str(items[0][1].get("domain_controller") or "cypher")
+            if ctrl not in seen_domains:
+                seen_domains.add(ctrl)
+                chosen.append((sec_id, items))
+            else:
+                deferred.append((sec_id, items))
+
+        if has_parallel_hint:
+            for pair in deferred:
+                if len(chosen) >= MAX_PARALLEL_TRACKS:
+                    break
+                chosen.append(pair)
+
+        chosen = chosen[:MAX_PARALLEL_TRACKS]
+        if len(chosen) < 2:
+            return []
+
+        tracks: list[dict[str, Any]] = []
+        for idx, (sec_id, items) in enumerate(chosen, start=1):
+            ents = [ent for _, ent in items[:2]]
+            tracks.append(
+                {
+                    "track_id": f"track-{idx}",
+                    "domain_controller": str(ents[0].get("domain_controller") or "cypher"),
+                    "section": sec_id,
+                    "selected_entities": [e["id"] for e in ents],
+                    "selected_aliases": [f"{e['id']} ({e['alias']})" for e in ents],
+                    "estimated_token_tier": ents[0].get("token_profile", {}).get("avg_execution_cost", "medium"),
+                    "write_isolation": "read-only-or-disjoint-files",
+                }
+            )
+        return tracks
+
+    if fallback_domains and len(fallback_domains) >= 2:
+        unique_domains = list(dict.fromkeys(fallback_domains))[:MAX_PARALLEL_TRACKS]
+        if len(unique_domains) >= 2:
+            return [
+                {
+                    "track_id": f"track-{idx}",
+                    "domain_controller": dom,
+                    "section": "general",
+                    "selected_entities": [],
+                    "selected_aliases": [],
+                    "estimated_token_tier": "low",
+                    "write_isolation": "read-only-or-disjoint-files",
+                }
+                for idx, dom in enumerate(unique_domains, start=1)
+            ]
+    return []
+
+
 def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
-    preg = read_json_safe(matrix_root / "plugins" / "_registry.json", None) if matrix_root else None
-    areg = read_json_safe(matrix_root / "agents" / "_registry.json", None) if matrix_root else None
+    preg = _read_registry_cached(matrix_root / "plugins" / "_registry.json") if matrix_root else None
+    areg = _read_registry_cached(matrix_root / "agents" / "_registry.json") if matrix_root else None
 
     prompt_tokens = tokenize(prompt)
     prompt_folded = fold_accents(prompt)
@@ -654,12 +845,15 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
             candidates.sort(key=lambda item: (-item[0], item[1].get("id", "")))
             top_entities = [c[1] for c in candidates[:3]]
             top_ent = top_entities[0]
+            parallel_tracks = detect_parallel_tracks(prompt_folded, candidates)
             return {
+                "execution_mode": "parallel" if len(parallel_tracks) >= 2 else "single",
                 "domain_controller": top_ent.get("domain_controller", "cypher"),
                 "section": top_ent.get("section", "general"),
                 "selected_entities": [e["id"] for e in top_entities],
                 "selected_aliases": [f"{e['id']} ({e['alias']})" for e in top_entities],
                 "estimated_token_tier": top_ent.get("token_profile", {}).get("avg_execution_cost", "medium"),
+                "parallel_tracks": parallel_tracks,
             }
 
     domain = "cypher"
@@ -708,26 +902,29 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
                 return True
         return False
 
-    if _hints_match(thompson_hints):
-        domain = "thompson"
-    elif _hints_match(brown_hints):
-        domain = "brown"
-    elif _hints_match(jones_hints):
-        domain = "jones"
-    elif _hints_match(jackson_hints):
-        domain = "jackson"
-    elif _hints_match(johnson_hints):
-        domain = "johnson"
-    elif _hints_match(mero_hints):
-        domain = "merovingian"
-    elif _hints_match(niobe_hints):
-        domain = "niobe"
+    matched_domains: list[str] = []
+    for dom_name, hints in (
+        ("thompson", thompson_hints),
+        ("brown", brown_hints),
+        ("jones", jones_hints),
+        ("jackson", jackson_hints),
+        ("johnson", johnson_hints),
+        ("merovingian", mero_hints),
+        ("niobe", niobe_hints),
+    ):
+        if _hints_match(hints):
+            matched_domains.append(dom_name)
+
+    domain = matched_domains[0] if matched_domains else "cypher"
+    parallel_tracks = detect_parallel_tracks(prompt_folded, [], fallback_domains=matched_domains)
     return {
+        "execution_mode": "parallel" if len(parallel_tracks) >= 2 else "single",
         "domain_controller": domain,
         "section": "general",
         "selected_entities": [],
         "selected_aliases": [],
         "estimated_token_tier": "low",
+        "parallel_tracks": parallel_tracks,
     }
 
 
@@ -921,10 +1118,16 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     triage = oracle_triage(prompt, matrix_root)
     domain = triage["domain_controller"]
     section = triage["section"]
+    parallel_tracks = list(triage.get("parallel_tracks") or [])
+    execution_mode = "parallel" if (len(parallel_tracks) >= 2 and not neo_alerts) else "single"
+    active_skills = resolve_active_framework_skills(fold_accents(prompt), domain, parallel_tracks)
     tank_comms = tank_communication_brief(prompt, prev_domain, domain, neo_alerts, prev_handoffs)
 
     conv["domainController"] = domain
     conv["section"] = section
+    conv["executionMode"] = execution_mode
+    conv["parallelTrackCount"] = len(parallel_tracks) if execution_mode == "parallel" else 0
+    conv["activeFrameworkSkills"] = active_skills
     conv["hasRoutedTurn"] = True
     conv["handoffCount"] = tank_comms["handoff_count"]
     conv["lastChannelMethod"] = tank_comms["channel_method"]
@@ -938,22 +1141,36 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
             "ts": utc_now(),
             "event": "PreInvocation",
             "conversationId": conv_id,
+            "executionMode": execution_mode,
             "domainController": domain,
             "section": section,
             "selectedEntities": triage.get("selected_entities", []),
+            "parallelTracks": parallel_tracks if execution_mode == "parallel" else [],
+            "activeFrameworkSkills": active_skills,
             "neoAlerts": neo_alerts,
             "inventoryMissing": inventory_missing,
             "tankComms": tank_comms,
         },
     )
 
+    skills_suffix = f", skills_ativas={', '.join(active_skills)}" if active_skills else ""
     lines = [
         f"[ARCHMATRIX L0->L4] L0 Neo(Entrada)={'ALERTA' if neo_alerts else 'OK'} | "
-        f"L1 Oracle+Architect->domain={domain}, section={section}, "
-        f"candidatos={', '.join(triage.get('selected_aliases', [])) or 'nenhum específico'} | "
+        f"L1 Oracle+Architect->mode={execution_mode}, domain={domain}, section={section}, "
+        f"candidatos={', '.join(triage.get('selected_aliases', [])) or 'nenhum específico'}{skills_suffix} | "
         f"L2 Trinity+Morpheus(Forçam execução correta/melhoria L4) | "
         f"L3 Coordenador({domain}): {CONTROLLER_GUIDELINES.get(domain, '')}"
     ]
+    if execution_mode == "parallel":
+        track_summary = " || ".join(
+            f"{t['track_id']}[{t['domain_controller']}/{t['section']}: {', '.join(t['selected_aliases']) or 'domínio'}]"
+            for t in parallel_tracks
+        )
+        lines.append(
+            f"[ARCHMATRIX PARALLEL DISPATCH] Fan-Out ({len(parallel_tracks)} trilhas independentes): {track_summary}. "
+            "Delegue simultaneamente (invoke_subagent em paralelo ou run_workflow parallel()) com fronteiras de escrita disjuntas/isoladas (Keymaster), "
+            "consolide no Tank (Fan-In) expondo conflitos sem média e passe pelo portão único de saída do Neo."
+        )
     if neo_alerts:
         lines.append("[NEO LEVEL 0 ALERT] " + " ".join(neo_alerts))
     if tank_comms["domain_handoff"]:
@@ -1182,10 +1399,10 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
                 str(payload.get("tool_response") or ""),
             ]
             out_text = "\n".join(out_parts)
-            if err or "[ARCHMATRIX VERDICT] BLOCK" in out_text:
+            if err or "[ARCHMATRIX VERDICT] BLOCK" in out_text or "[MATRIX VERDICT] BLOCK" in out_text:
                 conv["lastValidationVerdict"] = "BLOCK"
                 conv["matrixModifiedPendingValidation"] = True
-            elif "[ARCHMATRIX VERDICT] WARN" in out_text:
+            elif "[ARCHMATRIX VERDICT] WARN" in out_text or "[MATRIX VERDICT] WARN" in out_text:
                 conv["lastValidationVerdict"] = "WARN"
                 conv["matrixModifiedPendingValidation"] = False
             else:
@@ -1293,13 +1510,20 @@ def scan_exit_transcript(
         return None
 
 
-def _append_morpheus_neo_hint(reason: str, conv: dict[str, Any]) -> str:
+def _append_morpheus_neo_hint(
+    reason: str, conv: dict[str, Any], matrix_root: Path | None = None
+) -> str:
     if not conv.get("neoIncidentPendingMorpheus"):
         return reason
+    neo_cmd = (
+        f'python "{matrix_root / "scripts" / "neo_learning.py"}" review'
+        if matrix_root
+        else "python scripts/neo_learning.py review"
+    )
     return (
         reason
         + " [MORPHEUS ↔ NEO] Execute o protocolo de aprendizado do Neo: "
-        "python scripts/neo_learning.py review (e propose/approve se houver lacuna de detecção)."
+        f"{neo_cmd} (e propose/approve se houver lacuna de detecção)."
     )
 
 
@@ -1342,6 +1566,7 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
                 "[NEO NÍVEL 0 — PORTÃO DE SAÍDA] Possível segredo/credencial detectado na saída de resultados. "
                 "Remova ou mascare imediatamente e acione o Smith se necessário antes de entregar ao usuário.",
                 conv,
+                matrix_root,
             ),
         }
 
@@ -1374,6 +1599,7 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
                 "[BUGS + ARCHITECT] Houve alterações em plugins/ ou agents/ neste turno "
                 f"sem validação posterior aprovada.{verdict_note} Execute `{val_cmd}` até obter [ARCHMATRIX VERDICT] PASS antes de concluir.",
                 conv,
+                matrix_root,
             ),
         }
 
@@ -1394,6 +1620,7 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
                 "[SMITH + NEO/TRINITY] Uma violação de segurança ou escopo foi sinalizada neste turno. "
                 "Revise os achados e aplique quarentena ou correção antes de encerrar.",
                 conv,
+                matrix_root,
             ),
         }
 
@@ -1413,15 +1640,21 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
                 "Acione o protocolo de aprendizado (`matrix-learning-protocol`) na Skill ou Agente designado "
                 "caso haja lição reutilizável, ou confirme objetivamente que não se aplica.",
                 conv,
+                matrix_root,
             ),
         }
 
     if conv.get("neoIncidentPendingMorpheus"):
+        neo_cmd = (
+            f'python "{matrix_root / "scripts" / "neo_learning.py"}" review'
+            if matrix_root
+            else "python scripts/neo_learning.py review"
+        )
         return {
             "decision": "continue",
             "reason": (
                 "[MORPHEUS + NEO] Um incidente de segurança foi registrado neste turno. "
-                "Execute `python scripts/neo_learning.py review` para avaliar se o Neo deve aprender uma nova assinatura."
+                f"Execute `{neo_cmd}` para avaliar se o Neo deve aprender uma nova assinatura."
             ),
         }
 
@@ -1541,6 +1774,11 @@ def format_claude_result(event: str, result: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> int:
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     if len(sys.argv) < 2:
         print("{}")
         return 0
@@ -1591,7 +1829,7 @@ def main() -> int:
     if output_format == "claude":
         result = format_claude_result(event, result)
 
-    print(json.dumps(result, ensure_ascii=False))
+    print(json.dumps(result, ensure_ascii=True))
     return 0
 
 

@@ -82,6 +82,10 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "tokenize"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "detect_parallel_tracks"
         }
       ],
       "ides_code_enforced": ["Antigravity (PreInvocation)", "Claude Code (UserPromptSubmit)"],
@@ -623,6 +627,18 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "tank_communication_brief"
+        }
+      ]
+    },
+    {
+      "id": "rule-parallel-dispatch-orchestration",
+      "rule": "Detectar subtarefas independentes multidomínio/multisseção (Fan-Out / Fan-In) apenas com Neo=OK e orientar delegação paralela com isolamento de escrita.",
+      "owner": "oracle",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "detect_parallel_tracks"
         }
       ]
     }

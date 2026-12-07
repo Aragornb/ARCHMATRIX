@@ -458,6 +458,16 @@ function getEffectiveData() {
 
   const hasMatrixAgents = [...mergedByKey.values()].some((b) => b.isMatrixAgent);
 
+  // Extract Antigravity Core beam to merge directly into the central Project Sun (never orbits)
+  let coreBeam = null;
+  for (const [k, b] of mergedByKey.entries()) {
+    if (b.sourceId === 'agent:antigravity-core' || b.entity?.id === 'agent:antigravity-core') {
+      coreBeam = b;
+      mergedByKey.delete(k);
+      break;
+    }
+  }
+
   // Filter by Framework/Core toggle, kind filter, and search
   const visibleBeams = [];
   for (const b of mergedByKey.values()) {
@@ -477,7 +487,10 @@ function getEffectiveData() {
   }
 
   return {
-    project,
+    project: {
+      ...project,
+      coreBeam,
+    },
     entities: visibleBeams.map((b) => b.entity),
     beams: visibleBeams,
   };
@@ -514,6 +527,13 @@ function rebuildGraph() {
     return;
   }
 
+  const coreBeam = project.coreBeam || null;
+  const coreBehavior = coreBeam?.behavior || 'agent_stable';
+  const corePulsing = Boolean(coreBeam?.active)
+    || coreBehavior === 'receiving'
+    || coreBehavior === 'sending'
+    || coreBehavior === 'protecting';
+
   state.project = {
     ...project,
     x: 0,
@@ -521,6 +541,10 @@ function rebuildGraph() {
     radius: 18,
     moonCount,
     satCount,
+    coreBeam,
+    coreBehavior,
+    corePulsing,
+    coreColor: getBehaviorColor(coreBehavior, isDark),
   };
 
   const regularList = beams.filter((b) => !b.isMatrixAgent);
@@ -976,15 +1000,43 @@ function drawFrame(now) {
     ctx.restore();
   }
 
-  // 2. Draw central Project Sun at (0, 0)
+  // 2. Draw central Project Sun at (0, 0) — hosts Antigravity Core and its live interactions
   if (state.project) {
     const p = state.project;
     const isRunning = p.state === 'running';
     const isFocused = focus?.type === 'project';
     const sunR = p.radius;
-    const sunColor = isDark ? '#EDEDED' : '#171717';
+    const sunColor = state.showFrameworkCore && p.coreBeam ? p.coreColor : (isDark ? '#EDEDED' : '#171717');
 
     ctx.save();
+    if (state.showFrameworkCore && p.corePulsing && !state.paused) {
+      const pulsePhase = (now / 1500) % 1;
+      const breath = 0.5 + 0.5 * Math.sin(pulsePhase * Math.PI * 2);
+
+      const haloR = sunR * (1.85 + breath * 0.45);
+      const halo = ctx.createRadialGradient(0, 0, sunR * 0.4, 0, 0, haloR);
+      halo.addColorStop(0, sunColor);
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.save();
+      ctx.globalAlpha = 0.16 + breath * 0.18;
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const ringR = sunR + 4 + pulsePhase * 18;
+      const ringFade = (1 - pulsePhase) * (1 - pulsePhase);
+      ctx.save();
+      ctx.globalAlpha = ringFade * 0.5;
+      ctx.strokeStyle = sunColor;
+      ctx.lineWidth = 1.25 * invSqrtZoom;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.strokeStyle = isDark ? 'rgba(237, 237, 237, 0.14)' : 'rgba(23, 23, 23, 0.15)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -992,14 +1044,14 @@ function drawFrame(now) {
     ctx.stroke();
 
     if (isRunning || isFocused) {
-      ctx.strokeStyle = isFocused
-        ? (isDark ? '#38BDF8' : '#0284C7')
-        : (isDark ? 'rgba(56, 189, 248, 0.42)' : 'rgba(2, 132, 199, 0.42)');
+      ctx.strokeStyle = isFocused ? (isDark ? '#38BDF8' : '#0284C7') : sunColor;
+      ctx.globalAlpha = isFocused ? 0.85 : 0.42;
       ctx.setLineDash([3, 4]);
       ctx.beginPath();
       ctx.arc(0, 0, sunR + 14, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
     }
 
     ctx.fillStyle = sunColor;
@@ -1015,7 +1067,10 @@ function drawFrame(now) {
     const title = p.label.length > 26 ? `${p.label.slice(0, 25)}\u2026` : p.label;
     const moonTxt = p.moonCount === 1 ? '1 agente' : `${p.moonCount} agentes`;
     const satTxt = p.satCount === 1 ? '1 skill' : `${p.satCount} skills`;
-    drawProjectPlate(0, sunR + 12, title, `${moonTxt} \u00b7 ${satTxt}`, isRunning, isFocused, isDark);
+    const coreAction = state.showFrameworkCore && p.corePulsing && p.coreBeam?.lastAction
+      ? p.coreBeam.lastAction
+      : `${moonTxt} \u00b7 ${satTxt}`;
+    drawProjectPlate(0, sunR + 12, title, coreAction, isRunning, isFocused, isDark);
     ctx.restore();
   }
 
@@ -1235,20 +1290,22 @@ function renderInspector() {
   if (state.selected.kind === 'activity') {
     const act = snap.activities.find((a) => a.id === state.selected.id) || state.project?.data;
     if (!act) return;
+    const coreBeam = state.project?.coreBeam || null;
+    const coreState = coreBeam ? formatBehaviorLabel(coreBeam.behavior) : formatActivityState(act.state);
     const events = (state.selectedDetail?.events || snap.events.filter((e) => state.project?.activityIds?.has(e.conversationId))).slice(0, 20);
 
     container.innerHTML = `
       <div class="detail-card">
         <div class="detail-header">
           <div class="entity-meta">
-            <span class="meta-dot meta-dot-activity" aria-hidden="true"></span>
-            <span>Projeto &middot; ${escapeHtml(formatActivityState(act.state))}</span>
+            <span class="meta-dot meta-dot-${escapeHtml(coreBeam?.behavior || 'activity')}" aria-hidden="true"></span>
+            <span>Projeto + Antigravity Core &middot; ${escapeHtml(coreState)}</span>
           </div>
           <div class="detail-title">${escapeHtml(state.project?.label || act.title)}</div>
-          <div class="detail-sub">${escapeHtml(act.title)} &middot; Atualizado ${formatAgo(act.lastActiveAt)}</div>
+          <div class="detail-sub">${coreBeam ? `&Uacute;ltima a&ccedil;&atilde;o do Core: ${escapeHtml(coreBeam.lastAction)} (${formatAgo(coreBeam.lastAt)})` : `${escapeHtml(act.title)} &middot; Atualizado ${formatAgo(act.lastActiveAt)}`}</div>
         </div>
         <div class="kv-grid">
-          <div class="kv-box"><span class="kv-label">Passos</span><strong class="kv-value">${act.stepCount}</strong></div>
+          <div class="kv-box"><span class="kv-label">Intera&ccedil;&otilde;es Core</span><strong class="kv-value">${coreBeam ? coreBeam.count : act.stepCount}</strong></div>
           <div class="kv-box"><span class="kv-label">Em &oacute;rbita</span><strong class="kv-value">${state.orbits.length}</strong></div>
           <div class="kv-box"><span class="kv-label">Tokens gastos</span><strong class="kv-value">${act.totalTokens ? act.totalTokens.toLocaleString('pt-BR') : '&mdash;'}</strong></div>
           <div class="kv-box"><span class="kv-label">Modelo</span><strong class="kv-value">${escapeHtml(act.modelLabel || act.models?.[0] || '\u2014')}</strong></div>
