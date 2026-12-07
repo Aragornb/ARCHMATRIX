@@ -193,11 +193,15 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "append_jsonl_safe"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "tank_communication_brief"
         }
       ],
       "ides_code_enforced": ["Antigravity (All Hooks)", "Claude Code (All Hooks)"],
       "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
-      "limitations": "Persistência de estado e auditoria ocorrem nos hooks; em IDEs sem hooks não há log automático."
+      "limitations": "Persistência de estado, seleção de canal/ciclo, rastreamento de handoffs entre domínios e guarda de mudança informal ocorrem nos hooks; ritos completos de PMBOK/BPM/Scrum/GTD/PDCA são guiados pela base core/level-3-domain-controllers/tank-knowledge/communications-management-manual.md."
     },
     {
       "id": "bugs",
@@ -607,6 +611,18 @@
         {
           "file": "scripts/neo_learning.py",
           "symbol": "evaluate_efficacy"
+        }
+      ]
+    },
+    {
+      "id": "rule-tank-comms-handoff-guard",
+      "rule": "Classificar canal (interactive/push/pull) e ciclo de vida, rastrear handoffs entre domínios com validação SIPOC e sinalizar mudanças informais sem registro formal.",
+      "owner": "tank",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "tank_communication_brief"
         }
       ]
     }

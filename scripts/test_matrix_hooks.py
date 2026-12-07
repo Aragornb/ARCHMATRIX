@@ -616,7 +616,103 @@ def main() -> int:
             msg_dom = r_dom["injectSteps"][0]["systemMessage"]["systemMessage"]
             assert f"domain={expected_domain}" in msg_dom, f"Expected domain={expected_domain}, got: {msg_dom}"
 
-    print("[TEST SUITE] All 30 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 31. PreInvocation & tank_communication_brief: persist tankComms for Agile/Scrum prompt
+        hooks_dir = str(PLUGIN_ROOT / "hooks")
+        if hooks_dir not in sys.path:
+            sys.path.insert(0, hooks_dir)
+        import matrix_hook_engine  # noqa: E402
+
+        direct_brief = matrix_hook_engine.tank_communication_brief(
+            "Planejar Sprint e Daily Scrum do backlog de API Python",
+            "",
+            "cypher",
+            [],
+            0,
+        )
+        assert direct_brief["channel_method"] == "interactive"
+        assert direct_brief["lifecycle_mode"] == "agile"
+        assert direct_brief["ack_mode"] == "comprehension"
+        assert direct_brief["domain_handoff"] is False
+
+        r_tank1 = run_hook(
+            "pre-invocation",
+            {
+                "conversationId": "conv-tank-comms-1",
+                "lastUserInput": "Planejar Sprint e Daily Scrum do backlog de API Python",
+                "cwd": str(MATRIX_ROOT),
+            },
+            data_dir,
+        )
+        msg_tank1 = r_tank1["injectSteps"][0]["systemMessage"]["systemMessage"]
+        assert "domain=cypher" in msg_tank1
+        assert "[TANK L3 — COMMS & HANDOFF]" not in msg_tank1, "First turn should not count as cross-domain handoff"
+        tank_state = json.loads((data_dir / "tank_state.json").read_text(encoding="utf-8"))
+        conv_tank = tank_state["conv-tank-comms-1"]
+        assert conv_tank["lastLifecycleMode"] == "agile"
+        assert conv_tank["lastChannelMethod"] == "interactive"
+        assert conv_tank["handoffCount"] == 0
+        audit_records = [
+            json.loads(line)
+            for line in (data_dir / "tank_audit.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        last_pre = [rec for rec in audit_records if rec.get("conversationId") == "conv-tank-comms-1"][-1]
+        assert last_pre["tankComms"]["lifecycle_mode"] == "agile"
+        assert last_pre["tankComms"]["channel_method"] == "interactive"
+        assert last_pre["tankComms"]["ack_mode"] == "comprehension"
+
+        # 32. Cross-domain handoff cypher -> jones increments handoffCount and injects SIPOC guidance
+        r_tank2 = run_hook(
+            "pre-invocation",
+            {
+                "conversationId": "conv-tank-comms-1",
+                "lastUserInput": "Analisar DRE, balanço contábil e fluxo de caixa financeiro",
+                "cwd": str(MATRIX_ROOT),
+            },
+            data_dir,
+        )
+        msg_tank2 = r_tank2["injectSteps"][0]["systemMessage"]["systemMessage"]
+        assert "domain=jones" in msg_tank2
+        assert "[TANK L3 — COMMS & HANDOFF]" in msg_tank2 and "SIPOC" in msg_tank2, (
+            f"Expected Tank SIPOC handoff notice, got: {msg_tank2}"
+        )
+        tank_state2 = json.loads((data_dir / "tank_state.json").read_text(encoding="utf-8"))
+        assert tank_state2["conv-tank-comms-1"]["handoffCount"] == 1
+
+        # 33. Informal change prompt triggers informal_change_guard & [TANK COMMS GUARD]
+        r_tank3 = run_hook(
+            "pre-invocation",
+            {
+                "conversationId": "conv-tank-comms-2",
+                "lastUserInput": "Aplicar mudança informal combinada no chat sem registro formal",
+                "cwd": str(MATRIX_ROOT),
+            },
+            data_dir,
+        )
+        msg_tank3 = r_tank3["injectSteps"][0]["systemMessage"]["systemMessage"]
+        assert "[TANK COMMS GUARD]" in msg_tank3, f"Expected [TANK COMMS GUARD], got: {msg_tank3}"
+        audit_records3 = [
+            json.loads(line)
+            for line in (data_dir / "tank_audit.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        rec_tank3 = [rec for rec in audit_records3 if rec.get("conversationId") == "conv-tank-comms-2"][-1]
+        assert rec_tank3["tankComms"]["informal_change_guard"] is True
+
+        # 34. Tank knowledge base manual & manifest verification
+        tank_kb_dir = MATRIX_ROOT / "core" / "level-3-domain-controllers" / "tank-knowledge"
+        manual_path = tank_kb_dir / "communications-management-manual.md"
+        manifest_path = tank_kb_dir / "tank_manifest.json"
+        assert manual_path.is_file(), f"Missing Tank manual: {manual_path}"
+        assert manifest_path.is_file(), f"Missing Tank manifest: {manifest_path}"
+        tank_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert tank_manifest.get("entity") == "tank"
+        manual_txt = manual_path.read_text(encoding="utf-8")
+        assert "[cite:" not in manual_txt, "Found stray [cite: citation marker in Tank manual"
+        for sec_num in range(1, 8):
+            assert f"## {sec_num}." in manual_txt, f"Missing section ## {sec_num}. in Tank manual"
+
+    print("[TEST SUITE] All 34 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 

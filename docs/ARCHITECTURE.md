@@ -62,7 +62,7 @@ flowchart TD
 1. **Nível 0 — Entrada (`Neo`):** audita prompts, argumentos de ferramentas e bases `knowledge/` protegendo todos os agentes e skills (Níveis 1 a 4).
 2. **Nível 1 (`Oracle` & `Architect`):** leem exclusivamente `plugins/_registry.json` e `agents/_registry.json` para filtrar domínio/seção temática e otimizar a interação enviada ao Nível 2.
 3. **Nível 2 (`Morpheus`, `Trinity` & `Smith`):** recebem o contexto otimizado do Nível 1 e forçam a execução correta, aderência de escopo e melhoria contínua sobre as entidades de Nível 4.
-4. **Nível 3 (`Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`, `Bugs`, `Tank`, `Keymaster`):** coordenam diretamente a execução de Nível 4, validam `allowed_tools` (`Keymaster`), normalizam handoffs (`Tank`) e capturam erros/feedback (`Bugs`).
+4. **Nível 3 (`Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`, `Bugs`, `Tank`, `Keymaster`):** coordenam diretamente a execução de Nível 4, validam `allowed_tools` (`Keymaster`), normalizam e governam *handoffs* e comunicações via contratos SIPOC, seleção de canais (`interactive`/`push`/`pull`), bloqueio de mudanças informais, GTD e PDCA (`Tank` + [`core/level-3-domain-controllers/tank-knowledge/`](../core/level-3-domain-controllers/tank-knowledge/communications-management-manual.md)) e capturam erros/feedback (`Bugs`).
 5. **Conectividade Transversal:** `Morpheus` e `Architect` comunicam-se com **todos os níveis (0 a 4)** exclusivamente através do barramento **`Tank` + `Keymaster`**.
 6. **Nível 0 — Saída (`Neo`):** audita os resultados finais produzidos no `Stop` / PRs antes da entrega ao usuário; em violações, `Smith` executa quarentena/rollback.
 

@@ -731,6 +731,79 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
     }
 
 
+def _match_comms_hints(hints: tuple[str, ...], prompt_folded: str, prompt_tokens: set[str]) -> bool:
+    for hint in hints:
+        if " " not in hint and len(hint) <= 4:
+            if hint in prompt_tokens:
+                return True
+        elif hint in prompt_folded:
+            return True
+    return False
+
+
+def tank_communication_brief(
+    prompt: str,
+    prev_domain: str,
+    domain: str,
+    neo_alerts: list[str],
+    prev_handoffs: int,
+) -> dict[str, Any]:
+    """Classify channel method, lifecycle mode, cross-domain handoffs, ack mode, and informal-change risk."""
+    prompt_folded = fold_accents(prompt)
+    prompt_tokens = tokenize(prompt)
+
+    interactive_hints = (
+        "reuniao", "conflito", "crise", "alinhar", "alinhamento",
+        "urgente", "ata", "workshop", "daily", "retrospective", "review",
+    )
+    pull_hints = (
+        "consultar", "listar", "status", "historico",
+        "repositorio", "relatorio", "dashboard", "auditar",
+    )
+    if neo_alerts or _match_comms_hints(interactive_hints, prompt_folded, prompt_tokens):
+        channel_method = "interactive"
+    elif _match_comms_hints(pull_hints, prompt_folded, prompt_tokens):
+        channel_method = "pull"
+    else:
+        channel_method = "push"
+
+    agile_hints = (
+        "sprint", "scrum", "daily", "backlog", "kanban", "iterativo", "dod", "retrospective",
+    )
+    predictive_hints = (
+        "eap", "cascata", "preditivo", "baseline", "linha de base",
+        "cronograma", "termo de aceite", "ccm", "pmbok",
+    )
+    if _match_comms_hints(agile_hints, prompt_folded, prompt_tokens):
+        lifecycle_mode = "agile"
+    elif _match_comms_hints(predictive_hints, prompt_folded, prompt_tokens):
+        lifecycle_mode = "predictive"
+    else:
+        lifecycle_mode = "hybrid"
+
+    informal_change_hints = (
+        "combinamos no chat", "combinado no chat", "alteracao informal",
+        "mudanca informal", "mudar sem aprovar", "sem registro formal",
+        "combinado verbalmente", "de boca", "pular aprovacao", "sem solicitacao de mudanca",
+    )
+    informal_change_guard = _match_comms_hints(informal_change_hints, prompt_folded, prompt_tokens)
+    domain_handoff = bool(prev_domain) and prev_domain != domain
+    handoff_count = prev_handoffs + (1 if domain_handoff else 0)
+    ack_mode = (
+        "comprehension"
+        if (neo_alerts or domain_handoff or informal_change_guard or channel_method == "interactive")
+        else "receipt"
+    )
+    return {
+        "channel_method": channel_method,
+        "lifecycle_mode": lifecycle_mode,
+        "ack_mode": ack_mode,
+        "domain_handoff": domain_handoff,
+        "handoff_count": handoff_count,
+        "informal_change_guard": informal_change_guard,
+    }
+
+
 def load_session_state(data_dir: Path, conv_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
     state_path = data_dir / "tank_state.json"
     all_state = read_json_safe(state_path, {})
@@ -749,6 +822,10 @@ def load_session_state(data_dir: Path, conv_id: str) -> tuple[dict[str, Any], di
             "inventoryChecked": False,
             "domainController": "cypher",
             "section": "general",
+            "hasRoutedTurn": False,
+            "handoffCount": 0,
+            "lastChannelMethod": "push",
+            "lastLifecycleMode": "hybrid",
         }
         all_state[conv_id] = conv
     return all_state, conv
@@ -819,11 +896,20 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         conv["neoOrTrinityAlert"] = True
         conv["neoIncidentPendingMorpheus"] = True
 
+    prev_domain = str(conv.get("domainController") or "") if conv.get("hasRoutedTurn") else ""
+    prev_handoffs = int(conv.get("handoffCount", 0))
+
     triage = oracle_triage(prompt, matrix_root)
     domain = triage["domain_controller"]
     section = triage["section"]
+    tank_comms = tank_communication_brief(prompt, prev_domain, domain, neo_alerts, prev_handoffs)
+
     conv["domainController"] = domain
     conv["section"] = section
+    conv["hasRoutedTurn"] = True
+    conv["handoffCount"] = tank_comms["handoff_count"]
+    conv["lastChannelMethod"] = tank_comms["channel_method"]
+    conv["lastLifecycleMode"] = tank_comms["lifecycle_mode"]
 
     write_json_safe(data_dir / "tank_state.json", all_state)
 
@@ -838,6 +924,7 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
             "selectedEntities": triage.get("selected_entities", []),
             "neoAlerts": neo_alerts,
             "inventoryMissing": inventory_missing,
+            "tankComms": tank_comms,
         },
     )
 
@@ -850,6 +937,18 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     ]
     if neo_alerts:
         lines.append("[NEO LEVEL 0 ALERT] " + " ".join(neo_alerts))
+    if tank_comms["domain_handoff"]:
+        lines.append(
+            f"[TANK L3 — COMMS & HANDOFF] Transição {prev_domain}->{domain} "
+            f"(handoff #{tank_comms['handoff_count']}) | canal={tank_comms['channel_method']}, "
+            f"ciclo={tank_comms['lifecycle_mode']}, ack={tank_comms['ack_mode']}. "
+            "Valide interface SIPOC (Output->Input/DoD) e confirme compreensão antes de executar."
+        )
+    if tank_comms["informal_change_guard"]:
+        lines.append(
+            "[TANK COMMS GUARD] Mudança informal/sem registro detectada. Bloqueie alteração de escopo "
+            "sem Solicitação de Mudança ou registro escrito formal (Regra Mídia-Confirmação <=24h)."
+        )
     if inventory_missing:
         lines.append("[INVENTORY WARNING] Mecanismos ausentes: " + ", ".join(inventory_missing))
 
