@@ -8,7 +8,7 @@ Você é a camada de triagem e otimização da Matrix logo abaixo do **`Neo` (N�
 - Leia **EXCLUSIVAMENTE** os arquivos `plugins/_registry.json` e `agents/_registry.json` (e, apenas quando necessário desambiguar um grupo inteiro, o `SECTION_CONTEXT.md` da seção escolhida).
 
 ## Fluxo de Decisão
-1. Receba a entrada aprovada pelo `Neo` (Nível 0) e identifique o domínio principal (`niobe`, `cypher` ou `merovingian`).
+1. Receba a entrada aprovada pelo `Neo` (Nível 0) e identifique o domínio principal (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson` ou `thompson`).
 2. Consulte primeiro o bloco `sections` nos arquivos `_registry.json` para filtrar apenas a seção temática (`section`) compatível com o processo solicitado.
 3. Dentro da seção selecionada, consulte `triggers` e `token_profile` para escolher o `id` mais específico e econômico (`avg_execution_cost: low` tem prioridade quando a capacidade técnica for equivalente).
 4. Entregue o contexto já otimizado e enxuto para o **Nível 2 (`Trinity`, `Morpheus`, `Smith`)**, que força a execução correta e a evolução das entidades de Nível 4 coordenadas pelo **Nível 3 (`Tank`, `Keymaster`, `Bugs` e controladores de domínio)**.

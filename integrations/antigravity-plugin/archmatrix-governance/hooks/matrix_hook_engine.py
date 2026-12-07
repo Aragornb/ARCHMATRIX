@@ -80,9 +80,14 @@ WRITE_EDIT_NAME_HINTS = (
 SHELL_TOOLS = {"run_command", "bash", "shell", "exec", "terminal", "powershell", "cmd"}
 
 CONTROLLER_GUIDELINES = {
-    "niobe": "Exija rigor matemático/científico, rastreabilidade de fontes e clareza tabular/estrutural.",
+    "niobe": "Exija rigor analítico, rastreabilidade de dados/SQL e clareza documental/normativa.",
     "cypher": "Garanta código modular, tipagem estrita, segurança por padrão e validação antes de concluir.",
     "merovingian": "Preserve coerência estética, direção visual intencional e fidelidade criativa sem ruído burocrático.",
+    "brown": "Exija verificação factual, atribuição clara de fontes e precisão editorial em publicidade, marketing e jornalismo.",
+    "jones": "Exija precisão numérica, premissas explícitas e rastreabilidade contábil, financeira e econômica.",
+    "jackson": "Exija rigor metodológico, reprodutibilidade e citação fiel de fontes primárias em ciências e pesquisa.",
+    "johnson": "Exija dono do processo, entradas/saídas, fórmula de cálculo, linha de base e meta para processos e indicadores.",
+    "thompson": "Exija unidades explícitas, compatibilização interdisciplinar e aderência normativa em 3D, CAD, BIM, engenharias, arquitetura, urbanismo e interiores.",
 }
 
 DESTRUCTIVE_PLUGIN_RE = re.compile(
@@ -105,7 +110,7 @@ LEARNED_KIND_FLAGS = {
     "prompt_injection": re.IGNORECASE,
     "destructive_command": re.IGNORECASE,
 }
-MIN_TRIAGE_SCORE = 2.5
+MIN_TRIAGE_SCORE = 4.0
 TRIAGE_STOPWORDS = {
     "de", "da", "do", "das", "dos", "para", "com", "sem", "em", "no", "na", "nos", "nas",
     "um", "uma", "uns", "umas", "este", "esta", "esse", "essa", "que", "por", "como",
@@ -658,6 +663,32 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
             }
 
     domain = "cypher"
+    thompson_hints = (
+        "3d", "cad", "bim", "sketchup", "revit", "autocad", "ifc",
+        "engenharia civil", "engenharia mecanica", "engenharia eletrica",
+        "hidraulica", "urbanismo", "design de interiores", "arquitetura predial",
+        "projeto estrutural", "planta baixa",
+    )
+    brown_hints = (
+        "publicidade", "marketing", "jornalismo", "propaganda", "campanha",
+        "anuncio", "copywriting", "seo", "sem", "press release", "pauta",
+        "reportagem", "midia paga",
+    )
+    jones_hints = (
+        "financeiro", "financas", "economia", "contabilidade", "balanco",
+        "dre", "fluxo de caixa", "valuation", "tributario", "fiscal",
+        "orcamento", "investimento", "accounting", "finance",
+    )
+    jackson_hints = (
+        "ciencia", "ciencias", "cientifico", "cientifica", "pesquisa cientifica",
+        "fisica", "quimica", "biologia", "bioinformatica", "genomica",
+        "artigo cientifico", "arxiv", "pubmed", "laboratorio", "experimento",
+    )
+    johnson_hints = (
+        "gestao de processos", "bpm", "bpmn", "indicadores", "kpi", "kpis",
+        "okr", "okrs", "sla", "lean", "six sigma", "mapeamento de processo",
+        "fluxograma operacional", "metas operacionais",
+    )
     mero_hints = (
         "design", "ui", "ux", "typography", "tipografia", "visual", "brand", "marca",
         "logo", "logotipo", "creative", "criativ", "layout", "banner", "cartaz",
@@ -665,12 +696,31 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
     )
     niobe_hints = (
         "dataset", "sql", "analytics", "metrics", "metrica", "data quality", "dados",
-        "abnt", "contrato", "juridic", "norma", "relatorio", "planilha", "pesquisa",
-        "cientific", "estatistica", "auditoria", "bigquery",
+        "abnt", "contrato", "juridic", "norma", "relatorio", "planilha",
+        "estatistica", "auditoria", "bigquery",
     )
-    if any(w in prompt_folded for w in mero_hints):
+    def _hints_match(hints: tuple[str, ...]) -> bool:
+        for w in hints:
+            if " " not in w and len(w) <= 4:
+                if w in prompt_tokens:
+                    return True
+            elif w in prompt_folded:
+                return True
+        return False
+
+    if _hints_match(thompson_hints):
+        domain = "thompson"
+    elif _hints_match(brown_hints):
+        domain = "brown"
+    elif _hints_match(jones_hints):
+        domain = "jones"
+    elif _hints_match(jackson_hints):
+        domain = "jackson"
+    elif _hints_match(johnson_hints):
+        domain = "johnson"
+    elif _hints_match(mero_hints):
         domain = "merovingian"
-    elif any(w in prompt_folded for w in niobe_hints):
+    elif _hints_match(niobe_hints):
         domain = "niobe"
     return {
         "domain_controller": domain,

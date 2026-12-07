@@ -19,7 +19,7 @@ python scripts/organize_catalog.py --discover --replace-examples --rules regras.
 ```
 
 O organizador:
-- **Agrupa por contexto e correlação de tarefas:** prioriza regras customizadas (`--rules`), reaproveita seções compatíveis já existentes, classifica entre 14 disciplinas built-in dos controladores `niobe`, `cypher` e `merovingian` ou gera uma seção dinâmica em `kebab-case` quando necessário.
+- **Agrupa por contexto e correlação de tarefas:** prioriza regras customizadas (`--rules`), reaproveita seções compatíveis já existentes, classifica entre os 8 controladores de domínio (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson`, `thompson`) ou gera uma seção dinâmica em `kebab-case` quando necessário.
 - **Proteção `Neo` na entrada:** bloqueia e não importa entidades que contenham segredos ou arquivos sensíveis (`.env`, `.pem`, `.key`, tokens).
 - **Idempotência e conformidade:** evita duplicatas por `alias`, gera `manifest.json`, `knowledge/lessons-learned.md`, `_section.json`, `SECTION_CONTEXT.md` (com `correlated_sections`) e atualiza `plugins/_registry.json` e `agents/_registry.json`.
 

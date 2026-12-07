@@ -309,6 +309,101 @@
       "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
       "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
       "limitations": "Direção visual e estética dependem da interpretação do modelo guiada pelo controlador."
+    },
+    {
+      "id": "brown",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/brown.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação e diretrizes editoriais/publicitárias são injetadas por código; rigor factual e persuasão dependem do modelo."
+    },
+    {
+      "id": "jones",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/jones.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação e proteção de PII/dados financeiros operam por código; modelagem contábil e econômica depende do modelo."
+    },
+    {
+      "id": "jackson",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/jackson.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação e injeção de diretrizes ocorrem em código; validação experimental e citações dependem de ferramentas científicas e revisão."
+    },
+    {
+      "id": "johnson",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/johnson.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação BPM/KPI ocorre em código; coerência de metas e planos de ação depende do modelo."
+    },
+    {
+      "id": "thompson",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/thompson.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "CONTROLLER_GUIDELINES"
+        },
+        {
+          "file": "scripts/organize_catalog.py",
+          "symbol": "classify_candidate"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Classificação 3D/CAD/BIM/Engenharia ocorre em código; dimensionamentos normativos exigem validação técnica especializada."
     }
   ],
   "rules": [

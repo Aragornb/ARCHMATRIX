@@ -38,9 +38,14 @@ body:
     attributes:
       label: Controlador de Nível 3
       options:
-        - cypher (Software, APIs, Cloud, QA)
-        - niobe (Dados, Ciência, Normas, Docs)
-        - merovingian (Design, Criatividade, Mídia)
+        - cypher (Software, APIs, Cloud, IA, QA, Segurança)
+        - niobe (Dados, Analytics, BI, Normas Formais)
+        - merovingian (Design Visual, UI/UX, Entretenimento, Mídia)
+        - brown (Publicidade, Marketing, Jornalismo, Propaganda)
+        - jones (Finanças, Economia, Contabilidade)
+        - jackson (Ciências Gerais, Pesquisa e Desenvolvimento Científico)
+        - johnson (Gestão de Processos, BPM, KPIs, OKRs)
+        - thompson (3D, CAD, BIM, Engenharias, Arquitetura, Urbanismo, Interiores)
     validations:
       required: true
   - type: textarea

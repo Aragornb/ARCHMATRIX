@@ -4,7 +4,7 @@ Unified Level 0-3 Autonomy Installer for ARCHMATRIX.
 
 Automatically installs and activates autonomous governance (Levels 0-3:
 Neo, Oracle, Architect, Morpheus, Trinity, Smith, Tank, Bugs, Keymaster,
-Niobe, Cypher, Merovingian) across detected IDEs and local Git hooks,
+Niobe, Cypher, Merovingian, Brown, Jones, Jackson, Johnson, Thompson) across detected IDEs and local Git hooks,
 optionally organizes the user's existing skills/agents into thematic sections,
 and runs live end-to-end autonomy verification checks.
 """
@@ -271,7 +271,11 @@ def write_autonomy_config(
             "neo_failure_mode": neo_failure_mode,
             "orchestration": ["oracle", "architect"],
             "governance": ["morpheus", "trinity", "smith"],
-            "coordination": ["tank", "bugs", "keymaster", "niobe", "cypher", "merovingian"],
+            "coordination": [
+                "tank", "bugs", "keymaster",
+                "niobe", "cypher", "merovingian",
+                "brown", "jones", "jackson", "johnson", "thompson",
+            ],
             "installed_bridges": bridges,
             "hook_engine": str(engine_path),
         },

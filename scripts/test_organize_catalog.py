@@ -71,7 +71,7 @@ def assert_validate_matrix_passes(tmp_root: Path) -> None:
 
 
 def main() -> int:
-    # 1. Multi-discipline classification across Niobe, Cypher, Merovingian + dynamic fallback
+    # 1. Multi-discipline classification across all 8 domain controllers + dynamic fallback
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         repo = tmp_path / "repo"
@@ -89,6 +89,9 @@ def main() -> int:
         write_skill(src, "s-sec", "owasp-auth-auditor", "Security audit for OWASP vulnerabilities, OAuth firewall and secrets.")
         write_skill(src, "s-ux", "figma-brand-typography", "UI/UX visual design, Figma layout, typography and brand color palette.")
         write_skill(src, "s-med", "gslides-deck-story", "Presentation slides deck storytelling and creative video media.")
+        write_skill(src, "s-mkt", "seo-press-campaign", "Marketing advertising journalism copywriting SEO campaign.")
+        write_skill(src, "s-fin", "dre-valuation-audit", "Finance economics accounting DRE balance sheet valuation budget.")
+        write_skill(src, "s-bpm", "bpmn-kpi-tracker", "BPM BPMN process management OKRs KPIs SLA Lean operations.")
         write_skill(src, "s-dyn", "quantum-telemetry-router", "Specialized zymurgy telemetry calibration for obscure devices.", category="telemetry-calibration")
 
         write_agent(src, "custom-sre", "sre-cloud-debugger", "Cloud observability, Docker, Kubernetes and SRE incident RCA.", standalone=True)
@@ -100,7 +103,9 @@ def main() -> int:
         assert by_alias["bigquery-kpi-audit"]["section"] == "data-analytics-and-bi"
         assert by_alias["bigquery-kpi-audit"]["domain_controller"] == "niobe"
         assert by_alias["arxiv-paper-curator"]["section"] == "scientific-research-and-literature"
+        assert by_alias["arxiv-paper-curator"]["domain_controller"] == "jackson"
         assert by_alias["sketchup-wall-takeoff"]["section"] == "engineering-architecture-and-bim"
+        assert by_alias["sketchup-wall-takeoff"]["domain_controller"] == "thompson"
         assert by_alias["python-api-refactor"]["section"] == "software-engineering-and-architecture"
         assert by_alias["python-api-refactor"]["domain_controller"] == "cypher"
         assert by_alias["flutter-a11y-mobile"]["section"] == "frontend-web-and-mobile-apps"
@@ -111,14 +116,21 @@ def main() -> int:
         assert by_alias["figma-brand-typography"]["section"] == "ui-ux-and-visual-design"
         assert by_alias["figma-brand-typography"]["domain_controller"] == "merovingian"
         assert by_alias["gslides-deck-story"]["section"] == "presentations-content-and-media"
+        assert by_alias["seo-press-campaign"]["section"] == "marketing-advertising-and-journalism"
+        assert by_alias["seo-press-campaign"]["domain_controller"] == "brown"
+        assert by_alias["dre-valuation-audit"]["section"] == "finance-economics-and-accounting"
+        assert by_alias["dre-valuation-audit"]["domain_controller"] == "jones"
+        assert by_alias["bpmn-kpi-tracker"]["section"] == "process-management-and-kpis"
+        assert by_alias["bpmn-kpi-tracker"]["domain_controller"] == "johnson"
         assert by_alias["quantum-telemetry-router"]["section"] == "telemetry-calibration"
         assert by_alias["sre-cloud-debugger"]["section"] == "cloud-devops-and-infrastructure"
         assert by_alias["rdkit-molecule-analyst"]["section"] == "bioinformatics-chemistry-and-life-sciences"
+        assert by_alias["rdkit-molecule-analyst"]["domain_controller"] == "jackson"
 
         # 5. Idempotency: re-running same source imports 0 new entities
         rep_again = organize_catalog.organize(root=repo, sources=[src])
         assert len(rep_again["allocated"]) == 0, f"Expected idempotent 0 allocations, got: {rep_again}"
-        assert len(rep_again["skipped_existing"]) == 14
+        assert len(rep_again["skipped_existing"]) == 17
 
         # 9. Validate entire organized workspace with validate_matrix.py
         assert_validate_matrix_passes(repo)

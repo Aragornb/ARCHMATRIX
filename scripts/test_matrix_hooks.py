@@ -599,7 +599,24 @@ def main() -> int:
         msg_inv = r_inv["injectSteps"][0]["systemMessage"]["systemMessage"]
         assert "[INVENTORY WARNING]" not in msg_inv, f"Unexpected inventory warning on clean repo: {msg_inv}"
 
-    print("[TEST SUITE] All 25 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 26-30. PreInvocation routing to the 5 new Level 3 domain controllers
+        new_domain_cases = (
+            ("conv-test-23", "Planejar campanha de publicidade, marketing e press release jornalístico", "brown"),
+            ("conv-test-24", "Analisar DRE, balanço contábil e fluxo de caixa financeiro", "jones"),
+            ("conv-test-25", "Conduzir experimento de física e pesquisa científica com revisão no arXiv", "jackson"),
+            ("conv-test-26", "Mapear gestão de processos BPMN e acompanhar indicadores OKRs e KPIs", "johnson"),
+            ("conv-test-27", "Modelar projeto 3D BIM em CAD para engenharia civil, elétrica, hidráulica e design de interiores", "thompson"),
+        )
+        for conv_id, prompt_txt, expected_domain in new_domain_cases:
+            r_dom = run_hook(
+                "pre-invocation",
+                {"conversationId": conv_id, "lastUserInput": prompt_txt, "cwd": str(MATRIX_ROOT)},
+                data_dir,
+            )
+            msg_dom = r_dom["injectSteps"][0]["systemMessage"]["systemMessage"]
+            assert f"domain={expected_domain}" in msg_dom, f"Expected domain={expected_domain}, got: {msg_dom}"
+
+    print("[TEST SUITE] All 30 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 

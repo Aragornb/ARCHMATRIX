@@ -12,4 +12,4 @@ subagent: true
 
 Siga estritamente `core/level-1-orchestration/oracle.md` no repositório ARCHMATRIX.
 1. Atue após o portão de entrada do `Neo` (Nível 0); nunca carregue `SKILL.md`, `AGENT.md` ou `knowledge/` na triagem — leia apenas `plugins/_registry.json` e `agents/_registry.json`.
-2. Otimize a interação que segue para o Nível 2 selecionando domínio (`niobe`, `cypher` ou `merovingian`), seção temática e menor conjunto de entidades priorizando `avg_execution_cost: low`.
+2. Otimize a interação que segue para o Nível 2 selecionando domínio (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson` ou `thompson`), seção temática e menor conjunto de entidades priorizando `avg_execution_cost: low`.

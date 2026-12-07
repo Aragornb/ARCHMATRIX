@@ -53,7 +53,16 @@ REQUIRED_SECTION_KEYS = (
     "entity_count",
     "entity_ids",
 )
-VALID_CONTROLLERS = ("niobe", "cypher", "merovingian")
+VALID_CONTROLLERS = (
+    "niobe",
+    "cypher",
+    "merovingian",
+    "brown",
+    "jones",
+    "jackson",
+    "johnson",
+    "thompson",
+)
 VALID_SYNC_MODES = ("overlay", "direct-and-overlay")
 SECRET_PATTERN = re.compile(
     r"(?:"
