@@ -11,7 +11,7 @@
 ![Arquitetura](https://img.shields.io/badge/Arquitetura-Níveis_0--4-1D76DB)
 ![Compatibilidade](https://img.shields.io/badge/Compatível-Multi--IDE_%C2%B7_Multi--LLM-2EA44F)
 ![Seções Starter](https://img.shields.io/badge/Starter_Kit-3_Skills_%C2%B7_3_Agentes-0052CC)
-![Controladores](https://img.shields.io/badge/Controladores-Niobe_%C2%B7_Cypher_%C2%B7_Merovingian-5319E7)
+![Controladores](https://img.shields.io/badge/Controladores-8_Domínios_%C2%B7_3_Infra-5319E7)
 ![Licença](https://img.shields.io/badge/Licença-MIT-0E8A16)
 
 **ARCHMATRIX** é um repositório-template aberto, agnóstico de modelo de IA e de IDE, para **catalogar, proteger, rotear com economia de tokens e evoluir continuamente** suas Skills (`plugins/`) e Agentes (`agents/`).
@@ -26,7 +26,7 @@
 - **Economia Real de Tokens (`Oracle` & `Architect` — Nível 1):** o roteamento inicial consulta apenas índices leves (`_registry.json`), sem carregar instruções completas (`SKILL.md` / `AGENT.md`) até escolher exatamente a seção e entidade certas para otimizar a interação com o Nível 2.
 - **Execução Correta e Evolução Contínua (`Morpheus`, `Trinity` & `Smith` — Nível 2):** força aderência de escopo, quarentena/rollback via Git e melhoria contínua — **quem aprende após erros e correções é a própria Skill ou Agente designado** (`knowledge/lessons-learned.md` + `manifest.json`).
 - **Organização por Seções Temáticas (`Architect`):** toda skill ou agente pertence a uma seção temática por semelhança de processos (`_section.json` + `SECTION_CONTEXT.md`), mantendo contexto correlacionado.
-- **Coordenação Setorial (`Niobe`, `Cypher`, `Merovingian`, `Bugs`, `Tank`, `Keymaster` — Nível 3):** coordena a execução de Nível 4, normaliza handoffs, valida permissões `allowed_tools` e administra Templates de Issue para feedback evolutivo.
+- **Coordenação Setorial (`Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`, `Bugs`, `Tank`, `Keymaster` — Nível 3):** coordena a execução de Nível 4 em 8 domínios especializados, normaliza handoffs, valida permissões `allowed_tools` e administra Templates de Issue para feedback evolutivo.
 - **Conectividade Transversal (`Morpheus` & `Architect` ↔ Todos os Níveis):** comunicam-se com os Níveis 0 a 4 exclusivamente através do barramento **`Tank` + `Keymaster`**.
 
 ---
@@ -38,7 +38,7 @@ flowchart TD
     U["Usuário / Tarefa"] --> NEO_IN["Nível 0: Neo (Entrada — Segurança de Todos os Agentes e Skills)"]
     NEO_IN --> L1["Nível 1: Oracle & Architect (Otimizam interação com Nível 2)"]
     L1 --> L2["Nível 2: Morpheus, Trinity & Smith (Forçam execução correta e melhoria do Nível 4)"]
-    L2 --> L3["Nível 3: Niobe, Cypher, Merovingian, Bugs, Tank & Keymaster (Coordenam Nível 4)"]
+    L2 --> L3["Nível 3: 8 Controladores de Domínio + Bugs, Tank & Keymaster (Coordenam Nível 4)"]
     L3 --> L4["Nível 4: Seções Temáticas (<section-slug>/skill-### e agent-###)"]
     L4 --> NEO_OUT["Nível 0: Neo (Saída — Auditoria Final de Resultados)"]
     NEO_OUT --> U
@@ -65,9 +65,14 @@ flowchart TD
 | **3** | Coordenação (Infra) | `Tank` | [`core/level-3-domain-controllers/tank.md`](core/level-3-domain-controllers/tank.md) | Coordena handoff de Nível 4 e provê barramento transversal para `Morpheus`/`Architect` |
 | **3** | Coordenação (Infra) | `Bugs` | [`core/level-3-domain-controllers/bugs.md`](core/level-3-domain-controllers/bugs.md) | Coordena QA de Nível 4, validação JSON/scripts, Templates de Issue e feedback evolutivo |
 | **3** | Coordenação (Infra) | `Keymaster` | [`core/level-3-domain-controllers/keymaster.md`](core/level-3-domain-controllers/keymaster.md) | Coordena `allowed_tools` do Nível 4 e autoriza comunicações no barramento `Tank` |
-| **3** | Coordenação (Domínio) | `Niobe` | [`core/level-3-domain-controllers/niobe.md`](core/level-3-domain-controllers/niobe.md) | Coordena diretamente entidades de Nível 4 de dados, ciência, normas e documentação técnica |
-| **3** | Coordenação (Domínio) | `Cypher` | [`core/level-3-domain-controllers/cypher.md`](core/level-3-domain-controllers/cypher.md) | Coordena diretamente entidades de Nível 4 de software, APIs, cloud, bancos e segurança |
-| **3** | Coordenação (Domínio) | `Merovingian` | [`core/level-3-domain-controllers/merovingian.md`](core/level-3-domain-controllers/merovingian.md) | Coordena diretamente entidades de Nível 4 de design visual, UI/UX, apresentações e criatividade |
+| **3** | Coordenação (Domínio) | `Niobe` | [`core/level-3-domain-controllers/niobe.md`](core/level-3-domain-controllers/niobe.md) | Coordena entidades de Nível 4 de dados, analytics, BI, normas formais e documentação |
+| **3** | Coordenação (Domínio) | `Cypher` | [`core/level-3-domain-controllers/cypher.md`](core/level-3-domain-controllers/cypher.md) | Coordena entidades de Nível 4 de software, APIs, cloud, IA/LLM, bancos, QA e segurança |
+| **3** | Coordenação (Domínio) | `Merovingian` | [`core/level-3-domain-controllers/merovingian.md`](core/level-3-domain-controllers/merovingian.md) | Coordena entidades de Nível 4 de entretenimento, design visual, UI/UX, apresentações e narrativa |
+| **3** | Coordenação (Domínio) | `Brown` | [`core/level-3-domain-controllers/brown.md`](core/level-3-domain-controllers/brown.md) | Coordena entidades de Nível 4 de publicidade, marketing, jornalismo e propaganda |
+| **3** | Coordenação (Domínio) | `Jones` | [`core/level-3-domain-controllers/jones.md`](core/level-3-domain-controllers/jones.md) | Coordena entidades de Nível 4 da área financeira, economia e contabilidade |
+| **3** | Coordenação (Domínio) | `Jackson` | [`core/level-3-domain-controllers/jackson.md`](core/level-3-domain-controllers/jackson.md) | Coordena entidades de Nível 4 de ciências gerais e desenvolvimento científico |
+| **3** | Coordenação (Domínio) | `Johnson` | [`core/level-3-domain-controllers/johnson.md`](core/level-3-domain-controllers/johnson.md) | Coordena entidades de Nível 4 de gestão de processos e acompanhamento de indicadores |
+| **3** | Coordenação (Domínio) | `Thompson` | [`core/level-3-domain-controllers/thompson.md`](core/level-3-domain-controllers/thompson.md) | Coordena entidades de Nível 4 de 3D, CAD, BIM, engenharias (civil, mecânica, segurança, elétrica, hidráulica), arquitetura, urbanismo e design de interiores |
 
 ### Mecanismos Reais: Código vs Instrução (Inventário Verificado)
 
@@ -81,7 +86,7 @@ Para total transparência técnica, a tabela abaixo (auditada em [`core/enforcem
 | `Morpheus` (Nível 2) | `Stop` hook (pós-erro/incidente) + `neo_learning.py` (`review`/`propose`/`approve`) | Antigravity, Claude Code, CLI | Cursor, Windsurf, Gemini CLI, Codex |
 | `Trinity` & `Smith` (Nível 2) | Bloqueio de órfãos, validação seção↔controlador, alerta de saída/`deprecate` | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
 | `Tank`, `Bugs`, `Keymaster` (Nível 3) | Auditoria JSONL, prova de veredito `PASS`/`WARN`/`BLOCK`, `ask` em `core/` e evolução do `Neo` | Antigravity, Claude Code, Git Hooks & CI | Cursor, Windsurf, Gemini CLI, Codex |
-| `Niobe`, `Cypher`, `Merovingian` (Nível 3) | Classificador + injeção de diretrizes em código (qualidade semântica guiada pelo modelo) | Antigravity, Claude Code, `organize_catalog.py` | Cursor, Windsurf, Gemini CLI, Codex |
+| `Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson` (Nível 3) | Classificador + injeção de diretrizes em código (qualidade semântica guiada pelo modelo) | Antigravity, Claude Code, `organize_catalog.py` | Cursor, Windsurf, Gemini CLI, Codex |
 
 > **Nota de desempenho e limites:** a invocação do motor Python de hooks adiciona cerca de **~100–200 ms** por chamada de ferramenta nas IDEs com hooks ativos. A detecção de *prompt injection* funciona como **alarme heurístico de boa fé**, e o `validate_matrix.py` aceita `--baseline` para adoção gradual em repositórios legados.
 
@@ -177,7 +182,7 @@ ARCHMATRIX/
 │   ├── level-0-security/            # Neo + neo-knowledge/ (aprendizado seguro aditivo)
 │   ├── level-1-orchestration/       # Oracle, Architect
 │   ├── level-2-governance/          # Morpheus, Trinity, Smith
-│   └── level-3-domain-controllers/  # Tank, Bugs, Keymaster, Niobe, Cypher, Merovingian
+│   └── level-3-domain-controllers/  # Tank, Bugs, Keymaster, Niobe, Cypher, Merovingian, Brown, Jones, Jackson, Johnson, Thompson
 ├── plugins/
 │   ├── _registry.json
 │   └── <section-slug>/              # _section.json, SECTION_CONTEXT.md, skill-###/
@@ -186,7 +191,7 @@ ARCHMATRIX/
 │   └── <section-slug>/              # _section.json, SECTION_CONTEXT.md, agent-###/
 ├── integrations/
 │   ├── antigravity-plugin/
-│   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 12 subagentes
+│   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 17 subagentes
 │   └── universal-adapters/          # SOURCE.md -> CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
 ├── scripts/
 │   ├── install_archmatrix.py        # Instalador unificado de autonomia Níveis 0-3

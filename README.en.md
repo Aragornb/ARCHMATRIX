@@ -11,7 +11,7 @@
 ![Architecture](https://img.shields.io/badge/Architecture-Levels_0--4-1D76DB)
 ![Compatibility](https://img.shields.io/badge/Compatible-Multi--IDE_%C2%B7_Multi--LLM-2EA44F)
 ![Starter Kit](https://img.shields.io/badge/Starter_Kit-3_Skills_%C2%B7_3_Agents-0052CC)
-![Controllers](https://img.shields.io/badge/Controllers-Niobe_%C2%B7_Cypher_%C2%B7_Merovingian-5319E7)
+![Controllers](https://img.shields.io/badge/Controllers-8_Domains_%C2%B7_3_Infra-5319E7)
 ![License](https://img.shields.io/badge/License-MIT-0E8A16)
 
 **ARCHMATRIX** is an open, IDE-agnostic, model-agnostic template repository to **catalog, protect, route with token economy, and continuously evolve** your AI Skills (`plugins/`) and Agents (`agents/`).
@@ -25,7 +25,7 @@
 - **Level 0 — `Neo` (Entry, Tool-Output & Exit Security):** inspects prompts, tool arguments, tool outputs (indirect prompt injection), `knowledge/`, `scripts/`, and final outputs for anchored secrets, checksum-validated PII (Luhn/CPF/SSN/IBAN), and Unicode obfuscation / Trojan Source; supports configurable `fail-closed` mode, MCP rug-pull scanning (`scripts/neo_mcp_scanner.py`), efficacy benchmarking (`scripts/neo_learning.py eval`), and additive learning under `Morpheus` + `Bugs` + `Trinity` approval and SHA-256 integrity checks (incorporating patterns from CrowdStrike's open-source `falcon-guardian-opencode-collector`, `aws-agentcore-gateway-lambda-interceptor`, `mcpscanner`, `aidr-mcp-proxy`, and `aidr-aiguard-lab`).
 - **Level 1 — `Oracle` & `Architect` (Token-Aware Triage & Sections):** routes using lightweight `_registry.json` indexes and organizes entities into thematic context sections (`_section.json` + `SECTION_CONTEXT.md`).
 - **Level 2 — `Morpheus`, `Trinity` & `Smith` (Governance & Evolution):** enforces section coherence (`Trinity`), quarantine/rollback (`Smith`), and continuous learning (`Morpheus`) for both Level-4 entities and `Neo`.
-- **Level 3 — Coordinators (`Tank`, `Bugs`, `Keymaster`, `Niobe`, `Cypher`, `Merovingian`):** handle audit/state (`Tank`), validation/feedback (`Bugs`), least-privilege/core gates (`Keymaster`), and domain supervision.
+- **Level 3 — Coordinators (`Tank`, `Bugs`, `Keymaster`, `Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`):** handle audit/state (`Tank`), validation/feedback (`Bugs`), least-privilege/core gates (`Keymaster`), and 8 specialized domains (`niobe` data/BI/docs, `cypher` software/AI/cloud/QA/security, `merovingian` visual design/UI/entertainment, `brown` advertising/marketing/journalism/propaganda, `jones` finance/economics/accounting, `jackson` general sciences & R&D, `johnson` process management & KPIs, `thompson` 3D/CAD/BIM/engineering/architecture/urbanism/interiors).
 - **Level 4 — Execution (`plugins/<section>/skill-###`, `agents/<section>/agent-###`).**
 
 ### Code-Enforced vs. Prompt-Guided Mechanisms

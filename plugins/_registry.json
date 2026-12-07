@@ -6,7 +6,12 @@
   "domain_summary": {
     "niobe": 1,
     "cypher": 1,
-    "merovingian": 1
+    "merovingian": 1,
+    "brown": 0,
+    "jones": 0,
+    "jackson": 0,
+    "johnson": 0,
+    "thompson": 0
   },
   "sections": [
     {

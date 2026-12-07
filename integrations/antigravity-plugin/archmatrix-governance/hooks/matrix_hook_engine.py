@@ -80,9 +80,14 @@ WRITE_EDIT_NAME_HINTS = (
 SHELL_TOOLS = {"run_command", "bash", "shell", "exec", "terminal", "powershell", "cmd"}
 
 CONTROLLER_GUIDELINES = {
-    "niobe": "Exija rigor matemático/científico, rastreabilidade de fontes e clareza tabular/estrutural.",
-    "cypher": "Garanta código modular, tipagem estrita, segurança por padrão e validação antes de concluir.",
-    "merovingian": "Preserve coerência estética, direção visual intencional e fidelidade criativa sem ruído burocrático.",
+    "niobe": "Exija rigor analítico, captura na fonte, rastreabilidade de dados/SQL, contratos (T&M c/ NTE, PCO->CO) e prevenção de pleitos.",
+    "cypher": "Garanta código modular, tipagem estrita, Scrum 2020/híbrido, arquitetura SOA/ESB/BPMS, regras versionadas e testes pré-produção.",
+    "merovingian": "Preserve coerência estética e fluxo iterativo sem burocracia excessiva, bloqueando scope creep fora dos critérios de aceitação.",
+    "brown": "Exija verificação factual, neutralidade em temas polêmicos, gestão de stakeholders (4 fluxos) e bloqueio de scope creep.",
+    "jones": "Exija precisão numérica, premissas explícitas, EVM (CPI/SPI), VE/TVD, reservas sigilosas e integridade histórica de custos.",
+    "jackson": "Exija rigor metodológico iterativo, Três Pontos/Monte Carlo/causa-raiz, fontes primárias e transparência radical em desvios.",
+    "johnson": "Exija BPM CBOK ponta a ponta (AS-IS->TO-BE, outside-in), dono do processo, mínimos handoffs, fórmula, linha de base, meta e PDCA.",
+    "thompson": "Exija unidades explícitas, interfaces Hard/ICAT/ICD, PDRI, VE/TVD, PCO->CO e aderência normativa em 3D, CAD, BIM e engenharias.",
 }
 
 DESTRUCTIVE_PLUGIN_RE = re.compile(
@@ -105,7 +110,7 @@ LEARNED_KIND_FLAGS = {
     "prompt_injection": re.IGNORECASE,
     "destructive_command": re.IGNORECASE,
 }
-MIN_TRIAGE_SCORE = 2.5
+MIN_TRIAGE_SCORE = 4.0
 TRIAGE_STOPWORDS = {
     "de", "da", "do", "das", "dos", "para", "com", "sem", "em", "no", "na", "nos", "nas",
     "um", "uma", "uns", "umas", "este", "esta", "esse", "essa", "que", "por", "como",
@@ -658,6 +663,32 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
             }
 
     domain = "cypher"
+    thompson_hints = (
+        "3d", "cad", "bim", "sketchup", "revit", "autocad", "ifc",
+        "engenharia civil", "engenharia mecanica", "engenharia eletrica",
+        "hidraulica", "urbanismo", "design de interiores", "arquitetura predial",
+        "projeto estrutural", "planta baixa",
+    )
+    brown_hints = (
+        "publicidade", "marketing", "jornalismo", "propaganda", "campanha",
+        "anuncio", "copywriting", "seo", "sem", "press release", "pauta",
+        "reportagem", "midia paga",
+    )
+    jones_hints = (
+        "financeiro", "financas", "economia", "contabilidade", "balanco",
+        "dre", "fluxo de caixa", "valuation", "tributario", "fiscal",
+        "orcamento", "investimento", "accounting", "finance",
+    )
+    jackson_hints = (
+        "ciencia", "ciencias", "cientifico", "cientifica", "pesquisa cientifica",
+        "fisica", "quimica", "biologia", "bioinformatica", "genomica",
+        "artigo cientifico", "arxiv", "pubmed", "laboratorio", "experimento",
+    )
+    johnson_hints = (
+        "gestao de processos", "bpm", "bpmn", "indicadores", "kpi", "kpis",
+        "okr", "okrs", "sla", "lean", "six sigma", "mapeamento de processo",
+        "fluxograma operacional", "metas operacionais",
+    )
     mero_hints = (
         "design", "ui", "ux", "typography", "tipografia", "visual", "brand", "marca",
         "logo", "logotipo", "creative", "criativ", "layout", "banner", "cartaz",
@@ -665,12 +696,31 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
     )
     niobe_hints = (
         "dataset", "sql", "analytics", "metrics", "metrica", "data quality", "dados",
-        "abnt", "contrato", "juridic", "norma", "relatorio", "planilha", "pesquisa",
-        "cientific", "estatistica", "auditoria", "bigquery",
+        "abnt", "contrato", "juridic", "norma", "relatorio", "planilha",
+        "estatistica", "auditoria", "bigquery",
     )
-    if any(w in prompt_folded for w in mero_hints):
+    def _hints_match(hints: tuple[str, ...]) -> bool:
+        for w in hints:
+            if " " not in w and len(w) <= 4:
+                if w in prompt_tokens:
+                    return True
+            elif w in prompt_folded:
+                return True
+        return False
+
+    if _hints_match(thompson_hints):
+        domain = "thompson"
+    elif _hints_match(brown_hints):
+        domain = "brown"
+    elif _hints_match(jones_hints):
+        domain = "jones"
+    elif _hints_match(jackson_hints):
+        domain = "jackson"
+    elif _hints_match(johnson_hints):
+        domain = "johnson"
+    elif _hints_match(mero_hints):
         domain = "merovingian"
-    elif any(w in prompt_folded for w in niobe_hints):
+    elif _hints_match(niobe_hints):
         domain = "niobe"
     return {
         "domain_controller": domain,
@@ -678,6 +728,98 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
         "selected_entities": [],
         "selected_aliases": [],
         "estimated_token_tier": "low",
+    }
+
+
+def _match_comms_hints(hints: tuple[str, ...], prompt_folded: str, prompt_tokens: set[str]) -> bool:
+    for hint in hints:
+        if " " not in hint and len(hint) <= 4:
+            if hint in prompt_tokens:
+                return True
+        elif hint in prompt_folded:
+            return True
+    return False
+
+
+def tank_communication_brief(
+    prompt: str,
+    prev_domain: str,
+    domain: str,
+    neo_alerts: list[str],
+    prev_handoffs: int,
+) -> dict[str, Any]:
+    """Classify channel method, lifecycle mode, cross-domain handoffs, ack mode, and informal-change risk."""
+    prompt_folded = fold_accents(prompt)
+    prompt_tokens = tokenize(prompt)
+
+    interactive_hints = (
+        "reuniao", "conflito", "crise", "alinhar", "alinhamento",
+        "urgente", "ata", "workshop", "daily", "retrospective", "review",
+    )
+    pull_hints = (
+        "consultar", "listar", "status", "historico",
+        "repositorio", "relatorio", "dashboard", "auditar",
+    )
+    if neo_alerts or _match_comms_hints(interactive_hints, prompt_folded, prompt_tokens):
+        channel_method = "interactive"
+    elif _match_comms_hints(pull_hints, prompt_folded, prompt_tokens):
+        channel_method = "pull"
+    else:
+        channel_method = "push"
+
+    agile_hints = (
+        "sprint", "scrum", "daily", "backlog", "kanban", "iterativo", "dod", "retrospective",
+    )
+    predictive_hints = (
+        "eap", "cascata", "preditivo", "baseline", "linha de base",
+        "cronograma", "termo de aceite", "ccm", "pmbok",
+    )
+    if _match_comms_hints(agile_hints, prompt_folded, prompt_tokens):
+        lifecycle_mode = "agile"
+    elif _match_comms_hints(predictive_hints, prompt_folded, prompt_tokens):
+        lifecycle_mode = "predictive"
+    else:
+        lifecycle_mode = "hybrid"
+
+    informal_change_hints = (
+        "combinamos no chat", "combinado no chat", "alteracao informal",
+        "mudanca informal", "mudar sem aprovar", "sem registro formal",
+        "combinado verbalmente", "de boca", "pular aprovacao", "sem solicitacao de mudanca",
+        "scope creep", "fora do escopo", "sem aprovacao", "sem ccb",
+    )
+    informal_change_guard = _match_comms_hints(informal_change_hints, prompt_folded, prompt_tokens)
+    domain_handoff = bool(prev_domain) and prev_domain != domain
+    interface_hints = (
+        "interface", "icd", "icat", "piri", "handoff",
+        "limite de bateria", "battery limit", "fornecedor", "subcontratado",
+    )
+    interface_assessment_required = domain_handoff or _match_comms_hints(interface_hints, prompt_folded, prompt_tokens)
+    claim_baseline_hints = (
+        "pleito", "claim", "disputa contratual", "ccd",
+        "diretiva de mudanca", "alterar historico", "reescrever baseline", "mudanca contestada",
+    )
+    claim_or_baseline_alert = _match_comms_hints(claim_baseline_hints, prompt_folded, prompt_tokens)
+    handoff_count = prev_handoffs + (1 if domain_handoff else 0)
+    ack_mode = (
+        "comprehension"
+        if (
+            neo_alerts
+            or domain_handoff
+            or informal_change_guard
+            or claim_or_baseline_alert
+            or channel_method == "interactive"
+        )
+        else "receipt"
+    )
+    return {
+        "channel_method": channel_method,
+        "lifecycle_mode": lifecycle_mode,
+        "ack_mode": ack_mode,
+        "domain_handoff": domain_handoff,
+        "handoff_count": handoff_count,
+        "informal_change_guard": informal_change_guard,
+        "interface_assessment_required": interface_assessment_required,
+        "claim_or_baseline_alert": claim_or_baseline_alert,
     }
 
 
@@ -699,6 +841,10 @@ def load_session_state(data_dir: Path, conv_id: str) -> tuple[dict[str, Any], di
             "inventoryChecked": False,
             "domainController": "cypher",
             "section": "general",
+            "hasRoutedTurn": False,
+            "handoffCount": 0,
+            "lastChannelMethod": "push",
+            "lastLifecycleMode": "hybrid",
         }
         all_state[conv_id] = conv
     return all_state, conv
@@ -769,11 +915,20 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         conv["neoOrTrinityAlert"] = True
         conv["neoIncidentPendingMorpheus"] = True
 
+    prev_domain = str(conv.get("domainController") or "") if conv.get("hasRoutedTurn") else ""
+    prev_handoffs = int(conv.get("handoffCount", 0))
+
     triage = oracle_triage(prompt, matrix_root)
     domain = triage["domain_controller"]
     section = triage["section"]
+    tank_comms = tank_communication_brief(prompt, prev_domain, domain, neo_alerts, prev_handoffs)
+
     conv["domainController"] = domain
     conv["section"] = section
+    conv["hasRoutedTurn"] = True
+    conv["handoffCount"] = tank_comms["handoff_count"]
+    conv["lastChannelMethod"] = tank_comms["channel_method"]
+    conv["lastLifecycleMode"] = tank_comms["lifecycle_mode"]
 
     write_json_safe(data_dir / "tank_state.json", all_state)
 
@@ -788,6 +943,7 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
             "selectedEntities": triage.get("selected_entities", []),
             "neoAlerts": neo_alerts,
             "inventoryMissing": inventory_missing,
+            "tankComms": tank_comms,
         },
     )
 
@@ -800,6 +956,24 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     ]
     if neo_alerts:
         lines.append("[NEO LEVEL 0 ALERT] " + " ".join(neo_alerts))
+    if tank_comms["domain_handoff"]:
+        lines.append(
+            f"[TANK L3 — COMMS & HANDOFF] Transição {prev_domain}->{domain} "
+            f"(handoff #{tank_comms['handoff_count']}) | canal={tank_comms['channel_method']}, "
+            f"ciclo={tank_comms['lifecycle_mode']}, ack={tank_comms['ack_mode']}. "
+            "Valide interface SIPOC (Output->Input/DoD) e confirme compreensão antes de executar."
+        )
+    if tank_comms["informal_change_guard"]:
+        lines.append(
+            "[TANK COMMS GUARD] Mudança informal/sem registro detectada. Bloqueie alteração de escopo "
+            "sem Solicitação de Mudança ou registro escrito formal (Regra Mídia-Confirmação <=24h)."
+        )
+    if tank_comms["claim_or_baseline_alert"]:
+        lines.append(
+            "[TANK GOVERNANCE GUARD] Risco de pleito/disputa ou alteração de histórico de baseline detectado. "
+            "Preserve a Regra de Integridade Histórica (atualize baselines apenas para frente), "
+            "aplique fluxo formal PCO->CO/CCB e escale evidências documentais imediatamente."
+        )
     if inventory_missing:
         lines.append("[INVENTORY WARNING] Mecanismos ausentes: " + ", ".join(inventory_missing))
 

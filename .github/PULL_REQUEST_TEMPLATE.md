@@ -16,7 +16,7 @@ Descreva de forma objetiva o que foi alterado ou catalogado neste Pull Request.
 
 - **IDs afetados:** `skill-###` / `agent-###` (ou `N/A`)
 - **Seção temática (`section`):** `<section-slug>` (existente ou nova)
-- **Controlador de Domínio:** `niobe` | `cypher` | `merovingian` | `core`
+- **Controlador de Domínio:** `niobe` | `cypher` | `merovingian` | `brown` | `jones` | `jackson` | `johnson` | `thompson` | `core`
 
 ## Checklist de Guardrails
 

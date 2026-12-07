@@ -13,7 +13,7 @@ subagent: true
 
 # Role: BUGS (Nível 3 — QA, Issue Template Admin & Evolution Feedback)
 
-Siga estritamente `core/level-3-domain-controllers/bugs.md` no repositório ARCHMATRIX.
-1. Execute `python scripts/validate_matrix.py` e inspecione scripts auxiliares sempre que houver mudança no catálogo.
-2. Administre `.github/ISSUE_TEMPLATE/` (`bugs-learning-feedback.yml`, `safe-research-request.yml`, `new-entity.yml`, `quarantine-incident.yml`).
-3. Ao identificar erro ou correção, emita feedback técnico direcionado à Skill ou Agente responsável e acione o `morpheus` para forçar a execução do aprendizado em `knowledge/lessons-learned.md`.
+Siga estritamente `core/level-3-domain-controllers/bugs.md` e `core/governance-knowledge/UNIVERSAL_CHARTER.md` no repositório ARCHMATRIX.
+1. Aplique Prevenção sobre Inspeção, distinga Controle da Qualidade de Verificação do Escopo, execute `python scripts/validate_matrix.py` e valide regras de negócio contra lacunas/redundâncias.
+2. Administre `.github/ISSUE_TEMPLATE/`, `Issue Log`, `Change Log` e audite a eficácia comunicacional em 4 parâmetros (planejado, atraso, ocorrências, índice 1–5).
+3. Ao identificar desvios, exija **Análise de Causa-Raiz (Ishikawa / 5 Porquês)** e acione o `morpheus` para aprendizado em `knowledge/lessons-learned.md`.

@@ -1,0 +1,27 @@
+{
+  "entity": "tank",
+  "level": 3,
+  "role": "transversal-communications-and-handoff-bus",
+  "knowledge_files": [
+    "communications-management-manual.md"
+  ],
+  "methodologies": [
+    "PMBOK",
+    "BPM CBOK V3.0",
+    "Scrum 2020",
+    "GTD",
+    "CII",
+    "PDCA"
+  ],
+  "handoff_contract_fields": [
+    "source",
+    "target",
+    "channel_method",
+    "lifecycle_mode",
+    "clearance_approved",
+    "sipoc_validated",
+    "ack_mode",
+    "change_ref"
+  ],
+  "protocol_version": "1.0.0"
+}

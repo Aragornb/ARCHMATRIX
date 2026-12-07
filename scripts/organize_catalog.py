@@ -59,8 +59,19 @@ class SectionRule:
     is_custom: bool = False
 
 
+VALID_CONTROLLERS = (
+    "niobe",
+    "cypher",
+    "merovingian",
+    "brown",
+    "jones",
+    "jackson",
+    "johnson",
+    "thompson",
+)
+
 DEFAULT_TAXONOMY: tuple[SectionRule, ...] = (
-    # --- Niobe (Data, Science, Engineering, Documentation, Business) ---
+    # --- Niobe (Data, Analytics, BI, Governance & Documentation) ---
     SectionRule(
         section_id="data-analytics-and-bi",
         domain_controller="niobe",
@@ -72,46 +83,6 @@ DEFAULT_TAXONOMY: tuple[SectionRule, ...] = (
             "data", "analytics", "sql", "bigquery", "bi", "metrics", "etl", "dataset",
             "statistics", "dashboard", "data-quality", "warehouse", "pandas", "bigframes",
             "dataform", "dbt", "looker", "lakehouse", "spark", "autocleaning", "dados",
-        ),
-    ),
-    SectionRule(
-        section_id="scientific-research-and-literature",
-        domain_controller="niobe",
-        title="Pesquisa Científica e Revisão de Literatura",
-        process_family="scientific-research-and-literature",
-        thematic_scope="Skills e agentes para busca bibliográfica, curadoria de artigos, checagem de citações e síntese científica.",
-        correlated_knowledge_topics=("research", "literature", "citations", "curation", "academic", "papers"),
-        keywords=(
-            "scientific", "research", "literature", "paper", "papers", "arxiv", "pubmed",
-            "biorxiv", "europepmc", "openalex", "citation", "citations", "academic", "study",
-            "curation", "dataset-curator", "preprint", "bibliografia", "cientifica",
-        ),
-    ),
-    SectionRule(
-        section_id="bioinformatics-chemistry-and-life-sciences",
-        domain_controller="niobe",
-        title="Bioinformática, Química e Ciências da Vida",
-        process_family="bioinformatics-chemistry-and-life-sciences",
-        thematic_scope="Skills e agentes especializados em química computacional, genômica, biologia estrutural, proteínas e farmacologia.",
-        correlated_knowledge_topics=("cheminformatics", "genomics", "proteins", "molecular", "biology", "pharma"),
-        keywords=(
-            "chemistry", "cheminformatics", "rdkit", "pubchem", "chembl", "genomics",
-            "protein", "proteins", "uniprot", "pdb", "clinvar", "ensembl", "gtex",
-            "biology", "medical", "fda", "pharma", "alphafold", "molecule", "variant",
-            "cofolding", "docking", "jaspar", "encode", "dbsnp", "openfda", "opentargets",
-        ),
-    ),
-    SectionRule(
-        section_id="engineering-architecture-and-bim",
-        domain_controller="niobe",
-        title="Engenharia, Arquitetura e BIM/CAD",
-        process_family="engineering-architecture-and-bim",
-        thematic_scope="Skills e agentes para modelagem paramétrica, BIM/CAD, SketchUp, quantitativos, normas técnicas e projetos de engenharia.",
-        correlated_knowledge_topics=("bim", "cad", "sketchup", "engineering", "standards", "takeoff"),
-        keywords=(
-            "engineering", "architecture", "bim", "cad", "sketchup", "structural",
-            "civil", "mechanical", "electrical", "takeoff", "abnt", "iso", "norma",
-            "blueprint", "parametric", "ruby-api", "wall", "slab", "schedule",
         ),
     ),
     SectionRule(
@@ -127,18 +98,96 @@ DEFAULT_TAXONOMY: tuple[SectionRule, ...] = (
             "specification", "dartdoc", "readme", "changelog", "normas", "documentacao",
         ),
     ),
+    # --- Jackson (General Sciences & Scientific Development) ---
     SectionRule(
-        section_id="business-finance-and-productivity",
-        domain_controller="niobe",
-        title="Negócios, Finanças e Produtividade",
-        process_family="business-finance-and-productivity",
-        thematic_scope="Skills e agentes para CRM, finanças, operações de negócio, planilhas, agenda e produtividade corporativa.",
-        correlated_knowledge_topics=("business", "finance", "crm", "operations", "spreadsheets", "productivity"),
+        section_id="scientific-research-and-literature",
+        domain_controller="jackson",
+        title="Pesquisa Científica e Ciências Gerais",
+        process_family="scientific-research-and-literature",
+        thematic_scope="Skills e agentes para ciências gerais (física, química, biologia), método científico, busca bibliográfica, curadoria de artigos e citações.",
+        correlated_knowledge_topics=("science", "research", "literature", "citations", "curation", "academic"),
         keywords=(
-            "business", "finance", "accounting", "crm", "sales", "operations",
-            "strategy", "planning", "spreadsheets", "sheets", "gsheets",
-            "project-management", "productivity", "calendar", "gcalendar", "email", "gmail",
-            "invoice", "budget", "kpi", "negocios", "financas",
+            "scientific", "science", "ciencias", "physics", "fisica", "research",
+            "literature", "paper", "papers", "arxiv", "pubmed", "biorxiv",
+            "europepmc", "openalex", "citation", "citations", "academic", "study",
+            "curation", "dataset-curator", "preprint", "bibliografia", "cientifica",
+            "experiment", "hypothesis", "laboratory",
+        ),
+    ),
+    SectionRule(
+        section_id="bioinformatics-chemistry-and-life-sciences",
+        domain_controller="jackson",
+        title="Bioinformática, Química e Ciências da Vida",
+        process_family="bioinformatics-chemistry-and-life-sciences",
+        thematic_scope="Skills e agentes especializados em química computacional, genômica, biologia estrutural, proteínas e farmacologia.",
+        correlated_knowledge_topics=("cheminformatics", "genomics", "proteins", "molecular", "biology", "pharma"),
+        keywords=(
+            "chemistry", "cheminformatics", "rdkit", "pubchem", "chembl", "genomics",
+            "protein", "proteins", "uniprot", "pdb", "clinvar", "ensembl", "gtex",
+            "biology", "medical", "fda", "pharma", "alphafold", "molecule", "variant",
+            "cofolding", "docking", "jaspar", "encode", "dbsnp", "openfda", "opentargets",
+        ),
+    ),
+    # --- Thompson (3D, CAD, BIM, Engineering, Architecture, Urbanism & Interiors) ---
+    SectionRule(
+        section_id="engineering-architecture-and-bim",
+        domain_controller="thompson",
+        title="3D, CAD, BIM, Engenharias, Arquitetura, Urbanismo e Interiores",
+        process_family="engineering-architecture-and-bim",
+        thematic_scope="Skills e agentes para modelagem 3D, CAD, Metodologia BIM, projetos de engenharia (civil, mecânica, segurança, elétrica, hidráulica), arquitetura, urbanismo e design de interiores.",
+        correlated_knowledge_topics=("3d", "cad", "bim", "engineering", "architecture", "interiors"),
+        keywords=(
+            "3d", "cad", "bim", "sketchup", "revit", "autocad", "ifc", "engineering",
+            "architecture", "arquitetura", "urbanismo", "urbanism", "interior-design",
+            "design-de-interiores", "structural", "civil", "mecanica", "mechanical",
+            "eletrica", "electrical", "hidraulica", "hydraulic", "seguranca-do-trabalho",
+            "prevencao-incendio", "takeoff", "abnt", "nbr", "norma", "blueprint",
+            "parametric", "ruby-api", "wall", "slab", "schedule",
+        ),
+    ),
+    # --- Brown (Advertising, Marketing, Journalism & Propaganda) ---
+    SectionRule(
+        section_id="marketing-advertising-and-journalism",
+        domain_controller="brown",
+        title="Publicidade, Marketing, Jornalismo e Propaganda",
+        process_family="marketing-advertising-and-journalism",
+        thematic_scope="Skills e agentes para publicidade, marketing digital, SEO/SEM, jornalismo, assessoria de imprensa, copywriting e propaganda.",
+        correlated_knowledge_topics=("marketing", "advertising", "journalism", "propaganda", "copywriting", "seo"),
+        keywords=(
+            "marketing", "publicidade", "propaganda", "jornalismo", "advertising",
+            "journalism", "copywriting", "seo", "sem", "ads", "campaign", "campanha",
+            "press-release", "editorial", "social-media", "comunicacao", "midia-paga",
+            "branding-campanha", "headline", "reportagem",
+        ),
+    ),
+    # --- Jones (Finance, Economics & Accounting) ---
+    SectionRule(
+        section_id="finance-economics-and-accounting",
+        domain_controller="jones",
+        title="Finanças, Economia e Contabilidade",
+        process_family="finance-economics-and-accounting",
+        thematic_scope="Skills e agentes para análise financeira, economia, contabilidade, demonstrativos (DRE/balanço), valuation, orçamento e tributação.",
+        correlated_knowledge_topics=("finance", "economics", "accounting", "valuation", "budget", "tax"),
+        keywords=(
+            "finance", "financeiro", "financas", "economics", "economia", "accounting",
+            "contabilidade", "dre", "balanco", "valuation", "fluxo-de-caixa", "budget",
+            "orcamento", "fiscal", "tributario", "invoice", "investment", "investimento",
+            "cashflow", "tax", "balance-sheet",
+        ),
+    ),
+    # --- Johnson (Process Management & KPIs) ---
+    SectionRule(
+        section_id="process-management-and-kpis",
+        domain_controller="johnson",
+        title="Gestão de Processos e Acompanhamento de Indicadores",
+        process_family="process-management-and-kpis",
+        thematic_scope="Skills e agentes para gestão de processos (BPM/BPMN, Lean, Six Sigma), operações e acompanhamento de indicadores (KPIs, OKRs, SLAs).",
+        correlated_knowledge_topics=("bpm", "processes", "kpis", "okrs", "sla", "operations"),
+        keywords=(
+            "bpm", "bpmn", "process-management", "gestao-de-processos", "processos",
+            "kpi", "kpis", "okr", "okrs", "sla", "lean", "six-sigma", "operations",
+            "operacoes", "indicadores", "metas", "productivity", "produtividade",
+            "project-management", "crm", "workflow-ops", "calendar", "email",
         ),
     ),
     # --- Cypher (Software, Web/Mobile, AI/LLM, Cloud/Infra, QA, Security) ---
@@ -240,12 +289,12 @@ DEFAULT_TAXONOMY: tuple[SectionRule, ...] = (
         domain_controller="merovingian",
         title="Apresentações, Narrativa e Mídia Criativa",
         process_family="presentations-content-and-media",
-        thematic_scope="Skills e agentes para criação de decks, Google Slides, storytelling, copywriting, imagem, vídeo e áudio.",
-        correlated_knowledge_topics=("presentations", "storytelling", "media", "copywriting", "video", "slides"),
+        thematic_scope="Skills e agentes para criação de decks, Google Slides, storytelling, imagem, vídeo e áudio.",
+        correlated_knowledge_topics=("presentations", "storytelling", "media", "video", "slides", "creative"),
         keywords=(
             "slides", "gslides", "presentation", "presentations", "deck", "storytelling",
-            "copywriting", "content", "marketing", "image-generation", "video", "audio",
-            "music", "media", "social-media", "creative", "podcast", "apresentacao",
+            "image-generation", "video", "audio", "music", "media", "creative",
+            "podcast", "apresentacao",
         ),
     ),
 )
@@ -416,7 +465,7 @@ def load_custom_rules(rules_path: Path | None) -> tuple[SectionRule, ...]:
             continue
         sid = to_kebab_case(str(entry.get("section_id") or ""))
         ctrl = str(entry.get("domain_controller") or "cypher").lower()
-        if ctrl not in ("niobe", "cypher", "merovingian"):
+        if ctrl not in VALID_CONTROLLERS:
             ctrl = "cypher"
         kws = tuple(str(k).lower() for k in entry.get("keywords", []) if str(k).strip())
         topics = tuple(to_kebab_case(str(t)) for t in entry.get("correlated_knowledge_topics", []) if str(t).strip())
@@ -457,7 +506,7 @@ def load_existing_sections(
             continue
         sid = str(data.get("section_id") or d.name)
         ctrl = str(data.get("domain_controller") or "cypher")
-        if ctrl not in ("niobe", "cypher", "merovingian"):
+        if ctrl not in VALID_CONTROLLERS:
             ctrl = "cypher"
         sections[sid] = SectionMeta(
             section_id=sid,
@@ -517,15 +566,17 @@ def score_keywords(
 
 def infer_controller_fallback(high_tokens: set[str], med_tokens: set[str]) -> str:
     all_toks = high_tokens | med_tokens
-    niobe_hints = {"data", "sql", "research", "science", "scientific", "paper", "audit", "finance", "bim", "cad", "abnt", "report", "metric", "metrics", "dados", "pesquisa"}
-    mero_hints = {"design", "ui", "ux", "visual", "brand", "typography", "color", "slides", "video", "audio", "creative", "storytelling", "layout", "figma", "canva"}
-    n_score = len(all_toks & niobe_hints)
-    m_score = len(all_toks & mero_hints)
-    if m_score > n_score and m_score > 0:
-        return "merovingian"
-    if n_score > m_score and n_score > 0:
-        return "niobe"
-    return "cypher"
+    scores = {
+        "thompson": len(all_toks & {"3d", "cad", "bim", "sketchup", "revit", "autocad", "civil", "mecanica", "eletrica", "hidraulica", "arquitetura", "urbanismo"}),
+        "brown": len(all_toks & {"marketing", "publicidade", "propaganda", "jornalismo", "advertising", "journalism", "seo", "copywriting", "campanha"}),
+        "jones": len(all_toks & {"finance", "financeiro", "financas", "economia", "economics", "accounting", "contabilidade", "dre", "balanco", "valuation", "orcamento"}),
+        "jackson": len(all_toks & {"science", "scientific", "ciencia", "ciencias", "physics", "fisica", "chemistry", "biology", "research", "paper", "arxiv", "pubmed"}),
+        "johnson": len(all_toks & {"bpm", "bpmn", "kpi", "kpis", "okr", "okrs", "sla", "lean", "processos", "indicadores"}),
+        "niobe": len(all_toks & {"data", "sql", "analytics", "audit", "abnt", "report", "metric", "metrics", "dados", "bigquery"}),
+        "merovingian": len(all_toks & {"design", "ui", "ux", "visual", "brand", "typography", "color", "slides", "video", "audio", "creative", "storytelling", "layout", "figma", "canva"}),
+    }
+    best_ctrl, best_score = max(scores.items(), key=lambda kv: kv[1])
+    return best_ctrl if best_score > 0 else "cypher"
 
 
 def classify_candidate(
@@ -1047,7 +1098,7 @@ def rebuild_group_metadata_and_registry(
             encoding="utf-8",
         )
 
-    domain_summary = {"niobe": 0, "cypher": 0, "merovingian": 0}
+    domain_summary = {ctrl: 0 for ctrl in VALID_CONTROLLERS}
     reg_sections: list[dict[str, Any]] = []
     reg_entities: list[dict[str, Any]] = []
 

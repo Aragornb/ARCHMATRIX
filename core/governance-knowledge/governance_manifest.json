@@ -1,0 +1,273 @@
+{
+  "schema_version": "1.0.0",
+  "universal_charter": "UNIVERSAL_CHARTER.md",
+  "manuals": [
+    "projects-and-processes-master.md",
+    "contracts-risks-orchestration.md",
+    "interface-management-manual.md",
+    "scope-and-change-management-manual.md"
+  ],
+  "universal_rules": [
+    "zero-verbal-change",
+    "anti-scope-creep-and-sufficiency",
+    "single-source-of-truth-and-historical-integrity",
+    "closed-loop-handoff-impact-signaling",
+    "proactive-conflict-secondary-risk-claim-and-confidentiality-escalation"
+  ],
+  "agent_bindings": {
+    "neo": {
+      "level": 0,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "contracts-risks-orchestration.md",
+        "projects-and-processes-master.md"
+      ],
+      "governance_focus": [
+        "stakeholder-confidentiality-and-ip-masking",
+        "prevention-over-reaction",
+        "radical-transparency",
+        "ear-rbs-security-threat-taxonomy",
+        "secondary-risk-protection"
+      ]
+    },
+    "oracle": {
+      "level": 1,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "lifecycle-selection-predictive-iterative-incremental-agile-hybrid",
+        "tailoring-and-shu-ha-ri",
+        "faes-and-apos-discovery",
+        "principle-of-sufficiency"
+      ]
+    },
+    "architect": {
+      "level": 1,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "interface-management-manual.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "configuration-management-and-single-source-of-truth",
+        "historical-integrity-rule",
+        "organizational-process-assets-apos",
+        "wbs-100-percent-rule-and-control-accounts",
+        "decoupled-soa-esb-eai-architecture"
+      ]
+    },
+    "morpheus": {
+      "level": 2,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "pdca-and-progressive-elaboration",
+        "shu-ha-ri-evolution",
+        "root-cause-analysis-ishikawa-5-whys",
+        "continuous-lessons-learned-to-apos",
+        "collaborative-change-adoption"
+      ]
+    },
+    "trinity": {
+      "level": 2,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "scope-and-change-management-manual.md",
+        "projects-and-processes-master.md"
+      ],
+      "governance_focus": [
+        "anti-scope-creep-and-zero-verbal-change",
+        "ccb-integrated-change-control",
+        "scope-verification-vs-quality-control",
+        "sprint-goal-and-dod-protection",
+        "expanded-triple-constraint-balance"
+      ]
+    },
+    "smith": {
+      "level": 2,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "ear-rbs-risk-containment",
+        "threat-response-avoid-transfer-mitigate-accept",
+        "secondary-risk-mapping-on-rollback-quarantine",
+        "historical-integrity-preservation",
+        "claim-and-dispute-escalation-prevention"
+      ]
+    },
+    "tank": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "interface-management-manual.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "ims-stage-4-ip-ia-idr-iaf-icd-7-step-workflow",
+        "icat-15-iifs-and-piri-calibration",
+        "esb-eai-soa-bus-routing",
+        "8-step-change-orchestration-cycle",
+        "closed-loop-ack-conflict-resolution-and-stakeholder-register"
+      ]
+    },
+    "keymaster": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "interface-management-manual.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "raci-decision-authority-and-ccb-gates",
+        "ia-signoff-and-closeout-authorization",
+        "stakeholder-register-confidentiality-and-ip-clearance"
+      ]
+    },
+    "bugs": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "scope-and-change-management-manual.md",
+        "interface-management-manual.md"
+      ],
+      "governance_focus": [
+        "prevention-over-inspection",
+        "quality-control-vs-scope-verification",
+        "ishikawa-5-whys-root-cause-analysis",
+        "issue-log-change-log-and-business-rule-verification",
+        "communication-audit-4-metrics"
+      ]
+    },
+    "niobe": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "contract-lifecycle-and-claim-prevention",
+        "contract-types-fixed-cost-tm-nte-dbb-cmar-ipd",
+        "pco-co-and-ccd-last-resort",
+        "requirements-traceability-matrix-6-attributes",
+        "quantitative-analysis-3-point-sensitivity-monte-carlo"
+      ]
+    },
+    "cypher": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "interface-management-manual.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "agile-scrum-2020-and-hybrid-delivery",
+        "bpms-ibpms-eai-esb-soa-integration",
+        "externalized-versioned-business-rules",
+        "configuration-management-and-pre-prod-testing"
+      ]
+    },
+    "merovingian": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "interface-management-manual.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "knowledge-intensive-non-repetitive-processes",
+        "iterative-mockups-and-tailoring-without-bureaucracy",
+        "anti-scope-creep-within-creative-acceptance-criteria"
+      ]
+    },
+    "brown": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "stakeholder-change-impact-mapping",
+        "4-change-message-flows-and-doing-with-logic",
+        "neutral-factual-controversy-writing",
+        "rumor-omission-and-audience-saturation-prevention"
+      ]
+    },
+    "jones": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "evm-pv-ev-ac-bac-cv-sv-cpi-spi-tcpi",
+        "value-engineering-and-target-value-delivery-tvd",
+        "contract-financials-nte-gmp-ipd-and-reserves",
+        "historical-integrity-of-actual-costs"
+      ]
+    },
+    "jackson": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "contracts-risks-orchestration.md"
+      ],
+      "governance_focus": [
+        "iterative-progressive-elaboration-under-uncertainty",
+        "quantitative-uncertainty-3-point-sensitivity-monte-carlo",
+        "root-cause-ishikawa-5-whys",
+        "radical-transparency-on-negative-or-deviant-results"
+      ]
+    },
+    "johnson": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "interface-management-manual.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "bpm-cbok-v3-as-is-to-be-simulation-bpms-bam-cep",
+        "bpi-redesign-bpr-and-outside-in-orientation",
+        "4-measurement-dimensions-and-common-vs-assignable-causes",
+        "process-governance-handoff-minimization-and-wbs-100-percent"
+      ]
+    },
+    "thompson": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "interface-management-manual.md",
+        "scope-and-change-management-manual.md",
+        "contracts-risks-orchestration.md"
+      ],
+      "governance_focus": [
+        "hard-interfaces-battery-limits-icds-icat-piri",
+        "pdri-front-end-planning-scoring",
+        "value-engineering-and-tvd-in-engineering-bim",
+        "delivery-models-dbb-db-cmar-ipd-and-pco-co-prevention"
+      ]
+    }
+  }
+}
