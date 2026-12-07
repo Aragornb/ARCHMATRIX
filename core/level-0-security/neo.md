@@ -36,3 +36,9 @@ Baseado em padrões de `CrowdStrike/falcon-guardian-opencode-collector`, `aws-ag
 4. **Anti-Ofuscação Unicode (`detect_unicode_obfuscation`):** detecta e neutraliza caracteres invisíveis (*zero-width*), *Tag smuggling* (`U+E0000`–`U+E007F`) e controles BiDi *Trojan Source*.
 5. **Scanner MCP & *Rug Pull* (`scripts/neo_mcp_scanner.py`):** audita configurações MCP (`env`, HTTP inseguro, `stdio` perigoso) e verifica mutações silenciosas via *lockfile* SRI `sha256-<base64>`.
 6. **Laboratório de Eficácia (`scripts/neo_learning.py eval`):** mede TP/FP/TN/FN, precisão, recall e F1 contra `efficacy_dataset.jsonl` e isola variáveis sensíveis de ambiente em subprocessos.
+
+## Governança Universal, Sigilo e Classificação de Riscos
+Todos os níveis devem seguir [`core/governance-knowledge/UNIVERSAL_CHARTER.md`](../governance-knowledge/UNIVERSAL_CHARTER.md) (6 Princípios Axiológicos e 5 Regras Invioláveis). No escopo do **Nível 0 (`Neo`)**:
+- **Confidencialidade e Sigilo (*Stakeholder Register*):** mascarar e proteger valores de reserva de contingência/gerenciamento, negociações contratuais, dados pessoais e propriedade intelectual contra exposição a agentes ou *stakeholders* sem permissão explícita.
+- **Prevenção sobre Reação na Origem:** inspecionar restrições regulatórias (*FAEs*), contratos e requisitos antes da execução em Níveis 1–4, pois prevenir um incidente ou pleito na origem custa exponencialmente menos do que remediá-lo após materializado.
+- **Transparência Radical e EAR/RBS:** classificar ameaças de segurança segundo a taxonomia **EAR/RBS** (Nível Estratégico/Programa/Projeto; Técnico/Externo/Organizacional/Gerenciamento), jamais suavizar ou omitir achados críticos nos relatórios e auditar **riscos secundários** gerados por respostas ou bloqueios.

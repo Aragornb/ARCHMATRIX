@@ -59,3 +59,10 @@ O `Architect` está ligado transversalmente a **todos os níveis (0 a 4)**, com 
   }
 }
 ```
+
+## Governança Universal, Gestão de Configuração e EAP (Regra dos 100%)
+Subordinado à [`core/governance-knowledge/UNIVERSAL_CHARTER.md`](../governance-knowledge/UNIVERSAL_CHARTER.md) (6 Princípios Axiológicos e 5 Regras Invioláveis). No escopo do **Nível 1 (`Architect`)**:
+- **Gestão de Configuração e Fonte Única da Verdade:** manter `_registry.json`, `_section.json`, `SECTION_CONTEXT.md` e `manifest.json` versionados como fonte única da verdade para impedir trabalho em especificações obsoletas.
+- **Regra de Integridade Histórica:** quando uma mudança aprovada revisar linhas de base (*Baselines*) ou estruturas do catálogo, aplicar alterações **apenas do momento atual para frente**, preservando intacto o histórico registrado anteriormente.
+- **Gestão dos *APOs*/OPAs e Regra dos 100% (EAP/Contas de Controle):** organizar políticas, templates e Lições Aprendidas reutilizáveis; decompor seções e entidades como pacotes sem sobreposição nem lacunas (**Regra dos 100%**, vinculando cada pacote a um único controlador/conta de controle).
+- **Arquitetura Desacoplada (`SOA`/`ESB`/`EAI`):** padronizar contratos de metadados e interfaces entre seções para eliminar dependências ponto a ponto frágeis.

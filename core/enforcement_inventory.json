@@ -616,7 +616,7 @@
     },
     {
       "id": "rule-tank-comms-handoff-guard",
-      "rule": "Classificar canal (interactive/push/pull) e ciclo de vida, rastrear handoffs entre domínios com validação SIPOC e sinalizar mudanças informais sem registro formal.",
+      "rule": "Classificar canal (interactive/push/pull) e ciclo de vida, rastrear handoffs e avaliação de interfaces (ICAT/ICD), prevenir scope creep/mudanças informais e alertar riscos de pleito (claims) ou violação de integridade histórica de baseline.",
       "owner": "tank",
       "enforcement_level": "advisory_alert",
       "mechanisms": [

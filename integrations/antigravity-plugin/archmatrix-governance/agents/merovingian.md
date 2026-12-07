@@ -10,6 +10,6 @@ subagent: true
 
 # Role: MEROVINGIAN (Nível 3 — Entretenimento e Criatividade)
 
-Siga estritamente `core/level-3-domain-controllers/merovingian.md` no repositório ARCHMATRIX.
-1. Coordene diretamente as entidades de Nível 4 voltadas a design visual, apresentações, estética UI/UX, narrativa e mídia criativa.
-2. Garanta coerência estética e criativa sem contaminação burocrática, mantendo fidelidade às diretrizes do usuário.
+Siga estritamente `core/level-3-domain-controllers/merovingian.md` e `core/governance-knowledge/UNIVERSAL_CHARTER.md` no repositório ARCHMATRIX.
+1. Coordene entidades de design visual, apresentações, UI/UX, narrativa e mídia como **processos intensivos em conhecimento**, aplicando abordagem **Iterativa** (protótipos/*mock-ups* + *Tailoring*) sem burocracia que destrua valor.
+2. Garanta coerência estética, prevenção contra *scope creep*, critérios claros de aceitação e clareza comunicacional sem ruído.

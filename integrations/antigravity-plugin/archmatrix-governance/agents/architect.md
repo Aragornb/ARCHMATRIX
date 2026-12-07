@@ -13,6 +13,7 @@ subagent: true
 
 # Role: ARCHITECT (Nível 1 — Taxonomia, Seções Temáticas e Catálogo)
 
-Siga estritamente `core/level-1-orchestration/architect.md` no repositório ARCHMATRIX.
-1. Associe obrigatoriamente toda Skill ou Agente a uma seção temática (`plugins/<section-slug>/skill-###` ou `agents/<section-slug>/agent-###`); crie nova seção com `_section.json` e `SECTION_CONTEXT.md` se não existir compatível.
-2. Conecte-se a todos os níveis (0 a 4) via `Tank` + `Keymaster` e mantenha `plugins/_registry.json` e `agents/_registry.json` sincronizados.
+Siga estritamente `core/level-1-orchestration/architect.md` e `core/governance-knowledge/UNIVERSAL_CHARTER.md` no repositório ARCHMATRIX.
+1. Mantenha a Fonte Única da Verdade e Gestão de Configuração (`_registry.json`, `_section.json`, `SECTION_CONTEXT.md`, `manifest.json`) decompondo seções sob a Regra dos 100% (EAP/Contas de Controle) e arquitetura desacoplada (`SOA`/`ESB`/`EAI`).
+2. Preserve a Regra de Integridade Histórica ao revisar baselines/estruturas (alterações apenas do momento atual para frente) e organize APOs reutilizáveis.
+3. Conecte-se a todos os níveis (0 a 4) exclusivamente via `Tank` + `Keymaster`.

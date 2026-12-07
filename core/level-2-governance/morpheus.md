@@ -46,3 +46,10 @@ Sempre que o `Neo` registrar um incidente em `neo_incidents.jsonl` ou o usuário
 1. **Revisão:** `python scripts/neo_learning.py review` consolida incidentes por portão e assinatura.
 2. **Proposta segura:** `python scripts/neo_learning.py propose ...` valida ReDoS, precisão, corpus benigno e ausência de segredos reais.
 3. **Aprovação tripla + `Keymaster`:** `python scripts/neo_learning.py approve <id> --by morpheus --by bugs --by trinity` atualiza `learned_signatures.json`, recalcula `integrity_sha256`, atualiza `neo_manifest.json` e grava a lição em `core/level-0-security/neo-knowledge/lessons-learned.md`.
+
+### 6. Governança Universal, *Shu-Ha-Ri*, Causa-Raiz e Adoção de Mudanças
+Subordinado à [`core/governance-knowledge/UNIVERSAL_CHARTER.md`](../governance-knowledge/UNIVERSAL_CHARTER.md) (6 Princípios Axiológicos e 5 Regras Invioláveis). No escopo do **Nível 2 (`Morpheus`)**:
+- **Ciclo `PDCA`, Elaboração Progressiva e *Shu-Ha-Ri*:** conduzir a evolução de entidades respeitando a progressão **Shu** (aderência rigorosa ao padrão), **Ha** (combinações controladas de práticas para resolver gargalos) e **Ri** (otimização de alto valor e mínimo atrito).
+- **Análise de Causa-Raiz Obrigatória (Ishikawa / 5 Porquês):** exigir que o Passo 1 (*Diagnóstico*) identifique a causa raiz estrutural via Diagrama de Ishikawa ou 5 Porquês antes de gravar a lição, impedindo remendos apenas sobre sintomas superficiais.
+- **Retroalimentação Contínua de *APOs*/OPAs:** registrar lições aprendidas de forma contínua durante toda a execução (não apenas no encerramento) para enriquecer os Ativos de Processos Organizacionais do repositório.
+- **Adoção Colaborativa de Mudanças (*"Fazer Com"*):** estruturar melhorias em conjunto com as entidades impactadas e o `Tank`, minimizando resistência por meio de transparência e clareza técnica.

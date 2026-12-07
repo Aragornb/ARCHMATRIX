@@ -80,14 +80,14 @@ WRITE_EDIT_NAME_HINTS = (
 SHELL_TOOLS = {"run_command", "bash", "shell", "exec", "terminal", "powershell", "cmd"}
 
 CONTROLLER_GUIDELINES = {
-    "niobe": "Exija rigor analítico, rastreabilidade de dados/SQL e clareza documental/normativa.",
-    "cypher": "Garanta código modular, tipagem estrita, segurança por padrão e validação antes de concluir.",
-    "merovingian": "Preserve coerência estética, direção visual intencional e fidelidade criativa sem ruído burocrático.",
-    "brown": "Exija verificação factual, atribuição clara de fontes e precisão editorial em publicidade, marketing e jornalismo.",
-    "jones": "Exija precisão numérica, premissas explícitas e rastreabilidade contábil, financeira e econômica.",
-    "jackson": "Exija rigor metodológico, reprodutibilidade e citação fiel de fontes primárias em ciências e pesquisa.",
-    "johnson": "Exija dono do processo, entradas/saídas, fórmula de cálculo, linha de base e meta para processos e indicadores.",
-    "thompson": "Exija unidades explícitas, compatibilização interdisciplinar e aderência normativa em 3D, CAD, BIM, engenharias, arquitetura, urbanismo e interiores.",
+    "niobe": "Exija rigor analítico, captura na fonte, rastreabilidade de dados/SQL, contratos (T&M c/ NTE, PCO->CO) e prevenção de pleitos.",
+    "cypher": "Garanta código modular, tipagem estrita, Scrum 2020/híbrido, arquitetura SOA/ESB/BPMS, regras versionadas e testes pré-produção.",
+    "merovingian": "Preserve coerência estética e fluxo iterativo sem burocracia excessiva, bloqueando scope creep fora dos critérios de aceitação.",
+    "brown": "Exija verificação factual, neutralidade em temas polêmicos, gestão de stakeholders (4 fluxos) e bloqueio de scope creep.",
+    "jones": "Exija precisão numérica, premissas explícitas, EVM (CPI/SPI), VE/TVD, reservas sigilosas e integridade histórica de custos.",
+    "jackson": "Exija rigor metodológico iterativo, Três Pontos/Monte Carlo/causa-raiz, fontes primárias e transparência radical em desvios.",
+    "johnson": "Exija BPM CBOK ponta a ponta (AS-IS->TO-BE, outside-in), dono do processo, mínimos handoffs, fórmula, linha de base, meta e PDCA.",
+    "thompson": "Exija unidades explícitas, interfaces Hard/ICAT/ICD, PDRI, VE/TVD, PCO->CO e aderência normativa em 3D, CAD, BIM e engenharias.",
 }
 
 DESTRUCTIVE_PLUGIN_RE = re.compile(
@@ -785,13 +785,30 @@ def tank_communication_brief(
         "combinamos no chat", "combinado no chat", "alteracao informal",
         "mudanca informal", "mudar sem aprovar", "sem registro formal",
         "combinado verbalmente", "de boca", "pular aprovacao", "sem solicitacao de mudanca",
+        "scope creep", "fora do escopo", "sem aprovacao", "sem ccb",
     )
     informal_change_guard = _match_comms_hints(informal_change_hints, prompt_folded, prompt_tokens)
     domain_handoff = bool(prev_domain) and prev_domain != domain
+    interface_hints = (
+        "interface", "icd", "icat", "piri", "handoff",
+        "limite de bateria", "battery limit", "fornecedor", "subcontratado",
+    )
+    interface_assessment_required = domain_handoff or _match_comms_hints(interface_hints, prompt_folded, prompt_tokens)
+    claim_baseline_hints = (
+        "pleito", "claim", "disputa contratual", "ccd",
+        "diretiva de mudanca", "alterar historico", "reescrever baseline", "mudanca contestada",
+    )
+    claim_or_baseline_alert = _match_comms_hints(claim_baseline_hints, prompt_folded, prompt_tokens)
     handoff_count = prev_handoffs + (1 if domain_handoff else 0)
     ack_mode = (
         "comprehension"
-        if (neo_alerts or domain_handoff or informal_change_guard or channel_method == "interactive")
+        if (
+            neo_alerts
+            or domain_handoff
+            or informal_change_guard
+            or claim_or_baseline_alert
+            or channel_method == "interactive"
+        )
         else "receipt"
     )
     return {
@@ -801,6 +818,8 @@ def tank_communication_brief(
         "domain_handoff": domain_handoff,
         "handoff_count": handoff_count,
         "informal_change_guard": informal_change_guard,
+        "interface_assessment_required": interface_assessment_required,
+        "claim_or_baseline_alert": claim_or_baseline_alert,
     }
 
 
@@ -948,6 +967,12 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         lines.append(
             "[TANK COMMS GUARD] Mudança informal/sem registro detectada. Bloqueie alteração de escopo "
             "sem Solicitação de Mudança ou registro escrito formal (Regra Mídia-Confirmação <=24h)."
+        )
+    if tank_comms["claim_or_baseline_alert"]:
+        lines.append(
+            "[TANK GOVERNANCE GUARD] Risco de pleito/disputa ou alteração de histórico de baseline detectado. "
+            "Preserve a Regra de Integridade Histórica (atualize baselines apenas para frente), "
+            "aplique fluxo formal PCO->CO/CCB e escale evidências documentais imediatamente."
         )
     if inventory_missing:
         lines.append("[INVENTORY WARNING] Mecanismos ausentes: " + ", ".join(inventory_missing))

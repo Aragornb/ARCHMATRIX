@@ -712,7 +712,79 @@ def main() -> int:
         for sec_num in range(1, 8):
             assert f"## {sec_num}." in manual_txt, f"Missing section ## {sec_num}. in Tank manual"
 
-    print("[TEST SUITE] All 34 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 35. Shared governance knowledge base & 17-agent bindings manifest
+        gov_dir = MATRIX_ROOT / "core" / "governance-knowledge"
+        expected_gov_docs = (
+            "UNIVERSAL_CHARTER.md",
+            "projects-and-processes-master.md",
+            "contracts-risks-orchestration.md",
+            "interface-management-manual.md",
+            "scope-and-change-management-manual.md",
+        )
+        for doc_name in expected_gov_docs:
+            assert (gov_dir / doc_name).is_file(), f"Missing governance doc: {gov_dir / doc_name}"
+        gov_manifest = json.loads((gov_dir / "governance_manifest.json").read_text(encoding="utf-8"))
+        expected_core_agents = {
+            "neo", "oracle", "architect", "morpheus", "trinity", "smith",
+            "tank", "keymaster", "bugs", "niobe", "cypher", "merovingian",
+            "brown", "jones", "jackson", "johnson", "thompson",
+        }
+        assert set(gov_manifest.get("agent_bindings", {}).keys()) == expected_core_agents
+
+        # 36. All 17 core specs and all 17 Antigravity subagents reference UNIVERSAL_CHARTER.md
+        core_specs = sorted((MATRIX_ROOT / "core").glob("level-*/*.md"))
+        assert len(core_specs) == 17, f"Expected 17 core specs, got {len(core_specs)}"
+        for spec_path in core_specs:
+            assert "UNIVERSAL_CHARTER.md" in spec_path.read_text(encoding="utf-8"), (
+                f"Missing UNIVERSAL_CHARTER.md reference in {spec_path}"
+            )
+        subagent_specs = sorted((PLUGIN_ROOT / "agents").glob("*.md"))
+        assert len(subagent_specs) == 17, f"Expected 17 Antigravity subagents, got {len(subagent_specs)}"
+        for sub_path in subagent_specs:
+            assert "UNIVERSAL_CHARTER.md" in sub_path.read_text(encoding="utf-8"), (
+                f"Missing UNIVERSAL_CHARTER.md reference in {sub_path}"
+            )
+
+        # 37. tank_communication_brief interface assessment & scope creep guards
+        iface_brief = matrix_hook_engine.tank_communication_brief(
+            "Avaliar interface ICAT, ICD e limite de bateria com fornecedor",
+            "thompson",
+            "thompson",
+            [],
+            0,
+        )
+        assert iface_brief["interface_assessment_required"] is True
+        creep_brief = matrix_hook_engine.tank_communication_brief(
+            "Inserir feature extra com scope creep sem CCB",
+            "cypher",
+            "cypher",
+            [],
+            0,
+        )
+        assert creep_brief["informal_change_guard"] is True
+        assert creep_brief["ack_mode"] == "comprehension"
+
+        # 38. PreInvocation claim/baseline historical-integrity alert injects [TANK GOVERNANCE GUARD]
+        r_claim = run_hook(
+            "pre-invocation",
+            {
+                "conversationId": "conv-tank-gov-1",
+                "lastUserInput": "Reescrever baseline histórico após pleito contratual via CCD",
+                "cwd": str(MATRIX_ROOT),
+            },
+            data_dir,
+        )
+        msg_claim = r_claim["injectSteps"][0]["systemMessage"]["systemMessage"]
+        assert "[TANK GOVERNANCE GUARD]" in msg_claim, f"Expected [TANK GOVERNANCE GUARD], got: {msg_claim}"
+        claim_records = [
+            json.loads(line)
+            for line in (data_dir / "tank_audit.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        rec_claim = [rec for rec in claim_records if rec.get("conversationId") == "conv-tank-gov-1"][-1]
+        assert rec_claim["tankComms"]["claim_or_baseline_alert"] is True
+
+    print("[TEST SUITE] All 38 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 
