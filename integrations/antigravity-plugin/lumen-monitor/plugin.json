@@ -1,0 +1,12 @@
+{
+  "name": "lumen-monitor",
+  "displayName": "Lumen Monitor",
+  "version": "1.0.0",
+  "description": "Visualizador optico interativo de agentes e plugins para ARCHMATRIX e Antigravity: atividades como pontos de luz, fluxos L0-L4 e interacoes como faixos de luz identificados pelo nome.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Abra o Lumen Monitor para visualizar os agentes e plugins ativos",
+    "Mostre os faixos de luz da atividade atual no Lumen Monitor",
+    "Quais plugins e agentes interagiram com minhas sessoes recentes?"
+  ]
+}

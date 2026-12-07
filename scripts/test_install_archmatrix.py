@@ -20,6 +20,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 import install_archmatrix  # noqa: E402
+import neo_mcp_scanner  # noqa: E402
 import validate_matrix  # noqa: E402
 
 
@@ -265,7 +266,81 @@ def main() -> int:
         finally:
             validate_matrix.ROOT = orig_root
 
-    print("[INSTALLER TEST SUITE] All 8 autonomous Level 0-3 installer tests passed.")
+    # 9 & 10. Optional extra artifact: Lumen Monitor dry-run, sync, MCP scan, node_modules preservation & uninstall
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        repo = tmp_path / "repo"
+        home = tmp_path / "home"
+        home.mkdir(parents=True)
+        setup_temp_repo(repo)
+
+        rep_lumen_dry = install_archmatrix.install_autonomy(
+            root=repo,
+            home=home,
+            ides=["antigravity"],
+            install_lumen_monitor=True,
+            install_lumen_deps=False,
+            dry_run=True,
+        )
+        assert rep_lumen_dry["extra_artifacts"] == ["lumen-monitor"]
+        assert any("lumen-monitor" in str(a) for a in rep_lumen_dry["artifacts"])
+        assert list(home.rglob("*")) == [], "Dry-run with lumen-monitor must write zero files"
+
+        rep_lumen = install_archmatrix.install_autonomy(
+            root=repo,
+            home=home,
+            ides=["antigravity"],
+            install_lumen_monitor=True,
+            install_lumen_deps=False,
+            verify=True,
+            dry_run=False,
+        )
+        assert rep_lumen["extra_artifacts"] == ["lumen-monitor"]
+        assert rep_lumen["lumen_monitor"] and rep_lumen["lumen_monitor"]["deps_status"] == "skipped"
+
+        lumen_dir = home / ".gemini" / "config" / "plugins" / "lumen-monitor"
+        for rel in (
+            "plugin.json",
+            "mcp_config.json",
+            "hooks.json",
+            "dist/app.html",
+            "dist/server.mjs",
+            "dist/telemetry.mjs",
+            "rules/AGENTS.md",
+            "skills/lumen-monitor/SKILL.md",
+        ):
+            assert (lumen_dir / rel).is_file(), f"Missing lumen-monitor artifact file: {lumen_dir / rel}"
+
+        dist_telemetry = (lumen_dir / "dist" / "telemetry.mjs").read_text(encoding="utf-8")
+        assert "archmatrix-governance" in dist_telemetry, "Expected archmatrix-governance support in telemetry.mjs"
+
+        cfg = json.loads((home / ".archmatrix" / "config.json").read_text(encoding="utf-8"))
+        assert "lumen-monitor" in cfg["autonomy"].get("extra_artifacts", [])
+
+        mcp_scan = neo_mcp_scanner.scan_mcp_config(lumen_dir / "mcp_config.json", root=repo)
+        assert mcp_scan["findings"] == [], f"Unexpected MCP scan findings in lumen-monitor: {mcp_scan}"
+
+        # 10. Re-sync preserves existing node_modules/ and uninstall removes lumen-monitor
+        nm_marker = lumen_dir / "node_modules" / "keep.txt"
+        nm_marker.parent.mkdir(parents=True, exist_ok=True)
+        nm_marker.write_text("installed-deps-marker", encoding="utf-8")
+
+        install_archmatrix.install_autonomy(
+            root=repo,
+            home=home,
+            ides=["antigravity"],
+            install_lumen_monitor=True,
+            install_lumen_deps=False,
+            verify=False,
+        )
+        assert nm_marker.is_file() and nm_marker.read_text(encoding="utf-8") == "installed-deps-marker", (
+            "Re-syncing lumen-monitor must preserve existing node_modules/"
+        )
+
+        uninst_lumen = install_archmatrix.uninstall_autonomy(root=repo, home=home)
+        assert not lumen_dir.exists(), f"uninstall_autonomy should remove lumen-monitor when recorded in extra_artifacts: {uninst_lumen}"
+
+    print("[INSTALLER TEST SUITE] All 10 autonomous Level 0-3 installer tests passed.")
     return 0
 
 

@@ -64,7 +64,12 @@ python scripts/test_neo_crowdstrike.py
 # 2. Install Level 0-3 autonomy across detected IDEs + Git hooks (optional: --organize)
 python scripts/install_archmatrix.py --dry-run
 python scripts/install_archmatrix.py --organize
+
+# 3. Optional extra artifact: install Lumen Monitor visual companion (requires Node.js >= 22.5)
+python scripts/install_archmatrix.py --with-lumen-monitor
 ```
+
+- **Lumen Monitor (Optional Visual Observability Plugin):** bundled at [`integrations/antigravity-plugin/lumen-monitor/`](integrations/antigravity-plugin/lumen-monitor/plugin.json); renders real-time optical graphs of ARCHMATRIX Levels 0–3, Level 4 skills/plugins, activity beams, and token/context metrics inside Antigravity (`aux_pane` / `global`). Use `--skip-lumen-deps` for offline file sync without `npm ci --omit=dev`.
 
 ### Gradual Adoption with Baseline (`--baseline`)
 To adopt `validate_matrix.py` on an existing repository without fixing all legacy structural issues on day one:

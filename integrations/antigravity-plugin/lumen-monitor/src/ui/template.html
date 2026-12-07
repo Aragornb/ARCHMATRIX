@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumen Monitor - Telemetria &oacute;ptica do Antigravity</title>
+  <style>/* __INLINE_CSS__ */</style>
+</head>
+<body>
+  <div id="app" class="lumen-shell">
+    <header class="topbar">
+      <div class="topbar-row topbar-primary">
+        <div class="brand">
+          <svg class="brand-mark" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="7" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.25" />
+            <circle cx="9" cy="9" r="2.25" fill="currentColor" />
+            <path d="M9 2V4.5M9 13.5V16M2 9H4.5M13.5 9H16" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+          </svg>
+          <h1>Lumen Monitor</h1>
+          <span id="statusBadge" class="status-tag">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="statusText">Conectando</span>
+          </span>
+        </div>
+
+        <div class="topbar-metrics">
+          <div class="token-monitor" id="tokenMonitor" aria-label="Monitor de tokens e modelo">
+            <div class="token-cell token-model-cell" title="Modelo em uso no momento">
+              <span class="token-k">Modelo</span>
+              <strong id="tokenModel" class="token-v">&mdash;</strong>
+            </div>
+            <span class="metric-sep" aria-hidden="true"></span>
+            <div class="token-cell" title="Total de tokens gastos na sess&atilde;o">
+              <span class="token-k">Gastos</span>
+              <strong id="tokenSpent" class="token-v num">0</strong>
+            </div>
+            <span class="metric-sep" aria-hidden="true"></span>
+            <div class="token-cell token-limit-cell" id="tokenLimitCell" title="Uso da janela de contexto em rela&ccedil;&atilde;o ao limite do modelo">
+              <div class="token-limit-head">
+                <span class="token-k">Limite</span>
+                <strong id="tokenLimitRatio" class="token-v num">0 / 1M</strong>
+                <span id="tokenLimitPct" class="token-pct num">0%</span>
+              </div>
+              <div class="token-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tokenBar">
+                <div class="token-bar-fill" id="tokenBarFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-strip" id="statsStrip" aria-label="Resumo da telemetria ativa">
+            <div class="stat-item">
+              <span class="stat-dot stat-dot-running" aria-hidden="true"></span>
+              <strong id="statRunning" class="num">0</strong>
+              <span class="stat-label">em curso</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-dot stat-dot-beam" aria-hidden="true"></span>
+              <strong id="statBeams" class="num">0</strong>
+              <span class="stat-label">&oacute;rbitas</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-dot stat-dot-agent" aria-hidden="true"></span>
+              <strong id="statAgents" class="num">0</strong>
+              <span class="stat-label">subagentes</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-dot stat-dot-skill" aria-hidden="true"></span>
+              <strong id="statPlugins" class="num">0</strong>
+              <span class="stat-label">skills</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-row topbar-controls">
+        <div class="control-group">
+          <label class="search-wrap" for="searchInput">
+            <svg class="ctrl-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input id="searchInput" class="search-input" type="search" placeholder="Filtrar ativos" aria-label="Filtrar agente, plugin ou atividade ativa" />
+          </label>
+
+          <div class="segmented" role="group" aria-label="Tipo de emissor ativo">
+            <button type="button" class="seg-btn active" data-filter-kind="all">Todos</button>
+            <button type="button" class="seg-btn" data-filter-kind="agent">Agentes</button>
+            <button type="button" class="seg-btn" data-filter-kind="subagent">Subagentes</button>
+            <button type="button" class="seg-btn" data-filter-kind="skill">Skills</button>
+          </div>
+
+          <select id="windowSelect" class="select-ctrl" aria-label="Janela de tempo" title="Janela de tempo">
+            <option value="5">5 min</option>
+            <option value="60">1 hora</option>
+            <option value="1440">24 horas</option>
+            <option value="0" selected>Tudo</option>
+          </select>
+        </div>
+
+        <div class="control-group control-actions">
+          <button type="button" id="toggleCoreBtn" class="ctrl-btn active" aria-pressed="true" title="Exibir ou ocultar o framework MATRIX e o core do Antigravity">Framework e Core</button>
+          <button type="button" id="toggleDemoBtn" class="ctrl-btn" aria-pressed="false" title="Simular planetas, luas e sat&eacute;lites em &oacute;rbita">Demo</button>
+          <button type="button" id="togglePauseBtn" class="ctrl-btn active" aria-pressed="true" title="Pausar ou retomar atualiza&ccedil;&atilde;o ao vivo">Ao vivo</button>
+          <button type="button" id="resetCamBtn" class="ctrl-btn ctrl-btn-icon" title="Centralizar c&acirc;mera" aria-label="Centralizar c&acirc;mera">
+            <svg class="ctrl-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+            </svg>
+            <span>Centralizar</span>
+          </button>
+          <button type="button" id="toggleDrawerBtn" class="ctrl-btn ctrl-btn-icon" aria-pressed="false" title="Abrir ou fechar inspetor" aria-label="Abrir ou fechar inspetor">
+            <svg class="ctrl-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M15 4v16" />
+            </svg>
+            <span>Inspetor</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="opticalCanvas"></canvas>
+
+        <div class="canvas-legend" aria-label="Padr&atilde;o de cores do palco &oacute;ptico">
+          <span class="legend-item"><i class="lg-dot lg-agent-stable" aria-hidden="true"></i>Agente est&aacute;vel</span>
+          <span class="legend-item"><i class="lg-dot lg-skill-stable" aria-hidden="true"></i>Skill est&aacute;vel</span>
+          <span class="legend-item"><i class="lg-dot lg-receiving" aria-hidden="true"></i>Recebendo informa&ccedil;&otilde;es</span>
+          <span class="legend-item"><i class="lg-dot lg-sending" aria-hidden="true"></i>Enviando informa&ccedil;&otilde;es</span>
+          <span class="legend-item"><i class="lg-dot lg-protecting" aria-hidden="true"></i>Protegendo-se</span>
+        </div>
+
+        <div id="emptyHint" class="empty-hint hidden">
+          <h3>Nenhum agente ou skill ativo no projeto</h3>
+          <p>Inicie uma tarefa na pasta aberta ou ative Demo para visualizar agentes e skills em &oacute;rbita do projeto</p>
+        </div>
+      </div>
+
+      <aside id="inspectorDrawer" class="inspector collapsed" aria-label="Inspetor de telemetria">
+        <div class="drawer-tabs" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="details">Inspetor</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="feed">Feed ao vivo</button>
+        </div>
+
+        <div id="tabDetails" class="tab-pane active" role="tabpanel">
+          <div class="empty-selection">
+            Selecione o projeto no centro, um agente (lua) ou uma skill (sat&eacute;lite) para ver os detalhes
+          </div>
+        </div>
+
+        <div id="tabFeed" class="tab-pane" role="tabpanel">
+          <div id="feedList" class="feed-list"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>/* __INLINE_JS__ */</script>
+</body>
+</html>

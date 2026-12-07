@@ -11,8 +11,10 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -20,7 +22,9 @@ if str(SCRIPT_DIR) not in sys.path:
 
 MATRIX_ROOT = Path(__file__).resolve().parent.parent
 SRC_PLUGIN = MATRIX_ROOT / "integrations" / "antigravity-plugin" / "archmatrix-governance"
+SRC_LUMEN_PLUGIN = MATRIX_ROOT / "integrations" / "antigravity-plugin" / "lumen-monitor"
 DEFAULT_DST_PLUGIN = Path.home() / ".gemini" / "config" / "plugins" / "archmatrix-governance"
+DEFAULT_DST_LUMEN = Path.home() / ".gemini" / "config" / "plugins" / "lumen-monitor"
 DEFAULT_CONFIG_PATH = Path.home() / ".archmatrix" / "config.json"
 
 
@@ -59,6 +63,84 @@ def sync_bridge(dst_plugin: Path, config_path: Path) -> None:
     print(f"Recorded ARCHMATRIX root in {config_path}: {MATRIX_ROOT}")
 
 
+def _resolve_npm_executable() -> str | None:
+    if os.name == "nt":
+        return shutil.which("npm.cmd") or shutil.which("npm")
+    return shutil.which("npm")
+
+
+def sync_lumen_monitor(
+    dst_plugin: Path,
+    install_deps: bool = False,
+    src_plugin: Path | None = None,
+) -> dict[str, Any]:
+    source_dir = (src_plugin or SRC_LUMEN_PLUGIN).resolve()
+    if not source_dir.is_dir():
+        raise FileNotFoundError(f"Source lumen-monitor plugin not found: {source_dir}")
+    if dst_plugin.is_symlink():
+        raise ValueError(f"Refusing to overwrite symlink target: {dst_plugin}")
+
+    resolved_dst = dst_plugin.resolve(strict=False)
+    home_resolved = Path.home().resolve(strict=False)
+    if (
+        resolved_dst.name != "lumen-monitor"
+        or resolved_dst == home_resolved
+        or resolved_dst.parent == resolved_dst
+    ):
+        raise ValueError(
+            f"Unsafe target directory '{dst_plugin}'; final directory name must be 'lumen-monitor'."
+        )
+
+    resolved_dst.mkdir(parents=True, exist_ok=True)
+    for child in list(resolved_dst.iterdir()):
+        if child.name == "node_modules":
+            continue
+        if child.is_symlink() or not child.is_dir():
+            child.unlink()
+        else:
+            shutil.rmtree(child)
+
+    for entry in sorted(source_dir.iterdir()):
+        if entry.name == "node_modules":
+            continue
+        dst_entry = resolved_dst / entry.name
+        if entry.is_dir():
+            shutil.copytree(entry, dst_entry, symlinks=False, ignore=shutil.ignore_patterns("node_modules"))
+        else:
+            shutil.copy2(entry, dst_entry)
+
+    deps_status = "skipped"
+    if install_deps:
+        if (resolved_dst / "node_modules").is_dir():
+            deps_status = "already_present"
+        else:
+            npm_exe = _resolve_npm_executable()
+            if not npm_exe:
+                deps_status = "npm_not_found"
+            else:
+                subcmd = "ci" if (resolved_dst / "package-lock.json").is_file() else "install"
+                proc = subprocess.run(
+                    [npm_exe, subcmd, "--omit=dev", "--no-audit", "--no-fund"],
+                    cwd=str(resolved_dst),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                deps_status = "installed" if proc.returncode == 0 else f"failed:{proc.returncode}"
+
+    installed_files = sorted(
+        p.relative_to(resolved_dst)
+        for p in resolved_dst.rglob("*")
+        if p.is_file() and "node_modules" not in p.relative_to(resolved_dst).parts
+    )
+    print(f"Synced lumen-monitor artifact to {resolved_dst} ({len(installed_files)} files, deps={deps_status})")
+    return {
+        "target": str(resolved_dst),
+        "files_synced": len(installed_files),
+        "deps_status": deps_status,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Install/sync ARCHMATRIX Antigravity bridge.")
     parser.add_argument("--target", type=Path, default=DEFAULT_DST_PLUGIN)
@@ -73,8 +155,21 @@ def main() -> None:
     parser.add_argument("--reorganize-existing", action="store_true", help="Move loose orphan entities into sections.")
     parser.add_argument("--replace-examples", action="store_true", help="Remove starter example-* sections once real entities exist.")
     parser.add_argument("--dry-run", action="store_true", help="Preview organization without writing catalog files.")
+    parser.add_argument(
+        "--with-lumen-monitor",
+        action="store_true",
+        help="Also install the Lumen Monitor visual companion plugin into Antigravity plugins.",
+    )
+    parser.add_argument("--lumen-target", type=Path, default=DEFAULT_DST_LUMEN)
+    parser.add_argument(
+        "--skip-lumen-deps",
+        action="store_true",
+        help="Skip running npm ci --omit=dev when installing Lumen Monitor.",
+    )
     args = parser.parse_args()
     sync_bridge(args.target, args.config_path)
+    if args.with_lumen_monitor:
+        sync_lumen_monitor(args.lumen_target, install_deps=not args.skip_lumen_deps)
 
     if args.organize or args.discover or args.source or args.reorganize_existing:
         import organize_catalog

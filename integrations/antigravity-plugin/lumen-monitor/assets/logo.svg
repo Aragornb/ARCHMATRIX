@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="35%" stop-color="#67E8F9" stop-opacity="0.9"/>
+      <stop offset="70%" stop-color="#38BDF8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beamCyan" x1="36" y1="54" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="beamEmerald" x1="220" y1="64" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#D1FAE5" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="beamViolet" x1="50" y1="206" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#EDE9FE" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="beamAmber" x1="212" y1="196" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FEF3C7" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer optical ring (10% safe margin baked in) -->
+  <circle cx="128" cy="128" r="96" stroke="#64748B" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 6"/>
+  <circle cx="128" cy="128" r="54" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5"/>
+
+  <!-- Light beams converging to central activity point -->
+  <line x1="42" y1="58" x2="128" y2="128" stroke="url(#beamCyan)" stroke-width="6" stroke-linecap="round" stroke-opacity="0.5"/>
+  <line x1="42" y1="58" x2="128" y2="128" stroke="#67E8F9" stroke-width="2.2" stroke-linecap="round"/>
+
+  <line x1="214" y1="66" x2="128" y2="128" stroke="url(#beamEmerald)" stroke-width="6" stroke-linecap="round" stroke-opacity="0.5"/>
+  <line x1="214" y1="66" x2="128" y2="128" stroke="#6EE7B7" stroke-width="2.2" stroke-linecap="round"/>
+
+  <line x1="52" y1="204" x2="128" y2="128" stroke="url(#beamViolet)" stroke-width="6" stroke-linecap="round" stroke-opacity="0.5"/>
+  <line x1="52" y1="204" x2="128" y2="128" stroke="#C4B5FD" stroke-width="2.2" stroke-linecap="round"/>
+
+  <line x1="208" y1="196" x2="128" y2="128" stroke="url(#beamAmber)" stroke-width="6" stroke-linecap="round" stroke-opacity="0.5"/>
+  <line x1="208" y1="196" x2="128" y2="128" stroke="#FCD34D" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Central light point (Activity) -->
+  <circle cx="128" cy="128" r="36" fill="url(#coreGlow)"/>
+  <circle cx="128" cy="128" r="13" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="128" cy="128" r="6" fill="#FFFFFF"/>
+
+  <!-- Agent / Plugin emitter nodes -->
+  <circle cx="42" cy="58" r="11" fill="#0891B2" stroke="#CFFAFE" stroke-width="2.5"/>
+  <circle cx="214" cy="66" r="11" fill="#059669" stroke="#D1FAE5" stroke-width="2.5"/>
+  <circle cx="52" cy="204" r="11" fill="#7C3AED" stroke="#EDE9FE" stroke-width="2.5"/>
+  <circle cx="208" cy="196" r="11" fill="#D97706" stroke="#FEF3C7" stroke-width="2.5"/>
+</svg>

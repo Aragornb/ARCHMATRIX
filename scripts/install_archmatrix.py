@@ -257,6 +257,7 @@ def write_autonomy_config(
     engine_path: Path,
     dry_run: bool,
     neo_failure_mode: str = "ask",
+    extra_artifacts: list[str] | None = None,
 ) -> Path:
     cfg_path = home / ".archmatrix" / "config.json"
     if dry_run:
@@ -277,6 +278,7 @@ def write_autonomy_config(
                 "brown", "jones", "jackson", "johnson", "thompson",
             ],
             "installed_bridges": bridges,
+            "extra_artifacts": list(extra_artifacts or []),
             "hook_engine": str(engine_path),
         },
     }
@@ -396,18 +398,23 @@ def install_autonomy(
     verify: bool = True,
     dry_run: bool = False,
     neo_failure_mode: str = "ask",
+    install_lumen_monitor: bool = False,
+    install_lumen_deps: bool = True,
 ) -> dict[str, Any]:
     root = root.resolve()
     home = home.resolve()
     bridges = resolve_target_ides(home, ides)
     engine_path = get_installed_engine_path(root, home, bridges)
+    extra_artifacts: list[str] = []
 
     report: dict[str, Any] = {
         "root": str(root),
         "home": str(home),
         "dry_run": dry_run,
         "bridges": bridges,
+        "extra_artifacts": extra_artifacts,
         "artifacts": [],
+        "lumen_monitor": None,
         "git_hooks_installed": [],
         "skipped_git_hooks": [],
         "organized": None,
@@ -457,7 +464,30 @@ def install_autonomy(
             )
         )
 
-    cfg_path = write_autonomy_config(root, home, bridges, engine_path, dry_run, neo_failure_mode=neo_failure_mode)
+    if install_lumen_monitor:
+        dst_lumen = home / ".gemini" / "config" / "plugins" / "lumen-monitor"
+        extra_artifacts.append("lumen-monitor")
+        if dry_run:
+            report["artifacts"].append(f"would sync lumen-monitor plugin to {dst_lumen}")
+            report["lumen_monitor"] = {"target": str(dst_lumen), "dry_run": True}
+        else:
+            lumen_res = sync_antigravity_bridge.sync_lumen_monitor(
+                dst_lumen,
+                install_deps=install_lumen_deps,
+                src_plugin=root / "integrations" / "antigravity-plugin" / "lumen-monitor",
+            )
+            report["artifacts"].append(str(dst_lumen))
+            report["lumen_monitor"] = lumen_res
+
+    cfg_path = write_autonomy_config(
+        root,
+        home,
+        bridges,
+        engine_path,
+        dry_run,
+        neo_failure_mode=neo_failure_mode,
+        extra_artifacts=extra_artifacts,
+    )
     report["artifacts"].append(str(cfg_path) if not dry_run else f"would write {cfg_path}")
 
     if install_git_hooks:
@@ -481,10 +511,26 @@ def install_autonomy(
     return report
 
 
-def uninstall_autonomy(root: Path, home: Path, dry_run: bool = False) -> dict[str, Any]:
+def uninstall_autonomy(
+    root: Path,
+    home: Path,
+    dry_run: bool = False,
+    include_extras: bool = False,
+) -> dict[str, Any]:
     root = root.resolve()
     home = home.resolve()
     removed: list[str] = []
+
+    recorded_extras: list[str] = []
+    cfg_file = home / ".archmatrix" / "config.json"
+    if cfg_file.is_file() and not cfg_file.is_symlink():
+        try:
+            cfg_data = json.loads(cfg_file.read_text(encoding="utf-8"))
+            raw_extras = cfg_data.get("autonomy", {}).get("extra_artifacts", [])
+            if isinstance(raw_extras, list):
+                recorded_extras = [str(x) for x in raw_extras]
+        except Exception:
+            recorded_extras = []
 
     # 1. Remove ARCHMATRIX-managed git hooks only
     for hook_name in ("pre-commit", "pre-push"):
@@ -542,6 +588,14 @@ def uninstall_autonomy(root: Path, home: Path, dry_run: bool = False) -> dict[st
             shutil.rmtree(plugin_dir)
         removed.append(str(plugin_dir))
 
+    # 5. Remove Lumen Monitor extra artifact if recorded or explicitly requested
+    if include_extras or "lumen-monitor" in recorded_extras:
+        lumen_dir = home / ".gemini" / "config" / "plugins" / "lumen-monitor"
+        if lumen_dir.is_dir() and not lumen_dir.is_symlink() and lumen_dir.name == "lumen-monitor":
+            if not dry_run:
+                shutil.rmtree(lumen_dir)
+            removed.append(str(lumen_dir))
+
     return {"root": str(root), "home": str(home), "dry_run": dry_run, "removed": removed}
 
 
@@ -571,6 +625,16 @@ def main() -> int:
         default="ask",
         help="Neo fail-safe mode on errors/PII/integrity failure (default: ask; closed enforces deny).",
     )
+    parser.add_argument(
+        "--with-lumen-monitor",
+        action="store_true",
+        help="Install extra visual monitoring plugin (lumen-monitor) alongside ARCHMATRIX.",
+    )
+    parser.add_argument(
+        "--skip-lumen-deps",
+        action="store_true",
+        help="Skip running npm ci --omit=dev when installing lumen-monitor (offline sync).",
+    )
     parser.add_argument("--skip-verify", action="store_true", help="Skip live Level 0-3 autonomy verification smoke tests.")
     parser.add_argument("--uninstall", action="store_true", help="Remove ARCHMATRIX-managed bridges, hooks, and config.")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without modifying files.")
@@ -578,7 +642,12 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.uninstall:
-        rep = uninstall_autonomy(root=args.root, home=args.home, dry_run=args.dry_run)
+        rep = uninstall_autonomy(
+            root=args.root,
+            home=args.home,
+            dry_run=args.dry_run,
+            include_extras=args.with_lumen_monitor,
+        )
         if args.json_report:
             print(json.dumps(rep, indent=2, ensure_ascii=False))
         else:
@@ -607,15 +676,18 @@ def main() -> int:
         verify=not args.skip_verify,
         dry_run=args.dry_run,
         neo_failure_mode=args.neo_failure_mode,
+        install_lumen_monitor=args.with_lumen_monitor,
+        install_lumen_deps=not args.skip_lumen_deps,
     )
 
     if args.json_report:
         print(json.dumps(rep, indent=2, ensure_ascii=False))
     else:
         mode = "DRY-RUN" if rep["dry_run"] else "ACTIVE"
+        extras_part = f" | extra_artifacts={rep['extra_artifacts']}" if rep["extra_artifacts"] else ""
         print(
-            f"[ARCHMATRIX AUTONOMY L0-L3 | {mode}] bridges={rep['bridges'] or ['core-only']} | "
-            f"git_hooks={len(rep['git_hooks_installed'])} | skipped_git_hooks={len(rep['skipped_git_hooks'])}"
+            f"[ARCHMATRIX AUTONOMY L0-L3 | {mode}] bridges={rep['bridges'] or ['core-only']}"
+            f"{extras_part} | git_hooks={len(rep['git_hooks_installed'])} | skipped_git_hooks={len(rep['skipped_git_hooks'])}"
         )
         if rep["verification"]:
             print(f"[VERIFICATION] all_ok={rep['verification']['all_ok']} | checks={rep['verification']['checks']}")

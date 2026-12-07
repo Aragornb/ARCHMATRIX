@@ -126,12 +126,16 @@ python scripts/test_neo_crowdstrike.py
 
   # Ou instalar autonomia já organizando automaticamente suas skills e agentes em seções:
   python scripts/install_archmatrix.py --organize
+
+  # Opcional: incluir o monitor visual extra (Lumen Monitor, requer Node.js >= 22.5):
+  python scripts/install_archmatrix.py --with-lumen-monitor
+  # (Use `--skip-lumen-deps` para sincronizar offline sem executar `npm ci --omit=dev`)
   ```
-- **Somente ponte Antigravity (plugin `archmatrix-governance`):**
+- **Somente ponte Antigravity (plugin `archmatrix-governance` + monitor opcional):**
   ```bash
-  python scripts/sync_antigravity_bridge.py
+  python scripts/sync_antigravity_bridge.py --with-lumen-monitor
   ```
-  Instala o plugin portável `archmatrix-governance` em `~/.gemini/config/plugins/archmatrix-governance/` e registra o caminho do seu clone em `~/.archmatrix/config.json`.
+  Instala o plugin portável `archmatrix-governance` em `~/.gemini/config/plugins/archmatrix-governance/`, registra o caminho do seu clone em `~/.archmatrix/config.json` e (quando `--with-lumen-monitor` é informado) instala o visualizador óptico `lumen-monitor` em `~/.gemini/config/plugins/lumen-monitor/`.
 - **Organização Automática por Contexto e Disciplina (qualquer IDE):**
   ```bash
   # Pré-visualizar a classificação automática sem alterar arquivos:
@@ -142,6 +146,13 @@ python scripts/test_neo_crowdstrike.py
   ```
 - **Adaptadores manuais (Claude Code, Cursor, Windsurf, Gemini CLI, Codex ou Copilot):**
   Consulte [`integrations/universal-adapters/`](integrations/universal-adapters/README.md) caso prefira copiar os arquivos manualmente para um projeto específico.
+
+### Lumen Monitor (Artefato Extra — Acompanhamento Visual)
+
+O ARCHMATRIX inclui em [`integrations/antigravity-plugin/lumen-monitor/`](integrations/antigravity-plugin/lumen-monitor/plugin.json) o artefato opcional **Lumen Monitor**, um painel MCP App interativo para acompanhamento visual em tempo real dentro do Antigravity (`aux_pane` ou `global`):
+- **Mapa óptico L0–L4:** exibe o hub `ARCHMATRIX`, os 17 agentes de núcleo (Níveis 0–3), skills/plugins de Nível 4 e faixos de atividade coloridos por comportamento (*recebendo*, *enviando*, *protegendo/bloqueando*).
+- **Monitor de tokens e contexto:** acompanha em tempo real o modelo ativo, tokens gastos e ocupação da janela de contexto por atividade.
+- **Instalação opcional e segura:** ativado via `--with-lumen-monitor` (requer Node.js >= 22.5 para `dist/server.mjs` e `npm ci --omit=dev`; `hooks/telemetry.mjs` não registra argumentos brutos de shell).
 
 ---
 
@@ -191,7 +202,8 @@ ARCHMATRIX/
 │   └── <section-slug>/              # _section.json, SECTION_CONTEXT.md, agent-###/
 ├── integrations/
 │   ├── antigravity-plugin/
-│   │   └── archmatrix-governance/   # Plugin portável com hooks.json + 17 subagentes
+│   │   ├── archmatrix-governance/   # Plugin portável com hooks.json + 17 subagentes
+│   │   └── lumen-monitor/           # Artefato extra opcional de visualização óptica (MCP App)
 │   └── universal-adapters/          # SOURCE.md -> CLAUDE.md, .cursorrules, GEMINI.md, AGENTS.md
 ├── scripts/
 │   ├── install_archmatrix.py        # Instalador unificado de autonomia Níveis 0-3
