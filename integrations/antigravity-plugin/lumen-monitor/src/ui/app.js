@@ -191,6 +191,26 @@ function matchesSearch(text) {
   return String(text || '').toLowerCase().includes(state.search);
 }
 
+function normalizeEntityKey(v) {
+  return String(v || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function canonicalTaskKey(beam, ent) {
+  if (ent?.isMatrixHub || beam?.isMatrixHub || isGovPluginId(beam?.sourceId)) {
+    return 'hub:governance';
+  }
+  if (ent?.kind === 'agent' || beam?.sourceKind === 'agent') {
+    const raw = ent?.name || beam?.sourceName || String(beam?.sourceId || '').replace(/^agent:/, '');
+    return `agent:${normalizeEntityKey(raw) || beam?.sourceId}`;
+  }
+  const rawCap = ent?.name || beam?.sourceName || String(beam?.sourceId || '').replace(/^(plugin|skill):/, '');
+  return `cap:${normalizeEntityKey(rawCap) || beam?.sourceId}`;
+}
+
 function isFrameworkOrCoreEntity(entity, sampleBeam) {
   if (!entity) return false;
   const id = String(entity.id || '');
@@ -389,21 +409,35 @@ function getEffectiveData() {
     rawBeams = demoBeams;
   }
 
-  // Deduplicate beams per entity within the open project (keeping most recent state & combined hit count)
-  const mergedBySource = new Map();
+  // Deduplicate beams per canonical entity within the same folder/project
+  const taskScope = project.workspace || project.id;
+  const mergedByKey = new Map();
+  const rawIdToStableId = new Map();
   for (const b of rawBeams) {
     const ent = entityMap.get(b.sourceId);
     // Remove skills/agents that were disabled or removed from the project/environment
     if (!ent || ent.enabled === false) continue;
 
-    const prev = mergedBySource.get(b.sourceId);
+    const canonKey = canonicalTaskKey(b, ent);
+    const stableId = `${canonKey}@${taskScope}`;
+    rawIdToStableId.set(b.id, stableId);
+
+    const prev = mergedByKey.get(canonKey);
     if (!prev) {
-      mergedBySource.set(b.sourceId, { ...b, entity: ent });
+      mergedByKey.set(canonKey, { ...b, id: stableId, entity: ent });
     } else {
       const newer = (b.lastAt || 0) >= (prev.lastAt || 0) ? b : prev;
-      mergedBySource.set(b.sourceId, {
+      const preferNewEnt = (canonKey === 'hub:governance' && ent.id === 'plugin:archmatrix-governance')
+        || (prev.entity.source === 'runtime' && ent.source !== 'runtime')
+        || ((b.lastAt || 0) >= (prev.lastAt || 0) && ent.source !== 'runtime' && !(canonKey === 'hub:governance' && prev.entity.id === 'plugin:archmatrix-governance'));
+      const chosenEnt = preferNewEnt ? ent : prev.entity;
+      mergedByKey.set(canonKey, {
         ...prev,
         ...newer,
+        id: stableId,
+        sourceId: chosenEnt.id,
+        sourceName: chosenEnt.name || newer.sourceName || prev.sourceName,
+        sourceKind: chosenEnt.kind || newer.sourceKind || prev.sourceKind,
         count: (prev.count || 0) + (b.count || 0),
         active: Boolean(prev.active || b.active),
         isSubagent: Boolean(prev.isSubagent || b.isSubagent),
@@ -411,16 +445,22 @@ function getEffectiveData() {
         isMatrixHub: Boolean(prev.isMatrixHub || b.isMatrixHub),
         targetOrbitId: newer.targetOrbitId || prev.targetOrbitId || null,
         targetEntityName: newer.targetEntityName || prev.targetEntityName || '',
-        entity: ent,
+        entity: chosenEnt,
       });
     }
   }
 
-  const hasMatrixAgents = [...mergedBySource.values()].some((b) => b.isMatrixAgent);
+  for (const b of mergedByKey.values()) {
+    if (b.targetOrbitId && rawIdToStableId.has(b.targetOrbitId)) {
+      b.targetOrbitId = rawIdToStableId.get(b.targetOrbitId);
+    }
+  }
+
+  const hasMatrixAgents = [...mergedByKey.values()].some((b) => b.isMatrixAgent);
 
   // Filter by Framework/Core toggle, kind filter, and search
   const visibleBeams = [];
-  for (const b of mergedBySource.values()) {
+  for (const b of mergedByKey.values()) {
     const e = b.entity;
     if (!state.showFrameworkCore && isFrameworkOrCoreEntity(e, b)) continue;
     const isHub = Boolean(e.isMatrixHub || b.isMatrixHub);
@@ -490,6 +530,57 @@ function rebuildGraph() {
   const nextOrbits = [];
   const maxR = Math.min(270, Math.max(170, Math.min(viewW, viewH) * 0.42));
 
+  const pushOrbit = (b, {
+    seed,
+    idx,
+    total,
+    rx,
+    ry,
+    speed,
+    orbitMode,
+    bodyType,
+    isHub = false,
+    nodeRadius,
+    prefix = '',
+    defaultBehavior,
+  }) => {
+    const tilt = seededRand(seed, `${prefix}tilt`) * Math.PI;
+    const angle = state.orbitAngles.get(b.id)
+      ?? ((idx / Math.max(total, 1)) * Math.PI * 2 + seededRand(seed, `${prefix}ph`) * 0.9);
+    state.orbitAngles.set(b.id, angle);
+    // New agents/skills emerge smoothly from inside the Project Sun (0, 0)
+    if (!state.spawnProgress.has(b.id)) state.spawnProgress.set(b.id, 0);
+
+    const behavior = b.behavior || defaultBehavior;
+    const orbitObj = {
+      ...b,
+      orbitKey: b.id,
+      orbitMode,
+      bodyType,
+      isMatrixHub: isHub,
+      deployedCount: isHub ? deployedCount : 0,
+      behavior,
+      isPulsing: Boolean(b.active) || behavior === 'receiving' || behavior === 'sending' || behavior === 'protecting',
+      color: getBehaviorColor(behavior, isDark),
+      rx,
+      ry,
+      tilt,
+      cosT: Math.cos(tilt),
+      sinT: Math.sin(tilt),
+      dir: seededRand(seed, `${prefix}dir`) >= 0.5 ? 1 : -1,
+      speed,
+      angle,
+      pulseOffset: seededRand(seed, `${prefix}pls`),
+      x: 0,
+      y: 0,
+      nodeRadius,
+    };
+    const pos = computeOrbitPos(0, 0, orbitObj, angle);
+    orbitObj.x = pos.x;
+    orbitObj.y = pos.y;
+    nextOrbits.push(orbitObj);
+  };
+
   regularList.forEach((b, idx) => {
     const seed = `${b.sourceId}@${project.id}:${regularList.length}`;
     const isHub = Boolean(b.isMatrixHub || isGovPluginId(b.sourceId));
@@ -498,58 +589,25 @@ function rebuildGraph() {
     const stepR = regularList.length <= 4 ? 26 : 18;
     const rx = Math.max(66, Math.min(maxR, baseR + idx * stepR + (seededRand(seed, 'rj') - 0.5) * 14));
     const ry = Math.max(46, rx * (0.64 + seededRand(seed, 'ecc') * 0.26));
-    const tilt = seededRand(seed, 'tilt') * Math.PI;
-    const cosT = Math.cos(tilt);
-    const sinT = Math.sin(tilt);
-    const dir = seededRand(seed, 'dir') >= 0.5 ? 1 : -1;
-    const speed = (b.active ? 0.22 : 0.10) * Math.sqrt(100 / rx) * (0.85 + seededRand(seed, 'spd') * 0.3);
-
-    let angle = state.orbitAngles.get(b.id);
-    if (angle === undefined) {
-      angle = (idx / Math.max(regularList.length, 1)) * Math.PI * 2 + seededRand(seed, 'ph') * 0.9;
-      state.orbitAngles.set(b.id, angle);
-    }
-    // New agents/skills emerge smoothly from inside the Project Sun (0, 0)
-    if (!state.spawnProgress.has(b.id)) {
-      state.spawnProgress.set(b.id, 0);
-    }
-
-    const behavior = b.behavior || (isMoon ? 'agent_stable' : 'skill_stable');
-    const isPulsing = Boolean(b.active) || behavior === 'receiving' || behavior === 'sending' || behavior === 'protecting';
-    const orbitObj = {
-      ...b,
-      orbitKey: b.id,
-      orbitMode: 'project',
-      bodyType: isHub ? 'hub' : (isMoon ? 'moon' : 'satellite'),
-      isMatrixHub: isHub,
-      deployedCount: isHub ? deployedCount : 0,
-      behavior,
-      isPulsing,
-      color: getBehaviorColor(behavior, isDark),
+    pushOrbit(b, {
+      seed,
+      idx,
+      total: regularList.length,
       rx,
       ry,
-      tilt,
-      cosT,
-      sinT,
-      dir,
-      speed,
-      angle,
-      pulseOffset: seededRand(seed, 'pls'),
-      x: 0,
-      y: 0,
+      speed: (b.active ? 0.22 : 0.10) * Math.sqrt(100 / rx) * (0.85 + seededRand(seed, 'spd') * 0.3),
+      orbitMode: 'project',
+      bodyType: isHub ? 'hub' : (isMoon ? 'moon' : 'satellite'),
+      isHub,
       nodeRadius: isHub ? 9 : (isMoon ? 7 : 6.5),
-    };
-    const pos = computeOrbitPos(0, 0, orbitObj, angle);
-    orbitObj.x = pos.x;
-    orbitObj.y = pos.y;
-    nextOrbits.push(orbitObj);
+      defaultBehavior: isMoon ? 'agent_stable' : 'skill_stable',
+    });
   });
 
   const itemCounts = new Map();
   matrixList.forEach((b, idx) => {
     const seed = `${b.sourceId}@${project.id}:matrix:${deployedCount}`;
-    const hasTarget = Boolean(b.targetOrbitId && beamIdSet.has(b.targetOrbitId));
-    const orbitMode = hasTarget ? 'item' : 'project';
+    const orbitMode = b.targetOrbitId && beamIdSet.has(b.targetOrbitId) ? 'item' : 'project';
     let rx;
     let ry;
     let speed;
@@ -565,47 +623,20 @@ function rebuildGraph() {
       ry = Math.max(48, rx * (0.64 + seededRand(seed, 'mecc') * 0.26));
       speed = (b.active ? 0.24 : 0.11) * Math.sqrt(100 / rx) * (0.85 + seededRand(seed, 'mspd') * 0.3);
     }
-    const tilt = seededRand(seed, 'mtilt') * Math.PI;
-    const cosT = Math.cos(tilt);
-    const sinT = Math.sin(tilt);
-    const dir = seededRand(seed, 'mdir') >= 0.5 ? 1 : -1;
-
-    let angle = state.orbitAngles.get(b.id);
-    if (angle === undefined) {
-      angle = (idx / Math.max(deployedCount, 1)) * Math.PI * 2 + seededRand(seed, 'mph') * 0.9;
-      state.orbitAngles.set(b.id, angle);
-    }
-    if (!state.spawnProgress.has(b.id)) {
-      state.spawnProgress.set(b.id, 0);
-    }
-
-    const behavior = b.behavior || 'agent_stable';
-    const isPulsing = Boolean(b.active) || behavior === 'receiving' || behavior === 'sending' || behavior === 'protecting';
-    const orbitObj = {
-      ...b,
-      orbitKey: b.id,
-      orbitMode,
-      bodyType: 'moon',
-      behavior,
-      isPulsing,
-      color: getBehaviorColor(behavior, isDark),
+    pushOrbit(b, {
+      seed,
+      idx,
+      total: deployedCount,
       rx,
       ry,
-      tilt,
-      cosT,
-      sinT,
-      dir,
       speed,
-      angle,
-      pulseOffset: seededRand(seed, 'mpls'),
-      x: 0,
-      y: 0,
+      orbitMode,
+      bodyType: 'moon',
+      isHub: false,
       nodeRadius: 6.5,
-    };
-    const pos = computeOrbitPos(0, 0, orbitObj, angle);
-    orbitObj.x = pos.x;
-    orbitObj.y = pos.y;
-    nextOrbits.push(orbitObj);
+      prefix: 'm',
+      defaultBehavior: 'agent_stable',
+    });
   });
 
   // Prune removed/disabled entities from angle/spawn maps

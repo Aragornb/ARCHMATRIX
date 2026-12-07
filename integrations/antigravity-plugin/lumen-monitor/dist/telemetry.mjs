@@ -45,6 +45,79 @@ const GOVERNANCE_PLUGIN_SET = new Set(GOVERNANCE_PLUGIN_DIRS);
 const isGovernancePluginDir = (dirName) => GOVERNANCE_PLUGIN_SET.has(String(dirName || ''));
 const getGovernanceFrameworkLabel = (dirName) => (String(dirName || '') === 'matrix-governance' ? 'MATRIX' : 'ARCHMATRIX');
 
+export function normalizeEntitySlug(name) {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function resolveAgentEntity(rawName, inventory) {
+  const raw = String(rawName || '').trim() || 'subagent';
+  const lower = raw.toLowerCase();
+  const slug = normalizeEntitySlug(raw);
+  const canonicalId = inventory?.agentAliasToId?.get(lower)
+    || inventory?.agentAliasToId?.get(slug)
+    || `agent:${slug || lower}`;
+  const ent = inventory?.entities?.get(canonicalId);
+  return {
+    entityId: canonicalId,
+    entityName: ent?.name || raw,
+  };
+}
+
+function resolveMcpEntity(serverName, mcpTool, fallbackAction, inventory) {
+  const pluginDir = inventory.mcpServerToPlugin.get(serverName)
+    || [...inventory.mcpServerToPlugin.entries()].find(([k]) => serverName.endsWith(`_${k}`) || k === serverName)?.[1];
+  if (pluginDir) {
+    const entityId = `plugin:${pluginDir}`;
+    return {
+      entityId,
+      entityName: inventory.entities.get(entityId)?.name || pluginDir,
+      kind: 'plugin',
+      action: mcpTool ? `mcp:${mcpTool}` : `mcp:${serverName}`,
+    };
+  }
+  return {
+    entityId: `plugin:mcp:${serverName}`,
+    entityName: serverName,
+    kind: 'plugin',
+    action: mcpTool ? `mcp:${mcpTool}` : fallbackAction,
+  };
+}
+
+function resolvePluginPathEntity(pDir, subKind, subName, toolName, inventory) {
+  if (subKind === 'agents' && subName) {
+    const resolved = resolveAgentEntity(subName, inventory);
+    return {
+      entityId: resolved.entityId,
+      entityName: resolved.entityName,
+      kind: 'agent',
+      isSubagent: true,
+      action: `agent-spec:${subName}`,
+    };
+  }
+  if ((pDir === 'antigravity-builtin' || pDir === 'workspace-agents') && subKind === 'skills' && subName) {
+    const skSlug = normalizeEntitySlug(subName) || subName.toLowerCase();
+    return {
+      entityId: `skill:${skSlug}`,
+      entityName: subName,
+      kind: 'skill',
+      isSubagent: false,
+      action: `skill:${subName}`,
+    };
+  }
+  const entityId = `plugin:${pDir}`;
+  return {
+    entityId,
+    entityName: inventory.entities.get(entityId)?.name || pDir,
+    kind: 'plugin',
+    isSubagent: false,
+    action: subKind === 'skills' && subName ? `skill:${subName}` : toolName,
+  };
+}
+
 const BEHAVIOR_COLORS = {
   agent_stable: '#4CC38A',
   skill_stable: '#38BDF8',
@@ -233,8 +306,13 @@ export function createTelemetryEngine(options = {}) {
     const mcpServerToPlugin = new Map();
     const skillToPlugin = new Map();
     const agentToPlugin = new Map();
+    const agentAliasToId = new Map();
 
     for (const nat of NATIVE_AGENTS) {
+      const slug = normalizeEntitySlug(nat.rawName || nat.name);
+      agentAliasToId.set(String(nat.name).toLowerCase(), nat.id);
+      if (nat.rawName) agentAliasToId.set(String(nat.rawName).toLowerCase(), nat.id);
+      if (slug) agentAliasToId.set(slug, nat.id);
       entities.set(nat.id, {
         id: nat.id,
         kind: 'agent',
@@ -256,6 +334,11 @@ export function createTelemetryEngine(options = {}) {
       let dirs = [];
       try {
         dirs = fs.readdirSync(pluginsDir, { withFileTypes: true }).filter((d) => d.isDirectory());
+        dirs.sort((a, b) => {
+          const pa = a.name === 'archmatrix-governance' ? 0 : (a.name === 'matrix-governance' ? 2 : 1);
+          const pb = b.name === 'archmatrix-governance' ? 0 : (b.name === 'matrix-governance' ? 2 : 1);
+          return pa - pb || a.name.localeCompare(b.name);
+        });
       } catch {
         dirs = [];
       }
@@ -341,8 +424,17 @@ export function createTelemetryEngine(options = {}) {
               agentToPlugin.set(agentName, dirName);
               agentToPlugin.set(rawStem, dirName);
 
-              const agentId = `agent:${agentName}`;
+              const agentSlug = normalizeEntitySlug(agentName) || rawStem.toLowerCase();
+              const agentId = `agent:${agentSlug}`;
+              agentAliasToId.set(String(agentName).toLowerCase(), agentId);
+              agentAliasToId.set(rawStem.toLowerCase(), agentId);
+              agentAliasToId.set(agentSlug, agentId);
+
               const isMatrixAgent = isGovernancePluginDir(dirName);
+              const existingAgent = entities.get(agentId);
+              if (existingAgent && existingAgent.pluginDir === 'archmatrix-governance' && dirName === 'matrix-governance') {
+                continue;
+              }
               const matrixLevel = isMatrixAgent
                 ? (MATRIX_AGENT_LEVELS[agentName.toLowerCase()] ?? MATRIX_AGENT_LEVELS[rawStem.toLowerCase()] ?? 3)
                 : null;
@@ -394,6 +486,7 @@ export function createTelemetryEngine(options = {}) {
       mcpServerToPlugin,
       skillToPlugin,
       agentToPlugin,
+      agentAliasToId,
     };
     inventoryAt = now;
     return cachedInventory;
@@ -407,10 +500,10 @@ export function createTelemetryEngine(options = {}) {
     if (toolName === 'invoke_subagent') {
       const typeName = String(unwrapArg(args.TypeName) || 'subagent');
       const role = String(unwrapArg(args.Role) || '');
-      const entityId = `agent:${typeName}`;
+      const resolved = resolveAgentEntity(typeName, inventory);
       return {
-        entityId,
-        entityName: typeName,
+        entityId: resolved.entityId,
+        entityName: resolved.entityName,
         kind: 'agent',
         isSubagent: true,
         subagentRole: role,
@@ -450,22 +543,8 @@ export function createTelemetryEngine(options = {}) {
     if (toolName === 'call_mcp_tool') {
       const serverName = String(unwrapArg(args.ServerName) || 'mcp');
       const mcpTool = String(unwrapArg(args.ToolName) || '');
-      const pluginDir = inventory.mcpServerToPlugin.get(serverName)
-        || [...inventory.mcpServerToPlugin.entries()].find(([k]) => serverName.endsWith(`_${k}`) || k === serverName)?.[1];
-      if (pluginDir) {
-        return {
-          entityId: `plugin:${pluginDir}`,
-          entityName: inventory.entities.get(`plugin:${pluginDir}`)?.name || pluginDir,
-          kind: 'plugin',
-          action: mcpTool ? `mcp:${mcpTool}` : `mcp:${serverName}`,
-          tool: toolName,
-        };
-      }
       return {
-        entityId: `plugin:mcp:${serverName}`,
-        entityName: serverName,
-        kind: 'plugin',
-        action: mcpTool ? `mcp:${mcpTool}` : 'call_mcp_tool',
+        ...resolveMcpEntity(serverName, mcpTool, 'call_mcp_tool', inventory),
         tool: toolName,
       };
     }
@@ -477,43 +556,17 @@ export function createTelemetryEngine(options = {}) {
       if (builtinSkillMatch) {
         const skName = builtinSkillMatch[1];
         return {
-          entityId: `skill:${skName}`,
-          entityName: skName,
-          kind: 'skill',
-          action: `skill:${skName}`,
+          ...resolvePluginPathEntity('antigravity-builtin', 'skills', skName, toolName, inventory),
           tool: toolName,
         };
       }
       const pluginMatch = norm.match(/\/\.gemini\/config\/plugins\/([^/]+)(?:\/(skills|agents)\/([^/]+))?/i);
       if (pluginMatch) {
         const pDir = pluginMatch[1];
-        const subKind = pluginMatch[2]?.toLowerCase();
-        const subName = pluginMatch[3]?.replace(/\.md$/i, '');
-        if (subKind === 'agents' && subName) {
-          const agId = `agent:${subName}`;
-          return {
-            entityId: agId,
-            entityName: inventory.entities.get(agId)?.name || subName,
-            kind: 'agent',
-            isSubagent: true,
-            action: `agent-spec:${subName}`,
-            tool: toolName,
-          };
-        }
-        if (subKind === 'skills' && subName) {
-          return {
-            entityId: `skill:${subName}`,
-            entityName: subName,
-            kind: 'skill',
-            action: `skill:${subName}`,
-            tool: toolName,
-          };
-        }
+        const subKind = pluginMatch[2]?.toLowerCase() || null;
+        const subName = pluginMatch[3]?.replace(/\.md$/i, '') || null;
         return {
-          entityId: `plugin:${pDir}`,
-          entityName: inventory.entities.get(`plugin:${pDir}`)?.name || pDir,
-          kind: 'plugin',
-          action: toolName,
+          ...resolvePluginPathEntity(pDir, subKind, subName, toolName, inventory),
           tool: toolName,
         };
       }
@@ -753,42 +806,43 @@ export function createTelemetryEngine(options = {}) {
         let entityId = ev.entityId || 'agent:antigravity-core';
         let entityName = ev.entityName || 'Antigravity Core';
         let kind = ev.kind === 'plugin' || ev.kind === 'mcp' ? 'plugin' : 'agent';
+        let resolvedAction = ev.action || ev.hookEvent || 'activity';
 
         if (ev.kind === 'mcp' && ev.serverName) {
-          const pluginDir = inventory.mcpServerToPlugin.get(ev.serverName)
-            || [...inventory.mcpServerToPlugin.entries()].find(([k]) => ev.serverName.endsWith(`_${k}`))?.[1];
-          if (pluginDir) {
-            entityId = `plugin:${pluginDir}`;
-            entityName = inventory.entities.get(entityId)?.name || pluginDir;
-            kind = 'plugin';
-          } else {
-            entityId = `plugin:mcp:${ev.serverName}`;
-            entityName = ev.serverName;
-            kind = 'plugin';
-          }
+          const resolved = resolveMcpEntity(ev.serverName, ev.mcpTool || '', resolvedAction, inventory);
+          entityId = resolved.entityId;
+          entityName = resolved.entityName;
+          kind = resolved.kind;
+          if (!ev.action && resolved.action) resolvedAction = resolved.action;
         } else if (ev.kind === 'plugin' && ev.pluginDir) {
-          if (ev.subKind === 'agents' && ev.subName) {
-            entityId = `agent:${ev.subName}`;
-            entityName = inventory.entities.get(entityId)?.name || ev.subName;
-            kind = 'agent';
-          } else {
-            entityId = `plugin:${ev.pluginDir}`;
-            entityName = inventory.entities.get(entityId)?.name || ev.pluginDir;
-            kind = 'plugin';
-          }
+          const resolved = resolvePluginPathEntity(
+            ev.pluginDir,
+            ev.subKind || null,
+            ev.subName || null,
+            ev.tool || 'read_file',
+            inventory,
+          );
+          entityId = resolved.entityId;
+          entityName = resolved.entityName;
+          kind = resolved.kind;
+          if (!ev.action && resolved.action) resolvedAction = resolved.action;
+        } else if (kind === 'agent') {
+          const resolved = resolveAgentEntity(ev.entityName || entityId.replace(/^agent:/, ''), inventory);
+          entityId = resolved.entityId;
+          entityName = resolved.entityName;
         } else if (inventory.entities.has(entityId)) {
           entityName = inventory.entities.get(entityId).name;
         }
 
         events.push({
-          id: `hook:${ev.ts}:${ev.conversationId}:${entityId}:${ev.action}`,
+          id: `hook:${ev.ts}:${ev.conversationId}:${entityId}:${resolvedAction}`,
           ts: Number(ev.ts || 0),
           conversationId: String(ev.conversationId || ''),
           entityId,
           entityName,
           kind,
           tool: ev.tool || ev.hookEvent || '',
-          action: ev.action || ev.hookEvent || 'activity',
+          action: resolvedAction,
           model: ev.model || '',
           status: ev.status || 'ok',
           source: 'hook',
@@ -802,6 +856,8 @@ export function createTelemetryEngine(options = {}) {
 
   function loadMatrixGovernanceEvents(inventory, activeActivityIds) {
     const events = [];
+    const seenPrimaryConvs = new Set();
+    const seenEventKeys = new Set();
 
     const collectFromGovernanceDir = (govDir) => {
       const matrixDir = path.join(appDataDir, 'plugin_data', govDir);
@@ -810,6 +866,8 @@ export function createTelemetryEngine(options = {}) {
       const hubId = `plugin:${govDir}`;
       const frameworkLabel = getGovernanceFrameworkLabel(govDir);
       const hubName = inventory.entities.get(hubId)?.name || `${frameworkLabel} Governance Bridge`;
+      const isSecondary = govDir !== GOVERNANCE_PLUGIN_DIRS[0];
+      const localConvs = new Set();
 
       const pushMatrixAgent = ({
         convId,
@@ -824,15 +882,19 @@ export function createTelemetryEngine(options = {}) {
       }) => {
         const normKey = String(agentKey || '').trim().toLowerCase();
         if (!normKey || !activeActivityIds.has(convId)) return;
-        const entityId = `agent:${normKey}`;
-        const invEnt = inventory.entities.get(entityId);
+        if (isSecondary && seenPrimaryConvs.has(convId)) return;
+        const resolved = resolveAgentEntity(normKey, inventory);
+        const dedupeKey = `${convId}:${resolved.entityId}:${ts}:${action}`;
+        if (seenEventKeys.has(dedupeKey)) return;
+        seenEventKeys.add(dedupeKey);
+        localConvs.add(convId);
         const level = MATRIX_AGENT_LEVELS[normKey] ?? 3;
         events.push({
-          id: `${govDir}:${ts}:${convId}:${entityId}:${action}`,
+          id: `${govDir}:${dedupeKey}`,
           ts,
           conversationId: convId,
-          entityId,
-          entityName: invEnt?.name || normKey,
+          entityId: resolved.entityId,
+          entityName: resolved.entityName || normKey,
           kind: 'agent',
           isSubagent: true,
           isMatrixAgent: true,
@@ -851,6 +913,11 @@ export function createTelemetryEngine(options = {}) {
 
       const pushHubHeartbeat = (convId, ts, action) => {
         if (!activeActivityIds.has(convId)) return;
+        if (isSecondary && seenPrimaryConvs.has(convId)) return;
+        const dedupeKey = `${convId}:hub:${ts}:${action}`;
+        if (seenEventKeys.has(dedupeKey)) return;
+        seenEventKeys.add(dedupeKey);
+        localConvs.add(convId);
         events.push({
           id: `${govDir}-hub:${ts}:${convId}:${action}`,
           ts,
@@ -1127,6 +1194,9 @@ export function createTelemetryEngine(options = {}) {
         source: 'bugs-queue',
       });
     }
+      if (!isSecondary) {
+        for (const cid of localConvs) seenPrimaryConvs.add(cid);
+      }
     };
 
     for (const govDir of GOVERNANCE_PLUGIN_DIRS) {
@@ -1256,15 +1326,14 @@ export function createTelemetryEngine(options = {}) {
     // Link child subagent conversations directly to their parent activity so they orbit it
     for (const act of activities) {
       if (act.parentId && activeActivityIds.has(act.parentId)) {
-        const subName = act.agentName || act.title || `subagent:${act.id.slice(0, 6)}`;
-        const subId = `agent:${subName}`;
+        const resolvedSub = resolveAgentEntity(act.agentName || act.title || `subagent:${act.id.slice(0, 6)}`, inventory);
         const isLive = act.state === 'running';
         allEvents.push({
           id: `subconv:${act.id}:${act.lastActiveAt}`,
           ts: act.lastActiveAt || now,
           conversationId: act.parentId,
-          entityId: subId,
-          entityName: subName,
+          entityId: resolvedSub.entityId,
+          entityName: resolvedSub.entityName,
           kind: 'agent',
           isSubagent: true,
           subagentRole: act.title || 'subagente',

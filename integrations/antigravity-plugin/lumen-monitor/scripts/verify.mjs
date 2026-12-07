@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createTelemetryEngine } from '../dist/telemetry.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -126,6 +127,107 @@ try {
   }
 
   await client.close();
+
+  // 5. Verify Ponytail optimization & zero duplicate skills/agents per task/folder
+  assert.ok(appHtml.includes('hub:governance'), 'Expected canonical hub:governance deduplication in dist/app.html');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'app.js'), 'utf8');
+  assert.ok(appSrc.includes('canonicalTaskKey'), 'Expected canonicalTaskKey in src/ui/app.js');
+  assert.ok(appSrc.includes('pushOrbit('), 'Expected shared pushOrbit helper in src/ui/app.js');
+  const simHome = fs.mkdtempSync(path.join(os.tmpdir(), 'lumen-dedup-'));
+  try {
+    const simConfigDir = path.join(simHome, '.gemini', 'config');
+    const simAppDataDir = path.join(simHome, '.gemini', 'antigravity');
+    const simDataDir = path.join(simAppDataDir, 'plugin_data', 'lumen-monitor');
+    const simConvId = 'conv-dedup-1';
+
+    const writePlugin = (dir, manifest, subPath, content) => {
+      const base = path.join(simConfigDir, 'plugins', dir);
+      fs.mkdirSync(path.dirname(path.join(base, subPath)), { recursive: true });
+      fs.writeFileSync(path.join(base, 'plugin.json'), JSON.stringify(manifest), 'utf8');
+      fs.writeFileSync(path.join(base, subPath), content, 'utf8');
+    };
+
+    writePlugin(
+      'ponytail',
+      { name: 'ponytail', displayName: 'Ponytail' },
+      'skills/ponytail/SKILL.md',
+      '---\nname: ponytail\n---\n',
+    );
+    writePlugin(
+      'archmatrix-governance',
+      { name: 'archmatrix-governance', displayName: 'ARCHMATRIX Governance Bridge' },
+      'agents/neo.md',
+      '---\nname: Neo\ndescription: Level 0\n---\n',
+    );
+    writePlugin(
+      'matrix-governance',
+      { name: 'matrix-governance', displayName: 'MATRIX Governance Bridge' },
+      'agents/neo.md',
+      '---\nname: neo\ndescription: Legacy Level 0\n---\n',
+    );
+
+    const logDir = path.join(simAppDataDir, 'brain', simConvId, '.system_generated', 'logs');
+    fs.mkdirSync(logDir, { recursive: true });
+    const nowIso = new Date().toISOString();
+    const skillPath = path.join(simConfigDir, 'plugins', 'ponytail', 'skills', 'ponytail', 'SKILL.md');
+    fs.writeFileSync(
+      path.join(logDir, 'transcript.jsonl'),
+      [
+        JSON.stringify({
+          ts: nowIso,
+          type: 'tool_call',
+          name: 'read_file',
+          args: { Path: skillPath },
+        }),
+        JSON.stringify({
+          ts: nowIso,
+          type: 'tool_call',
+          name: 'invoke_subagent',
+          args: { TypeName: 'Neo', Role: 'Security' },
+        }),
+      ].join('\n') + '\n',
+      'utf8',
+    );
+
+    execFileSync(process.execPath, [hookScript], {
+      input: JSON.stringify({
+        hookEventName: 'PostToolUse',
+        conversationId: simConvId,
+        toolCall: { id: 'tc_p1', name: 'read_file', args: { Path: skillPath } },
+      }),
+      env: { ...process.env, PLUGIN_DATA: simDataDir },
+      encoding: 'utf8',
+    });
+
+    for (const govDir of ['archmatrix-governance', 'matrix-governance']) {
+      const govData = path.join(simAppDataDir, 'plugin_data', govDir);
+      fs.mkdirSync(govData, { recursive: true });
+      fs.writeFileSync(
+        path.join(govData, 'tank_audit.jsonl'),
+        JSON.stringify({ ts: nowIso, event: 'PreInvocation', conversationId: simConvId, domainController: 'cypher', section: 'general' }) + '\n',
+        'utf8',
+      );
+    }
+
+    const simEngine = createTelemetryEngine({
+      homeDir: simHome,
+      configDir: simConfigDir,
+      appDataDir: simAppDataDir,
+      dataDir: simDataDir,
+    });
+    const simSnap = simEngine.getSnapshot({ windowMinutes: 0 });
+    const convBeams = simSnap.beams.filter((b) => b.targetId === simConvId);
+    const ponytailBeams = convBeams.filter((b) => String(b.sourceId).includes('ponytail'));
+    assert.equal(ponytailBeams.length, 1, `Expected 1 ponytail beam, got: ${JSON.stringify(ponytailBeams)}`);
+    assert.equal(ponytailBeams[0].sourceId, 'plugin:ponytail');
+    const neoBeams = convBeams.filter((b) => String(b.sourceId).toLowerCase() === 'agent:neo');
+    assert.equal(neoBeams.length, 1, `Expected 1 Neo beam, got: ${JSON.stringify(neoBeams)}`);
+    const hubBeams = convBeams.filter((b) => b.isMatrixHub);
+    assert.equal(hubBeams.length, 1, `Expected 1 governance hub beam, got: ${JSON.stringify(hubBeams)}`);
+    assert.equal(hubBeams[0].sourceId, 'plugin:archmatrix-governance');
+  } finally {
+    fs.rmSync(simHome, { recursive: true, force: true });
+  }
 
   console.log('VERIFICATION PASSED:', {
     htmlBytes,
