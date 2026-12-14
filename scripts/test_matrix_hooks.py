@@ -1016,7 +1016,38 @@ def main() -> int:
             f"Expected compact gate and tiering banner, got: {compact_msg}"
         )
 
-    print("[TEST SUITE] All 50 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 51. IDE-agnostic tiering/compaction policies, snake_case context_usage_pct, and Claude SessionStart format
+        h_cfg = json.loads((PLUGIN_ROOT / "executors" / "hydrogen-loop.json").read_text(encoding="utf-8"))
+        m_cfg = json.loads((PLUGIN_ROOT / "memory" / "compaction-policy.json").read_text(encoding="utf-8"))
+        assert h_cfg.get("scope") == "ide-agnostic" and "subagent_model" not in h_cfg
+        assert m_cfg.get("scope") == "ide-agnostic" and "cursor" in m_cfg["auto_compaction"]["ide_compaction_methods"]
+        r_compact_snake = run_hook(
+            "pre-invocation",
+            {
+                "conversationId": "conv-compact-snake",
+                "lastUserInput": "Revisar endpoint de pagamentos",
+                "context_usage_pct": 42,
+                "cwd": str(MATRIX_ROOT),
+            },
+            data_dir,
+        )
+        assert "[ARCHMATRIX COMPACT GATE]" in r_compact_snake["injectSteps"][0]["systemMessage"]["systemMessage"]
+        proc_ss_claude = subprocess.run(
+            [sys.executable, str(HOOK_SCRIPT), "session-start", "--format", "claude"],
+            input=json.dumps({"session_id": "conv-ss-claude", "cwd": str(MATRIX_ROOT)}, ensure_ascii=False),
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            cwd=str(PLUGIN_ROOT),
+            env=env_claude,
+            check=True,
+        )
+        r_ss_claude = json.loads(proc_ss_claude.stdout.strip())
+        assert r_ss_claude.get("hookSpecificOutput", {}).get("hookEventName") == "SessionStart", (
+            f"Expected Claude SessionStart hookSpecificOutput, got: {r_ss_claude}"
+        )
+
+    print("[TEST SUITE] All 51 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 

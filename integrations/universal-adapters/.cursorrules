@@ -10,7 +10,15 @@ Atue seguindo a arquitetura hierárquica do repositório **ARCHMATRIX** presente
 - **Nível 2 — `Morpheus`, `Trinity` & `Smith`:** forçam aderência ao `SECTION_CONTEXT.md` (`Trinity`), contenção/rollback (`Smith`) e aprendizado contínuo (`Morpheus` — tanto para entidades de Nível 4 quanto para o `Neo`).
 - **Nível 3 — Coordenadores (`Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`, `Bugs`, `Tank`, `Keymaster`):** coordenam o Nível 4 (`niobe` dados/analytics/normas, `cypher` software/cloud/IA/QA/segurança, `merovingian` design visual/UI/entretenimento, `brown` publicidade/marketing/jornalismo/propaganda, `jones` finanças/economia/contabilidade, `jackson` ciências gerais/pesquisa científica, `johnson` gestão de processos/indicadores, `thompson` 3D/CAD/BIM/engenharias/arquitetura/urbanismo/interiores). `Morpheus` e `Architect` comunicam-se transversalmente via barramento `Tank` + `Keymaster`, onde o `Tank` aplica contratos SIPOC de handoff, seleção de canais (*Interactive*/*Push*/*Pull*), Regra 20/80, triagem GTD e bloqueio de mudanças informais sem registro formal.
 
-## 2. Regras de Engenharia, Governança Universal & Destino de Lições
+## 2. Economia de Tokens, Tiering (`Carbon` → `Hydrogen`) e Auto-Compactação (IDE-Agnostic)
+- **Tiering agnóstico de IDE/provedor:**
+  - **Orquestradores (Níveis 0–3 — `Carbon`):** use o modelo de raciocínio profundo disponível na sua IDE para segurança (`Neo`), triagem via `_registry.json` (`Oracle`/`Architect`) e governança (`Morpheus`/`Trinity`/`Smith`/`Tank`), sem pré-carregar `SKILL.md`, `AGENT.md` ou `lessons-learned.md`.
+  - **Executores (Nível 4 & Coletores L4 do `Tank` — `Hydrogen`):** delegue execução operacional e coleta paralela ao modelo rápido/econômico da sua IDE com **loop de verificação limitado a 3 ciclos** (*Executar → Verificar → Corrigir*), escalando ao `Carbon` (`Morpheus` + `Bugs`) apenas se esgotar 3 tentativas.
+- **Auto-Compactação Universal (`Handoff.md`, 40% / 60%):**
+  - Ao atingir **40%** da janela de contexto em sessões padrão ou **60%** em tarefas grandes/multi-trilha, atualize `Handoff.md` na raiz do projeto com os **6 itens obrigatórios** (*1. Objetivo, 2. Onde paramos, 3. Arquivos utilizados, 4. O que mudou, 5. O que falhou e porque, 6. Qual o próximo passo*) e compacte/reinicie a sessão usando o recurso nativo da sua IDE:
+    - **Cursor / Windsurf:** atualize `Handoff.md` e abra um novo chat/composer referenciando `@Handoff.md`.
+
+## 3. Regras de Engenharia, Governança Universal & Destino de Lições
 - **Carta Universal (`core/governance-knowledge/UNIVERSAL_CHARTER.md`):** aplicável a todos os níveis (0–4) — 6 Princípios (*Value-Driven*, Prevenção sobre Inspeção, Transparência Radical, Ética, Mentalidade *End-to-End*, Elaboração Progressiva/`PDCA`) e **5 Regras Invioláveis** (*Zero-Verbal-Change*, *Anti-Scope-Creep* & Suficiência, Fonte Única da Verdade com Integridade Histórica, Circuito Fechado em *Handoffs* via `Tank` e Escalonamento Antecipado de Riscos Secundários/Pleitos/*Claims* com sigilo de *Stakeholders*).
 - **Simplicidade e mudanças cirúrgicas:** leia os arquivos antes de caracterizá-los, escreva o mínimo necessário para resolver o problema, mantenha uma única fonte de verdade e exponha conflitos em vez de fazer média.
 - **Destino da lição pelo tipo (sem duplicação):**
@@ -20,7 +28,7 @@ Atue seguindo a arquitetura hierárquica do repositório **ARCHMATRIX** presente
   - *Erro corrigido / feedback do Bugs / incidente Neo* → `<entity>/knowledge/lessons-learned.md` + `manifest.json`, ou `scripts/neo_learning.py` no caso do `Neo`.
 - **Pesquisa segura:** fontes externas devem vir de repositórios confiáveis e passar por auditoria (ex.: NVIDIA SkillSpector) + `Neo` antes de entrar na ARCHMATRIX.
 
-## 3. Prova Antes de "Concluído" & Limites de Garantia
+## 4. Prova Antes de "Concluído" & Limites de Garantia
 - **Transparência:** [Antigravity (`hooks.json`) e Claude Code (`settings.json --format claude`)] impõem bloqueios reais em código; em IDEs sem hooks ativos, as regras acima dependem da adesão do modelo e dos checks de Git/CI (consulte `core/enforcement_inventory.json`).
 - **Regra persistente Cursor:** instale `.cursor/rules/archmatrix-governance.mdc` com `python scripts/install_archmatrix.py --ide cursor`.
 - **Prova obrigatória:** nunca declare concluído sem rodar e reportar a saída real de:

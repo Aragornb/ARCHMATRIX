@@ -1255,7 +1255,13 @@ def assess_model_tier_and_compaction(
     est_tokens = int(conv.get("estimatedContextTokens", 0)) + max(64, len(prompt) // 4)
     conv["estimatedContextTokens"] = est_tokens
 
-    raw_pct = payload.get("contextUsagePct")
+    raw_pct = (
+        payload.get("contextUsagePct")
+        if payload.get("contextUsagePct") is not None
+        else payload.get("context_usage_pct")
+        if payload.get("context_usage_pct") is not None
+        else payload.get("context_window_used_pct")
+    )
     if isinstance(raw_pct, (int, float)):
         usage_pct = max(0, min(100, int(raw_pct)))
     else:
@@ -1372,7 +1378,7 @@ def build_handoff_directive(workspace_dir: Path, conv_id: str) -> tuple[str, dic
         f"[ARCHMATRIX HANDOFF | Tank L3] Projeto/folder aberto: '{workspace_dir.name}' | Handoff.md={handoff_state} | {prev_desc}. "
         "Aplique a skill `handoff` (`Handoff.md`): analise a conversa anterior e atualize/crie `Handoff.md` na raiz do folder com os 6 itens obrigatórios "
         "(1. Objetivo; 2. Onde paramos; 3. Arquivos utilizados; 4. O que mudou; 5. O que falhou e porque; 6. Qual o próximo passo). "
-        "Após aplicar o handoff, limpe a conversa (`/compact` ou nova sessão limpa) e carregue o `Handoff.md` como contexto atualizado."
+        "Após aplicar o handoff, compacte ou inicie uma nova sessão limpa na sua IDE (ex.: `/compact`, `/compress` ou novo chat) carregando o `Handoff.md` como contexto atualizado."
     )
     meta = {
         "workspace": workspace_dir.name,
@@ -1591,7 +1597,7 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         lines.append(
             f"[ARCHMATRIX COMPACT GATE] Uso de contexto em {tier_compact['usage_pct']}% "
             f"(limite {tier_compact['threshold_pct']}% para {'tarefa grande' if tier_compact['is_large_task'] else 'sessão padrão'}). "
-            "Atualize Handoff.md na raiz e execute /compact para preservar economia de tokens."
+            "Atualize Handoff.md na raiz do projeto e compacte/reinicie a sessão na sua IDE (ex.: /compact, /compress ou novo chat com Handoff.md) para preservar economia de tokens."
         )
     if execution_mode == "parallel":
         track_summary = " || ".join(
@@ -2182,6 +2188,19 @@ def normalize_claude_payload(event: str, payload: dict[str, Any]) -> dict[str, A
 
 
 def format_claude_result(event: str, result: dict[str, Any]) -> dict[str, Any]:
+    if event == "session-start":
+        steps = result.get("injectSteps")
+        if isinstance(steps, list) and steps:
+            msg = steps[0].get("systemMessage", {}).get("systemMessage", "")
+            if msg:
+                return {
+                    "hookSpecificOutput": {
+                        "hookEventName": "SessionStart",
+                        "additionalContext": msg,
+                    }
+                }
+        return {}
+
     if event == "pre-invocation":
         steps = result.get("injectSteps")
         if isinstance(steps, list) and steps:

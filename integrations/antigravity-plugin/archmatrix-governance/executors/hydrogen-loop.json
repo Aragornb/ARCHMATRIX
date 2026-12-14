@@ -1,8 +1,19 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
+  "scope": "ide-agnostic",
   "role": "executors",
   "model_tier": "hydrogen",
-  "subagent_model": "flash",
+  "execution_tier": "fast-low-cost",
+  "ide_tier_examples": {
+    "claude-code": "haiku / sonnet-fast",
+    "cursor": "fast / mini",
+    "windsurf": "fast / mini",
+    "copilot": "fast / mini",
+    "codex": "mini / fast",
+    "gemini-cli": "flash",
+    "antigravity": "flash",
+    "generic": "lightweight-fast-model"
+  },
   "levels": [4],
   "verification_loop": {
     "enabled": true,

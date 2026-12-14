@@ -1,5 +1,6 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
+  "scope": "ide-agnostic",
   "role": "memory",
   "auto_compaction": {
     "enabled": true,
@@ -7,7 +8,17 @@
     "large_task_pct": 60,
     "default_context_budget_tokens": 200000,
     "handoff_file": "Handoff.md",
-    "command": "/compact"
+    "strategy": "persist-handoff-then-compact-or-reset",
+    "ide_compaction_methods": {
+      "claude-code": "/compact",
+      "antigravity": "/compact",
+      "codex": "/compact",
+      "gemini-cli": "/compress",
+      "cursor": "new chat/composer referencing @Handoff.md",
+      "windsurf": "new chat referencing @Handoff.md",
+      "copilot": "new chat referencing Handoff.md",
+      "generic": "compact conversation or start a clean session loading Handoff.md"
+    }
   },
   "morpheus_memory": {
     "lazy_load": true,

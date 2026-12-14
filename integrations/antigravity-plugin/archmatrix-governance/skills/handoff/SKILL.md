@@ -43,6 +43,6 @@ Crie ou atualize o arquivo `Handoff.md` na raiz do folder aberto contendo exatam
    - Se o projeto for recém-criado sem conversa anterior, inicialize `Handoff.md` com o objetivo do pedido atual, estado inicial e próximo passo.
 2. **Gerar/Atualizar `Handoff.md`:**
    - Escreva os **6 itens obrigatórios** em `<workspace>/Handoff.md` com fatos verificados (nunca invente arquivos ou falhas; nunca grave credenciais/chaves).
-3. **Limpar a conversa e carregar o contexto atualizado:**
-   - **Se a conversa atual já possui histórico acumulado** (ou veio de continuidade anterior): após salvar `Handoff.md`, limpe a conversa executando/orientando `/compact` (ou iniciando uma nova sessão limpa com `Handoff.md` como contexto inicial).
+3. **Compactar ou iniciar sessão limpa e carregar o contexto atualizado (qualquer IDE):**
+   - **Se a conversa atual já possui histórico acumulado** (ou veio de continuidade anterior): após salvar `Handoff.md`, compacte/limpe a conversa usando o mecanismo nativo da sua IDE (`/compact` em Claude Code/Antigravity/Codex, `/compress` em Gemini CLI, ou novo chat/sessão limpa carregando `@Handoff.md`/`Handoff.md` em Cursor, Windsurf, Copilot e demais IDEs).
    - **Na conversa limpa:** utilize **exclusivamente** o `Handoff.md` recém-gerado como contexto atualizado de trabalho e prossiga diretamente a partir do item **6. Qual o próximo passo**.

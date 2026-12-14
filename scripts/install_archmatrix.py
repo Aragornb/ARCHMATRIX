@@ -95,6 +95,7 @@ def build_claude_hooks_config(engine_path: Path) -> dict[str, list[dict[str, Any
         }
 
     return {
+        "SessionStart": [{"hooks": [cmd_entry("session-start")]}],
         "UserPromptSubmit": [{"hooks": [cmd_entry("pre-invocation")]}],
         "PreToolUse": [{"matcher": "*", "hooks": [cmd_entry("pre-tool-use")]}],
         "PostToolUse": [{"matcher": "*", "hooks": [cmd_entry("post-tool-use")]}],

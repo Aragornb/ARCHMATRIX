@@ -1,8 +1,19 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
+  "scope": "ide-agnostic",
   "role": "orchestrators",
   "model_tier": "carbon",
   "thinking_mode": "deep",
+  "ide_tier_examples": {
+    "claude-code": "opus / sonnet-thinking",
+    "cursor": "frontier-reasoning",
+    "windsurf": "frontier-reasoning",
+    "copilot": "frontier-reasoning",
+    "codex": "frontier-reasoning",
+    "gemini-cli": "pro / deep-thinking",
+    "antigravity": "pro / deep-thinking",
+    "generic": "deep-reasoning-model"
+  },
   "levels": [0, 1, 2, 3],
   "agents": [
     "neo",
