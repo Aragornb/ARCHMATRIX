@@ -18,6 +18,9 @@
 
 > Funciona com **Antigravity**, **Claude Code**, **Cursor**, **Windsurf**, **VS Code / GitHub Copilot**, **Gemini CLI**, **OpenAI Codex** e qualquer modelo de IA capaz de ler arquivos Markdown/JSON ou executar scripts Python.
 
+> [!IMPORTANT]
+> **Mantenha seus projetos em pastas separadas do repositório ARCHMATRIX.** Instale o ARCHMATRIX em sua própria pasta e abra seus projetos normalmente em diretórios independentes (`~/.archmatrix/config.json` conecta automaticamente o framework ao seu ambiente). Colocar código de trabalho dentro da pasta do ARCHMATRIX faz buscas (`Glob`/`grep`) varrerem `core/`, `scripts/` e `integrations/`, aumentando o consumo de tokens e podendo colidir com arquivos do framework (como `README.md`).
+
 ---
 
 ## Por que usar o ARCHMATRIX?
@@ -65,6 +68,7 @@ flowchart TD
 | **3** | Coordenação (Infra) | `Tank` | [`core/level-3-domain-controllers/tank.md`](core/level-3-domain-controllers/tank.md) | Coordena handoff de Nível 4 e provê barramento transversal para `Morpheus`/`Architect` |
 | **3** | Coordenação (Infra) | `Bugs` | [`core/level-3-domain-controllers/bugs.md`](core/level-3-domain-controllers/bugs.md) | Coordena QA de Nível 4, validação JSON/scripts, Templates de Issue e feedback evolutivo |
 | **3** | Coordenação (Infra) | `Keymaster` | [`core/level-3-domain-controllers/keymaster.md`](core/level-3-domain-controllers/keymaster.md) | Coordena `allowed_tools` do Nível 4 e autoriza comunicações no barramento `Tank` |
+| **3** | Coordenação (Infra) | `Twins` | [`core/level-3-domain-controllers/twins.md`](core/level-3-domain-controllers/twins.md) | Broker multi-provedor opt-in (IDE-agnostic) de modelos externos e cotas de tokens sob `Oracle` + `Trinity` via `Tank` e `Cypher` |
 | **3** | Coordenação (Domínio) | `Niobe` | [`core/level-3-domain-controllers/niobe.md`](core/level-3-domain-controllers/niobe.md) | Coordena entidades de Nível 4 de dados, analytics, BI, normas formais e documentação |
 | **3** | Coordenação (Domínio) | `Cypher` | [`core/level-3-domain-controllers/cypher.md`](core/level-3-domain-controllers/cypher.md) | Coordena entidades de Nível 4 de software, APIs, cloud, IA/LLM, bancos, QA e segurança |
 | **3** | Coordenação (Domínio) | `Merovingian` | [`core/level-3-domain-controllers/merovingian.md`](core/level-3-domain-controllers/merovingian.md) | Coordena entidades de Nível 4 de entretenimento, design visual, UI/UX, apresentações e narrativa |

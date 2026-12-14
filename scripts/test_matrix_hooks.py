@@ -937,6 +937,8 @@ def main() -> int:
             "python -c \"import shutil; shutil.copy('a', 'core/x.md')\"",
             "New-Item -Force core\\test.md",
             "git checkout HEAD~5 -- core",
+            "rm -rf /tmp/repo/core",
+            "rm -rf C:\\repo\\core",
         ):
             r_core_sh = run_hook(
                 "pre-tool-use",
@@ -993,10 +995,22 @@ def main() -> int:
             f"Expected Neo indirect injection alert on Cyrillic homoglyph output, got: {post_cyr_msg}"
         )
 
-        # 50. SessionStart handoff directive & 40%/60% Carbon->Hydrogen compaction gate
+        # 50. SessionStart stays silent on brand-new folder without Handoff.md, and emits directive when Handoff.md exists
+        fresh_ws = data_dir / "fresh_project"
+        fresh_ws.mkdir(parents=True, exist_ok=True)
+        r_ss_fresh = run_hook(
+            "session-start",
+            {"conversationId": "conv-ss-fresh", "workspacePaths": [str(fresh_ws)]},
+            data_dir,
+        )
+        assert r_ss_fresh == {}, f"Fresh workspace without Handoff.md must not inject handoff noise, got: {r_ss_fresh}"
+
+        resumed_ws = data_dir / "resumed_project"
+        resumed_ws.mkdir(parents=True, exist_ok=True)
+        (resumed_ws / "Handoff.md").write_text("# Handoff\n## 1. Objetivo\nTest\n", encoding="utf-8")
         r_ss = run_hook(
             "session-start",
-            {"conversationId": "conv-ss-1", "workspacePaths": [str(MATRIX_ROOT)]},
+            {"conversationId": "conv-ss-1", "workspacePaths": [str(resumed_ws)]},
             data_dir,
         )
         ss_msg = r_ss["injectSteps"][0]["systemMessage"]["systemMessage"]
@@ -1034,7 +1048,7 @@ def main() -> int:
         assert "[ARCHMATRIX COMPACT GATE]" in r_compact_snake["injectSteps"][0]["systemMessage"]["systemMessage"]
         proc_ss_claude = subprocess.run(
             [sys.executable, str(HOOK_SCRIPT), "session-start", "--format", "claude"],
-            input=json.dumps({"session_id": "conv-ss-claude", "cwd": str(MATRIX_ROOT)}, ensure_ascii=False),
+            input=json.dumps({"session_id": "conv-ss-claude", "cwd": str(resumed_ws)}, ensure_ascii=False),
             text=True,
             encoding="utf-8",
             capture_output=True,
@@ -1208,7 +1222,78 @@ def main() -> int:
             f"Expected automatic failover to backup-gateway after 429 cooldown, got: {failover_msg}"
         )
 
-    print("[TEST SUITE] All 53 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 54. End-to-end organize_catalog + oracle_triage on realistic skills & prompts (Claude Code benchmark findings)
+        import organize_catalog  # type: ignore
+
+        sim_root = data_dir / "sim_archmatrix"
+        (sim_root / "plugins").mkdir(parents=True, exist_ok=True)
+        (sim_root / "agents").mkdir(parents=True, exist_ok=True)
+        (sim_root / "plugins" / "_registry.json").write_text(
+            json.dumps({"schema_version": "2.0.0", "sections": [], "plugins": []}), encoding="utf-8"
+        )
+        (sim_root / "agents" / "_registry.json").write_text(
+            json.dumps({"schema_version": "2.0.0", "sections": [], "agents": []}), encoding="utf-8"
+        )
+        src_skills = data_dir / "user_skills"
+        sample_skills = {
+            "python-code-review": "---\nname: python-code-review\ndescription: Review Python code for bugs, clarity, and typing.\n---\n# Python Code Review\n",
+            "csv-analyst": "---\nname: csv-analyst\ndescription: Analyze CSV sales tables and aggregate metrics.\n---\n# CSV Analyst\n",
+            "forecast-basic": "---\nname: forecast-basic\ndescription: Produce simple time-series demand forecast from CSV.\n---\n# Forecast Basic\n",
+            "readme-writer": "---\nname: readme-writer\ndescription: Write clear project README documentation and setup steps.\n---\n# README Writer\n",
+        }
+        for s_name, s_body in sample_skills.items():
+            s_dir = src_skills / s_name
+            s_dir.mkdir(parents=True, exist_ok=True)
+            (s_dir / "SKILL.md").write_text(s_body, encoding="utf-8")
+
+        organize_catalog.organize(sim_root, [src_skills], dry_run=False)
+        sim_preg = json.loads((sim_root / "plugins" / "_registry.json").read_text(encoding="utf-8"))
+        by_alias = {p["alias"]: p for p in sim_preg["plugins"]}
+        assert by_alias["csv-analyst"]["domain_controller"] == "niobe", f"csv-analyst must route to niobe: {by_alias['csv-analyst']}"
+        assert by_alias["forecast-basic"]["domain_controller"] == "niobe", f"forecast-basic must route to niobe: {by_alias['forecast-basic']}"
+        assert by_alias["readme-writer"]["section"] == "documentation-governance-and-compliance", (
+            f"readme-writer misclassified: {by_alias['readme-writer']}"
+        )
+
+        env_sim = os.environ.copy()
+        env_sim["PLUGIN_DATA"] = str(data_dir / "sim_data")
+        env_sim["ARCHMATRIX_ROOT"] = str(sim_root)
+        for conv_id, prompt_txt, exp_dom, exp_alias in (
+            ("sim-py", "Revisar o arquivo src/pricing.py", "cypher", "python-code-review"),
+            ("sim-csv", "Qual produto vendeu mais em vendas.csv?", "niobe", "csv-analyst"),
+        ):
+            proc_sim = subprocess.run(
+                [sys.executable, str(HOOK_SCRIPT), "pre-invocation"],
+                input=json.dumps({"conversationId": conv_id, "lastUserInput": prompt_txt, "cwd": str(fresh_ws)}, ensure_ascii=False),
+                text=True,
+                encoding="utf-8",
+                capture_output=True,
+                cwd=str(PLUGIN_ROOT),
+                env=env_sim,
+                check=True,
+            )
+            sim_msg = json.loads(proc_sim.stdout.strip())["injectSteps"][0]["systemMessage"]["systemMessage"]
+            assert f"domain={exp_dom}" in sim_msg and exp_alias in sim_msg and "abrir_skill=" in sim_msg, (
+                f"Expected domain={exp_dom}, alias={exp_alias}, abrir_skill= for `{prompt_txt}`, got: {sim_msg}"
+            )
+            assert "[ARCHMATRIX HANDOFF" not in sim_msg, f"Fresh workspace must not inject Handoff noise: {sim_msg}"
+
+        proc_triv = subprocess.run(
+            [sys.executable, str(HOOK_SCRIPT), "pre-invocation"],
+            input=json.dumps({"conversationId": "sim-triv", "lastUserInput": "Quanto e 17 x 23?", "cwd": str(fresh_ws)}, ensure_ascii=False),
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            cwd=str(PLUGIN_ROOT),
+            env=env_sim,
+            check=True,
+        )
+        triv_msg = json.loads(proc_triv.stdout.strip())["injectSteps"][0]["systemMessage"]["systemMessage"]
+        assert "candidatos=nenhum específico" in triv_msg and "[ARCHMATRIX HANDOFF" not in triv_msg, (
+            f"Trivial math prompt should select no skill and no handoff, got: {triv_msg}"
+        )
+
+    print("[TEST SUITE] All 54 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 

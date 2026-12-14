@@ -143,6 +143,17 @@ def install_claude_bridge(root: Path, home: Path, engine_path: Path, dry_run: bo
         hooks_section[event_key] = preserved + arch_groups
 
     existing["hooks"] = hooks_section
+    perms = existing.get("permissions")
+    if not isinstance(perms, dict):
+        perms = {}
+    ask_list = perms.get("ask")
+    if not isinstance(ask_list, list):
+        ask_list = []
+    for rule in ("Edit(core/**)", "Write(core/**)"):
+        if rule not in ask_list:
+            ask_list.append(rule)
+    perms["ask"] = ask_list
+    existing["permissions"] = perms
     atomic_write_text(settings_path, json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
     actions.append(str(settings_path))
 
@@ -204,6 +215,14 @@ def build_git_hook_script(hook_name: str, root: Path) -> str:
             "#!/usr/bin/env sh\n"
             f"{GIT_HOOK_MARKER}\n"
             "set -e\n"
+            'if [ "${ARCHMATRIX_ALLOW_CORE_COMMIT:-0}" != "1" ]; then\n'
+            '  CORE_STAGED=$(git diff --cached --name-only -- core/ 2>/dev/null || true)\n'
+            '  if [ -n "$CORE_STAGED" ]; then\n'
+            '    echo "[KEYMASTER PRE-COMMIT BLOCK] Alteracoes em core/ exigem aprovacao explicita (defina ARCHMATRIX_ALLOW_CORE_COMMIT=1 para confirmar):" >&2\n'
+            '    echo "$CORE_STAGED" >&2\n'
+            "    exit 1\n"
+            "  fi\n"
+            "fi\n"
             f"{py_block}"
             '"$PY" scripts/validate_matrix.py\n'
         )

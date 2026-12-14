@@ -106,13 +106,17 @@ DESTRUCTIVE_PLUGIN_RE = re.compile(
     r"(?:\b(?:rm|del|erase|rmdir|remove-item|ri|rd|unlink)\b|shutil\.rmtree|os\.remove).*(\.gemini[\\/]+config[\\/]+plugins)",
     re.IGNORECASE,
 )
+SCOPED_PKG_RE = re.compile(r"@[A-Za-z0-9._-]+/[A-Za-z0-9._-]+")
 CORE_SHELL_WRITE_RE = re.compile(
-    r"(?:"
-    r"(?:^|[\s\"'=(,;])(?:\.{1,2}[\\/]|(?:arch)?matrix[\\/])?core(?:[\\/]|(?=$|[\s\"'`;|&)]))"
-    r"|[\\/]+core[\\/]"
-    r")",
+    r"(?:^|[\s\"'=(,;/\\])core(?:[\\/]|(?=$|[\s\"'`;|&)]))",
     re.IGNORECASE,
 )
+
+
+def _shell_cmd_references_core(cmd: str) -> bool:
+    """Return True if a shell command references a `core` path segment (ignoring @scope/core packages)."""
+    cleaned = SCOPED_PKG_RE.sub("", cmd)
+    return bool(CORE_SHELL_WRITE_RE.search(cleaned))
 NEO_EVOLUTION_CMD_RE = re.compile(r"neo_learning\.py\s+(?:approve|deprecate)\b", re.IGNORECASE)
 L4_ENTITY_PATH_RE = re.compile(
     r"(?:^|[\\/])(?:\.agents|\.agent|_agents|_agent)[\\/](?:skills|agents)[\\/]"
@@ -133,7 +137,40 @@ LEARNED_KIND_FLAGS = {
     "prompt_injection": re.IGNORECASE,
     "destructive_command": re.IGNORECASE,
 }
-MIN_TRIAGE_SCORE = 4.0
+MIN_TRIAGE_SCORE = 3.0
+EXT_TOKEN_HINTS: dict[str, tuple[str, ...]] = {
+    "py": ("python", "code"),
+    "csv": ("csv", "data", "analytics"),
+    "tsv": ("csv", "data", "analytics"),
+    "xlsx": ("excel", "spreadsheet", "data"),
+    "sql": ("sql", "data", "database"),
+    "md": ("markdown", "readme", "documentation"),
+    "ts": ("typescript", "code"),
+    "tsx": ("typescript", "react", "frontend"),
+    "js": ("javascript", "code"),
+    "jsx": ("javascript", "react", "frontend"),
+    "css": ("css", "design", "frontend"),
+    "ipynb": ("python", "notebook", "data"),
+}
+BILINGUAL_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "revisar": ("review",),
+    "revisao": ("review",),
+    "codigo": ("code",),
+    "teste": ("test", "tests", "testing"),
+    "testes": ("test", "tests", "testing"),
+    "corrigir": ("fix", "bug", "debug"),
+    "erro": ("bug", "debug"),
+    "dados": ("data", "dataset"),
+    "qualidade": ("quality", "data-quality"),
+    "paleta": ("palette", "color", "design"),
+    "cor": ("color", "palette"),
+    "cores": ("color", "palette"),
+    "previsao": ("forecast", "forecasting"),
+    "planilha": ("csv", "spreadsheet", "excel"),
+    "vendas": ("csv", "sales", "analytics"),
+    "documentacao": ("documentation", "readme"),
+    "escrever": ("writer", "write"),
+}
 MAX_PARALLEL_TRACKS = 4
 PARALLEL_INTENT_HINTS = (
     "em paralelo",
@@ -863,67 +900,23 @@ def detect_parallel_tracks(
     return []
 
 
-def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
-    preg = _read_registry_cached(matrix_root / "plugins" / "_registry.json") if matrix_root else None
-    areg = _read_registry_cached(matrix_root / "agents" / "_registry.json") if matrix_root else None
+def _expand_prompt_tokens(prompt: str, base_tokens: set[str]) -> set[str]:
+    expanded = set(base_tokens)
+    for ext in re.findall(r"\.([a-z0-9]{2,5})\b", prompt.lower()):
+        if ext in EXT_TOKEN_HINTS:
+            expanded.update(EXT_TOKEN_HINTS[ext])
+    for tok in list(base_tokens):
+        if tok in BILINGUAL_SYNONYMS:
+            expanded.update(BILINGUAL_SYNONYMS[tok])
+    return expanded
 
-    prompt_tokens = tokenize(prompt)
-    prompt_folded = fold_accents(prompt)
 
-    if preg or areg:
-        section_scores: dict[str, tuple[float, str, str]] = {}
-        for reg in (preg or {}, areg or {}):
-            for sec in reg.get("sections", []):
-                sid = sec["section_id"]
-                title_tokens = tokenize(sec.get("title", "") + " " + sid.replace("-", " "))
-                overlap = len(prompt_tokens & title_tokens)
-                if overlap > 0:
-                    prev = section_scores.get(sid, (0.0, sec["domain_controller"], sec.get("title", sid)))
-                    if overlap > prev[0]:
-                        section_scores[sid] = (float(overlap), sec["domain_controller"], sec.get("title", sid))
+GENERIC_ALIAS_VERBS = frozenset(
+    {"review", "writer", "write", "helper", "tool", "basic", "analyst", "guide", "check", "clean"}
+)
 
-        candidates: list[tuple[float, dict[str, Any]]] = []
-        all_entities = list((preg or {}).get("plugins", [])) + list((areg or {}).get("agents", []))
-        for ent in all_entities:
-            if ent.get("status") != "active":
-                continue
-            score = 0.0
-            alias = fold_accents(ent.get("alias", ""))
-            if alias and alias in prompt_folded:
-                score += 6.0
-            for trig in ent.get("triggers", []):
-                tl = fold_accents(str(trig))
-                if tl in prompt_tokens:
-                    score += 2.5
-                elif len(tl) >= 4 and tl in prompt_folded:
-                    score += 1.5
-            sec = ent.get("section", "")
-            if sec in section_scores:
-                score += section_scores[sec][0] * 0.8
-            if score >= MIN_TRIAGE_SCORE:
-                cost = ent.get("token_profile", {}).get("avg_execution_cost", "medium")
-                if cost == "low":
-                    score += 0.35
-                elif cost == "high":
-                    score -= 0.1
-                candidates.append((score, ent))
 
-        if candidates:
-            candidates.sort(key=lambda item: (-item[0], item[1].get("id", "")))
-            top_entities = [c[1] for c in candidates[:3]]
-            top_ent = top_entities[0]
-            parallel_tracks = detect_parallel_tracks(prompt_folded, candidates)
-            return {
-                "execution_mode": "parallel" if len(parallel_tracks) >= 2 else "single",
-                "domain_controller": top_ent.get("domain_controller", "cypher"),
-                "section": top_ent.get("section", "general"),
-                "selected_entities": [e["id"] for e in top_entities],
-                "selected_aliases": [f"{e['id']} ({e['alias']})" for e in top_entities],
-                "estimated_token_tier": top_ent.get("token_profile", {}).get("avg_execution_cost", "medium"),
-                "parallel_tracks": parallel_tracks,
-            }
-
-    domain = "cypher"
+def _match_prompt_domains(prompt_folded: str, prompt_tokens: set[str]) -> list[str]:
     thompson_hints = (
         "3d", "cad", "bim", "sketchup", "revit", "autocad", "ifc",
         "engenharia civil", "engenharia mecanica", "engenharia eletrica",
@@ -951,15 +944,17 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
         "fluxograma operacional", "metas operacionais",
     )
     mero_hints = (
-        "design", "ui", "ux", "typography", "tipografia", "visual", "brand", "marca",
+        "ui", "ux", "typography", "tipografia", "visual", "brand", "marca",
         "logo", "logotipo", "creative", "criativ", "layout", "banner", "cartaz",
         "identidade", "ilustracao", "palette", "paleta", "figma", "canva", "slide", "apresentacao",
     )
     niobe_hints = (
-        "dataset", "sql", "analytics", "metrics", "metrica", "data quality", "dados",
-        "abnt", "contrato", "juridic", "norma", "relatorio", "planilha",
+        "dataset", "sql", "analytics", "metrics", "metrica", "data quality", "qualidade de dados",
+        "qualidade dos dados", "dados", "csv", "xlsx", "excel", "forecast", "previsao",
+        "abnt", "contrato", "juridic", "norma", "relatorio", "planilha", "readme", "documentacao",
         "estatistica", "auditoria", "bigquery",
     )
+
     def _hints_match(hints: tuple[str, ...]) -> bool:
         for w in hints:
             if " " not in w and len(w) <= 4:
@@ -969,7 +964,7 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
                 return True
         return False
 
-    matched_domains: list[str] = []
+    matched: list[str] = []
     for dom_name, hints in (
         ("thompson", thompson_hints),
         ("brown", brown_hints),
@@ -980,9 +975,86 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
         ("niobe", niobe_hints),
     ):
         if _hints_match(hints):
-            matched_domains.append(dom_name)
+            matched.append(dom_name)
+    return matched
+
+
+def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
+    preg = _read_registry_cached(matrix_root / "plugins" / "_registry.json") if matrix_root else None
+    areg = _read_registry_cached(matrix_root / "agents" / "_registry.json") if matrix_root else None
+
+    prompt_tokens = _expand_prompt_tokens(prompt, tokenize(prompt))
+    prompt_folded = fold_accents(prompt)
+    matched_domains = _match_prompt_domains(prompt_folded, prompt_tokens)
+
+    if preg or areg:
+        section_scores: dict[str, tuple[float, str, str]] = {}
+        for reg in (preg or {}, areg or {}):
+            for sec in reg.get("sections", []):
+                sid = sec["section_id"]
+                title_tokens = tokenize(sec.get("title", "") + " " + sid.replace("-", " "))
+                overlap = len(prompt_tokens & title_tokens)
+                if overlap > 0:
+                    prev = section_scores.get(sid, (0.0, sec["domain_controller"], sec.get("title", sid)))
+                    if overlap > prev[0]:
+                        section_scores[sid] = (float(overlap), sec["domain_controller"], sec.get("title", sid))
+
+        candidates: list[tuple[float, dict[str, Any]]] = []
+        all_entities = list((preg or {}).get("plugins", [])) + list((areg or {}).get("agents", []))
+        for ent in all_entities:
+            if ent.get("status") != "active":
+                continue
+            score = 0.0
+            alias = fold_accents(ent.get("alias", ""))
+            if alias and alias in prompt_folded:
+                score += 6.0
+            alias_parts = {p for p in re.split(r"[-_\s]+", alias) if len(p) >= 2 and p not in TRIAGE_STOPWORDS}
+            alias_hits = alias_parts & prompt_tokens
+            for hit_tok in alias_hits:
+                score += 0.8 if hit_tok in GENERIC_ALIAS_VERBS else 2.2
+            seen_trigs: set[str] = set()
+            for trig in ent.get("triggers", []):
+                tl = fold_accents(str(trig))
+                if not tl or tl in seen_trigs:
+                    continue
+                seen_trigs.add(tl)
+                if tl in prompt_tokens:
+                    score += 2.5 if tl not in alias_hits else 0.8
+                elif len(tl) >= 4 and tl in prompt_folded:
+                    score += 1.5
+            sec = ent.get("section", "")
+            if sec in section_scores:
+                score += section_scores[sec][0] * 0.8
+            ent_dom = str(ent.get("domain_controller") or "cypher")
+            min_needed = 4.5 if (matched_domains and ent_dom not in matched_domains) else MIN_TRIAGE_SCORE
+            if score >= min_needed:
+                cost = ent.get("token_profile", {}).get("avg_execution_cost", "medium")
+                if cost == "low":
+                    score += 0.35
+                elif cost == "high":
+                    score -= 0.1
+                candidates.append((score, ent))
+
+        if candidates:
+            candidates.sort(key=lambda item: (-item[0], item[1].get("id", "")))
+            top_entities = [c[1] for c in candidates[:3]]
+            top_ent = top_entities[0]
+            parallel_tracks = detect_parallel_tracks(prompt_folded, candidates)
+            return {
+                "execution_mode": "parallel" if len(parallel_tracks) >= 2 else "single",
+                "domain_controller": top_ent.get("domain_controller", "cypher"),
+                "section": top_ent.get("section", "general"),
+                "selected_entities": [e["id"] for e in top_entities],
+                "selected_aliases": [f"{e['id']} ({e['alias']})" for e in top_entities],
+                "selected_paths": [str(e.get("path") or "") for e in top_entities if e.get("path")],
+                "estimated_token_tier": top_ent.get("token_profile", {}).get("avg_execution_cost", "medium"),
+                "parallel_tracks": parallel_tracks,
+            }
 
     domain = matched_domains[0] if matched_domains else "cypher"
+    if not matched_domains and "design" in prompt_tokens:
+        domain = "merovingian"
+        matched_domains = ["merovingian"]
     parallel_tracks = detect_parallel_tracks(prompt_folded, [], fallback_domains=matched_domains)
     return {
         "execution_mode": "parallel" if len(parallel_tracks) >= 2 else "single",
@@ -990,6 +1062,7 @@ def oracle_triage(prompt: str, matrix_root: Path | None) -> dict[str, Any]:
         "section": "general",
         "selected_entities": [],
         "selected_aliases": [],
+        "selected_paths": [],
         "estimated_token_tier": "low",
         "parallel_tracks": parallel_tracks,
     }
@@ -1366,25 +1439,25 @@ def build_handoff_directive(workspace_dir: Path, conv_id: str) -> tuple[str, dic
     handoff_file = workspace_dir / "Handoff.md"
     has_handoff = handoff_file.is_file()
     prev = find_previous_workspace_conversation(workspace_dir, conv_id)
-    prev_desc = (
-        f"conversa_anterior={prev['conversationId']}"
-        + (f" ('{prev['title']}')" if prev.get("title") else "")
-        + (f", transcript={prev['transcriptPath']}" if prev.get("transcriptPath") else "")
-        if prev
-        else "conversa_anterior=nenhuma (projeto novo ou primeira sessão)"
-    )
-    handoff_state = f"existente ({handoff_file})" if has_handoff else f"a criar ({handoff_file})"
-    msg = (
-        f"[ARCHMATRIX HANDOFF | Tank L3] Projeto/folder aberto: '{workspace_dir.name}' | Handoff.md={handoff_state} | {prev_desc}. "
-        "Aplique a skill `handoff` (`Handoff.md`): analise a conversa anterior e atualize/crie `Handoff.md` na raiz do folder com os 6 itens obrigatórios "
-        "(1. Objetivo; 2. Onde paramos; 3. Arquivos utilizados; 4. O que mudou; 5. O que falhou e porque; 6. Qual o próximo passo). "
-        "Após aplicar o handoff, compacte ou inicie uma nova sessão limpa na sua IDE (ex.: `/compact`, `/compress` ou novo chat) carregando o `Handoff.md` como contexto atualizado."
-    )
     meta = {
         "workspace": workspace_dir.name,
         "handoffExists": has_handoff,
         "previousConversationId": prev["conversationId"] if prev else "",
     }
+    if not has_handoff and prev is None:
+        return "", meta
+    prev_desc = (
+        f"conversa_anterior={prev['conversationId']}"
+        + (f" ('{prev['title']}')" if prev.get("title") else "")
+        + (f", transcript={prev['transcriptPath']}" if prev.get("transcriptPath") else "")
+        if prev
+        else "retomar via Handoff.md existente"
+    )
+    handoff_state = f"existente ({handoff_file})" if has_handoff else f"a criar ({handoff_file})"
+    msg = (
+        f"[ARCHMATRIX HANDOFF | Tank L3] Projeto '{workspace_dir.name}' | Handoff.md={handoff_state} | {prev_desc}. "
+        "Carregue/atualize `Handoff.md` (6 itens obrigatórios) antes de continuar."
+    )
     return msg, meta
 
 
@@ -1402,6 +1475,8 @@ def handle_session_start(payload: dict[str, Any], data_dir: Path, matrix_root: P
     directive, meta = build_handoff_directive(workspace_dir, conv_id)
     conv["handoffTriggeredWorkspace"] = ws_key
     write_json_safe(data_dir / "tank_state.json", all_state)
+    if not directive:
+        return {}
 
     append_jsonl_safe(
         data_dir / "tank_audit.jsonl",
@@ -2099,7 +2174,7 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     if workspace_dir is not None and conv.get("handoffTriggeredWorkspace") != str(workspace_dir):
         handoff_directive, _ = build_handoff_directive(workspace_dir, conv_id)
         conv["handoffTriggeredWorkspace"] = str(workspace_dir)
-        if "handoff" not in active_skills:
+        if handoff_directive and "handoff" not in active_skills:
             active_skills = ["handoff"] + active_skills
 
     tank_collectors = assess_tank_collector_dispatch(
@@ -2175,14 +2250,18 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     )
 
     skills_suffix = f", skills_ativas={', '.join(active_skills)}" if active_skills else ""
+    selected_paths = [
+        str((matrix_root / rel).as_posix()) if matrix_root and not Path(rel).is_absolute() else rel
+        for rel in (triage.get("selected_paths") or [])[:2]
+        if rel
+    ]
+    paths_suffix = f" | abrir_skill={', '.join(selected_paths)}" if selected_paths else ""
     lines = [
         f"[ARCHMATRIX L0->L4] L0 Neo(Entrada)={'ALERTA' if neo_alerts else 'OK'} | "
         f"tier=Carbon(L0-L3)->Hydrogen(L4, loop<={tier_compact['verification_loop_max']}) | "
         f"compact={tier_compact['usage_pct']}%/{tier_compact['threshold_pct']}% | "
         f"L1 Oracle+Architect->mode={execution_mode}, domain={domain}, section={section}, "
-        f"best_model={oracle_model_decision['selected_model']} ({oracle_model_decision['selected_source']}), "
-        f"candidatos={', '.join(triage.get('selected_aliases', [])) or 'nenhum específico'}{skills_suffix} | "
-        f"L2 Trinity+Morpheus(Forçam execução correta/melhoria L4) | "
+        f"candidatos={', '.join(triage.get('selected_aliases', [])) or 'nenhum específico'}{skills_suffix}{paths_suffix} | "
         f"L3 Coordenador({domain}): {CONTROLLER_GUIDELINES.get(domain, '')}"
     ]
     if oracle_model_decision.get("visible_providers"):
@@ -2393,7 +2472,7 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
                 "decision": "ask",
                 "reason": "[KEYMASTER LEVEL 3] Evolução do Neo (core/level-0-security/neo-knowledge) exige aprovação explícita de clearance.",
             }
-        if CORE_SHELL_WRITE_RE.search(cmd):
+        if _shell_cmd_references_core(cmd):
             return {
                 "decision": "ask",
                 "reason": "[KEYMASTER LEVEL 3] Comando referenciando ARCHMATRIX/core/ exige aprovação explícita de clearance.",

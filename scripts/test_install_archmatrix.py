@@ -341,7 +341,24 @@ def main() -> int:
         uninst_lumen = install_archmatrix.uninstall_autonomy(root=repo, home=home)
         assert not lumen_dir.exists(), f"uninstall_autonomy should remove lumen-monitor when recorded in extra_artifacts: {uninst_lumen}"
 
-    print("[INSTALLER TEST SUITE] All 10 autonomous Level 0-3 installer tests passed.")
+    # 11. pre-commit blocks core/ commits without explicit opt-in & Claude settings include native core/ permissions.ask
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        repo = tmp_path / "repo"
+        home = tmp_path / "home"
+        setup_temp_repo(repo)
+        install_archmatrix.install_autonomy(root=repo, home=home, ides=["claude"], verify=False)
+        pre_commit_txt = (repo / ".git" / "hooks" / "pre-commit").read_text(encoding="utf-8")
+        assert "KEYMASTER PRE-COMMIT BLOCK" in pre_commit_txt and "ARCHMATRIX_ALLOW_CORE_COMMIT" in pre_commit_txt, (
+            f"Expected core/ pre-commit guard, got: {pre_commit_txt}"
+        )
+        claude_settings = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        ask_rules = claude_settings.get("permissions", {}).get("ask", [])
+        assert "Edit(core/**)" in ask_rules and "Write(core/**)" in ask_rules, (
+            f"Expected native Claude Code permissions.ask for core/**, got: {claude_settings}"
+        )
+
+    print("[INSTALLER TEST SUITE] All 11 autonomous Level 0-3 installer tests passed.")
     return 0
 
 

@@ -83,6 +83,9 @@ DEFAULT_TAXONOMY: tuple[SectionRule, ...] = (
             "data", "analytics", "sql", "bigquery", "bi", "metrics", "etl", "dataset",
             "statistics", "dashboard", "data-quality", "warehouse", "pandas", "bigframes",
             "dataform", "dbt", "looker", "lakehouse", "spark", "autocleaning", "dados",
+            "csv", "tsv", "excel", "xlsx", "spreadsheet", "planilha", "forecast",
+            "forecasting", "time-series", "previsao", "analyst", "profiling", "cleaning",
+            "deduplication", "vendas",
         ),
     ),
     SectionRule(
@@ -96,6 +99,7 @@ DEFAULT_TAXONOMY: tuple[SectionRule, ...] = (
             "documentation", "governance", "compliance", "policy", "audit",
             "technical-writing", "standards", "legal", "contract", "report",
             "specification", "dartdoc", "readme", "changelog", "normas", "documentacao",
+            "markdown", "docs", "manual", "guide", "writer", "api-docs",
         ),
     ),
     # --- Jackson (General Sciences & Scientific Development) ---
@@ -202,6 +206,7 @@ DEFAULT_TAXONOMY: tuple[SectionRule, ...] = (
             "software", "code", "refactor", "refactoring", "architecture", "backend",
             "api", "python", "typescript", "javascript", "ruby", "dart", "rust",
             "golang", "clean-code", "sdk", "library", "ffigen", "cli", "package",
+            "code-review", "review", "lint", "linter", "typing",
         ),
     ),
     SectionRule(
@@ -332,7 +337,14 @@ def to_kebab_case(raw: str) -> str:
 
 
 def tokenize_text(raw: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", raw.lower())
+    tokens: list[str] = []
+    for tok in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", raw.lower()):
+        tokens.append(tok)
+        if "-" in tok:
+            for part in tok.split("-"):
+                if len(part) >= 2:
+                    tokens.append(part)
+    return tokens
 
 
 def parse_scalar(value: str) -> Any:
