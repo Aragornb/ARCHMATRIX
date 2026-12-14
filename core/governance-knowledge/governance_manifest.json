@@ -268,6 +268,21 @@
         "value-engineering-and-tvd-in-engineering-bim",
         "delivery-models-dbb-db-cmar-ipd-and-pco-co-prevention"
       ]
+    },
+    "twins": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "interface-management-manual.md",
+        "contracts-risks-orchestration.md"
+      ],
+      "governance_focus": [
+        "multi-provider-model-routing-ide-agnostic",
+        "token-quota-and-cooldown-tracking",
+        "oracle-catalog-visibility-and-trinity-guardrails",
+        "tank-sipoc-bus-and-cypher-technical-feedback",
+        "zero-plaintext-api-key-references"
+      ]
     }
   }
 }

@@ -412,6 +412,29 @@
       "ides_code_enforced": ["Antigravity (PreInvocation/Classifier)", "Claude Code"],
       "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
       "limitations": "Classificação 3D/CAD/BIM/Engenharia ocorre em código; dimensionamentos normativos exigem validação técnica especializada."
+    },
+    {
+      "id": "twins",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/twins.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "assess_twins_model_routing"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "oracle_select_best_model"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "_record_twins_provider_usage"
+        }
+      ],
+      "ides_code_enforced": ["Antigravity (PreInvocation/PostToolUse)", "Claude Code (UserPromptSubmit/PostToolUse)"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Catálogo de provedores é opt-in (~/.archmatrix/twins-providers.json) sem chaves em texto puro; seleção, rastreamento de cotas/429 e feedback Twins<->Cypher operam em código nos hooks."
     }
   ],
   "rules": [
@@ -639,6 +662,26 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "detect_parallel_tracks"
+        }
+      ]
+    },
+    {
+      "id": "rule-twins-multi-provider-broker",
+      "rule": "Expor catálogo opt-in de provedores externos à Oracle, rotear por atividade respeitando cotas/cooldown e guardrails Trinity/Neo, trafegar via Tank e registrar feedback técnico Twins<->Cypher.",
+      "owner": "twins",
+      "enforcement_level": "advisory_alert",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "assess_twins_model_routing"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "oracle_select_best_model"
+        },
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
+          "symbol": "_record_twins_provider_usage"
         }
       ]
     }

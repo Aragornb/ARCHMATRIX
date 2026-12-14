@@ -20,7 +20,7 @@ import re
 import sqlite3
 import sys
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -93,7 +93,7 @@ SHELL_TOOLS = {
 
 CONTROLLER_GUIDELINES = {
     "niobe": "Exija rigor analítico, captura na fonte, rastreabilidade de dados/SQL, contratos (T&M c/ NTE, PCO->CO) e prevenção de pleitos.",
-    "cypher": "Garanta código modular, tipagem estrita, disciplina Ponytail (menor mudança completa, zero bloat), Scrum 2020/híbrido, arquitetura SOA/ESB/BPMS, regras versionadas e testes pré-produção.",
+    "cypher": "Garanta código modular, tipagem estrita, disciplina Ponytail (menor mudança completa, zero bloat), Scrum 2020/híbrido, arquitetura SOA/ESB/BPMS, regras versionadas, testes pré-produção e feedback técnico ao Twins sobre modelos externos de código.",
     "merovingian": "Preserve coerência estética com padrão Unslop (quiet chrome, direção autoral) e fluxo iterativo sem burocracia excessiva, bloqueando scope creep fora dos critérios de aceitação.",
     "brown": "Exija verificação factual, neutralidade em temas polêmicos, gestão de stakeholders (4 fluxos) e bloqueio de scope creep.",
     "jones": "Exija precisão numérica, premissas explícitas, EVM (CPI/SPI), VE/TVD, reservas sigilosas e integridade histórica de custos.",
@@ -1423,6 +1423,574 @@ def handle_session_start(payload: dict[str, Any], data_dir: Path, matrix_root: P
     }
 
 
+TWINS_CONTEXT_PCT_THRESHOLD = 25
+TWINS_LONG_PROMPT_CHARS = 600
+TWINS_DEFAULT_COOLDOWN_MINUTES = 60
+TWINS_EXPLICIT_HINTS = (
+    "twins",
+    "offload",
+    "economizar token",
+    "economia de token",
+    "segunda opiniao",
+    "second opinion",
+    "embedding",
+    "embeddings",
+    "modelo externo",
+    "modelos externos",
+    "tokens disponiveis",
+)
+TWINS_HEAVY_TASK_HINTS = (
+    "resum",
+    "sumariz",
+    "traduz",
+    "translat",
+    "documentar",
+    "documentacao",
+    "rascunho",
+    "draft",
+    "revisar codigo",
+    "code review",
+    "comparar",
+    "analisar log",
+    "analisar diff",
+    "gerar testes",
+    "boilerplate",
+    "explicar detalhadamente",
+    "handoff",
+)
+TWINS_EMBED_HINTS = ("embedding", "embeddings", "vetoriz", "busca semantica")
+TWINS_RERANK_HINTS = ("rerank", "re-rank", "reordenar", "ranquear")
+TWINS_LONG_HINTS = ("resum", "sumariz", "log", "diff", "documento longo", "arquivo grande", "handoff", "transcricao")
+TWINS_REASONING_HINTS = (
+    "segunda opiniao",
+    "second opinion",
+    "arquitetura",
+    "comparar",
+    "trade-off",
+    "tradeoff",
+    "raciocinio",
+    "auditar",
+    "estrategia",
+)
+TWINS_CREATIVE_HINTS = ("copywriting", "campanha", "anuncio", "slogan", "roteiro", "post", "narrativa")
+TWINS_QUOTA_ERROR_RE = re.compile(
+    r"(?:http\s*429|http\s*402|rate[\s_-]*limit|insufficient[\s_-]*quota|quota[\s_-]*exceeded|"
+    r"out of (?:tokens|credits)|saldo insuficiente|sem tokens|limite de tokens|credits exhausted)",
+    re.IGNORECASE,
+)
+TWINS_USAGE_RE = re.compile(
+    r'"total_tokens"\s*:\s*(\d+)'
+    r'|"prompt_tokens"\s*:\s*(\d+).*?"completion_tokens"\s*:\s*(\d+)'
+    r'|"input_tokens"\s*:\s*(\d+).*?"output_tokens"\s*:\s*(\d+)',
+    re.DOTALL,
+)
+
+
+def _resolve_twins_user_catalog_path() -> Path:
+    env_override = os.environ.get("ARCHMATRIX_TWINS_PROVIDERS_PATH", "").strip()
+    if env_override:
+        return Path(env_override)
+    return Path.home() / ".archmatrix" / "twins-providers.json"
+
+
+def _load_twins_provider_catalog() -> tuple[list[dict[str, Any]], int]:
+    """Load IDE-agnostic Twins providers from orchestrators/twins-providers.json merged with user config."""
+    plugin_catalog_path = Path(__file__).resolve().parents[1] / "orchestrators" / "twins-providers.json"
+    user_catalog_path = _resolve_twins_user_catalog_path()
+
+    base_cfg = read_json_safe(plugin_catalog_path, {})
+    user_cfg = read_json_safe(user_catalog_path, {})
+    cooldown = int(
+        (user_cfg.get("default_cooldown_minutes") if isinstance(user_cfg, dict) else None)
+        or (base_cfg.get("default_cooldown_minutes") if isinstance(base_cfg, dict) else None)
+        or TWINS_DEFAULT_COOLDOWN_MINUTES
+    )
+
+    by_id: dict[str, dict[str, Any]] = {}
+    for cfg in (base_cfg, user_cfg):
+        if not isinstance(cfg, dict):
+            continue
+        for prov in cfg.get("providers") or []:
+            if isinstance(prov, dict) and prov.get("id"):
+                pid = str(prov["id"])
+                merged = dict(by_id.get(pid, {}))
+                merged.update(prov)
+                by_id[pid] = merged
+
+    providers = sorted(
+        by_id.values(),
+        key=lambda p: (int(p.get("priority", 99)), str(p.get("id", ""))),
+    )
+    return providers, max(1, cooldown)
+
+
+def _load_twins_integrated_agents() -> list[str]:
+    """Return sorted unique list of all agents integrated with Twins."""
+    plugin_catalog_path = Path(__file__).resolve().parents[1] / "orchestrators" / "twins-providers.json"
+    user_catalog_path = _resolve_twins_user_catalog_path()
+    agents: set[str] = {"twins", "oracle", "trinity", "tank", "cypher"}
+    for cfg_path in (plugin_catalog_path, user_catalog_path):
+        cfg = read_json_safe(cfg_path, {})
+        if not isinstance(cfg, dict):
+            continue
+        for ag in cfg.get("integrated_agents") or []:
+            if isinstance(ag, str) and ag.strip():
+                agents.add(ag.strip())
+        for prov in cfg.get("providers") or []:
+            if not isinstance(prov, dict):
+                continue
+            for ag in prov.get("integrated_agents") or []:
+                if isinstance(ag, str) and ag.strip():
+                    agents.add(ag.strip())
+    return sorted(agents)
+
+
+def _classify_twins_activity(
+    prompt: str,
+    prompt_folded: str,
+    domain: str,
+    execution_mode: str,
+) -> tuple[str, str]:
+    """Return (activity_type, preferred_tool_name) based on task intent and routed domain."""
+    if any(h in prompt_folded for h in TWINS_EMBED_HINTS):
+        return "embeddings", "create_embeddings"
+    if any(h in prompt_folded for h in TWINS_RERANK_HINTS):
+        return "rerank", "rerank"
+    if any(h in prompt_folded for h in ("anthropic_messages", "anthropic", "messages api")):
+        preferred_chat_tool = "anthropic_messages"
+    elif "responses api" in prompt_folded or "openai_responses" in prompt_folded:
+        preferred_chat_tool = "openai_responses"
+    else:
+        preferred_chat_tool = "chat_completion"
+    if any(h in prompt_folded for h in TWINS_LONG_HINTS) or len(prompt) >= 1200:
+        return "long_context", preferred_chat_tool
+    if any(h in prompt_folded for h in TWINS_REASONING_HINTS) or domain in ("jackson", "jones", "niobe"):
+        return "reasoning", preferred_chat_tool
+    if domain == "cypher":
+        return "code", preferred_chat_tool
+    if domain in ("brown", "merovingian") or any(h in prompt_folded for h in TWINS_CREATIVE_HINTS):
+        return "creative", preferred_chat_tool
+    if execution_mode == "parallel":
+        return "fast", preferred_chat_tool
+    return "auto", preferred_chat_tool
+
+
+def _provider_has_available_tokens(
+    provider: dict[str, Any],
+    quota_state: dict[str, Any],
+    now_utc: datetime,
+) -> tuple[bool, str]:
+    """Check whether a registered provider still has available tokens (not exhausted or over limit)."""
+    if not provider.get("enabled", True):
+        return False, "disabled"
+    pid = str(provider.get("id") or "")
+    pstate = quota_state.get(pid) if isinstance(quota_state.get(pid), dict) else {}
+
+    exhausted_until_raw = str(pstate.get("exhausted_until") or "").strip()
+    if exhausted_until_raw:
+        try:
+            until_dt = datetime.fromisoformat(exhausted_until_raw.replace("Z", "+00:00"))
+            if until_dt > now_utc:
+                return False, f"cooldown_until:{exhausted_until_raw}"
+        except ValueError:
+            pass
+
+    quota_cfg = provider.get("quota") if isinstance(provider.get("quota"), dict) else {}
+    token_limit = int(quota_cfg.get("token_limit") or 0)
+    tokens_used = int(pstate.get("tokens_used") or 0)
+    if token_limit > 0:
+        remaining = token_limit - tokens_used
+        if remaining <= 0:
+            return False, f"limit_reached:{tokens_used}/{token_limit}"
+        return True, f"remaining={remaining}/{token_limit}"
+
+    return True, f"used={tokens_used}/unlimited"
+
+
+def assess_twins_model_routing(
+    prompt: str,
+    prompt_folded: str,
+    domain: str,
+    execution_mode: str,
+    tier_compact: dict[str, Any],
+    neo_alerts: list[str],
+    data_dir: Path,
+) -> dict[str, Any]:
+    """Twins L3: select an external provider/model with remaining tokens under Oracle+Trinity governance."""
+    if neo_alerts:
+        return {
+            "offload": False,
+            "agent": "twins",
+            "provider_id": "",
+            "mcp_server": "",
+            "transport": "",
+            "tool": "",
+            "activity_type": "",
+            "recommended_model": "",
+            "quota_status": "",
+            "fallback_providers": [],
+            "reason": "suppressed_by_neo_alert",
+        }
+
+    reasons: list[str] = []
+    if any(h in prompt_folded for h in TWINS_EXPLICIT_HINTS):
+        reasons.append("explicit_offload")
+    if any(h in prompt_folded for h in TWINS_HEAVY_TASK_HINTS):
+        reasons.append("heavy_inference")
+    if int(tier_compact.get("usage_pct", 0)) >= TWINS_CONTEXT_PCT_THRESHOLD:
+        reasons.append("context_pressure")
+    if len(prompt) >= TWINS_LONG_PROMPT_CHARS:
+        reasons.append("long_prompt")
+
+    if not reasons:
+        return {
+            "offload": False,
+            "agent": "twins",
+            "provider_id": "",
+            "mcp_server": "",
+            "transport": "",
+            "tool": "",
+            "activity_type": "",
+            "recommended_model": "",
+            "quota_status": "",
+            "fallback_providers": [],
+            "reason": "local_lightweight",
+        }
+
+    activity_type, tool = _classify_twins_activity(prompt, prompt_folded, domain, execution_mode)
+    providers, _ = _load_twins_provider_catalog()
+    if not providers:
+        return {
+            "offload": False,
+            "agent": "twins",
+            "provider_id": "",
+            "mcp_server": "",
+            "transport": "",
+            "tool": tool,
+            "activity_type": activity_type,
+            "recommended_model": "",
+            "quota_status": "no_providers_registered",
+            "skipped_providers": [],
+            "fallback_providers": ["hydrogen:default"],
+            "reason": "no_external_providers_configured",
+        }
+
+    quota_state = read_json_safe(data_dir / "twins_quota_state.json", {})
+    if not isinstance(quota_state, dict):
+        quota_state = {}
+    now_utc = datetime.now(timezone.utc)
+
+    eligible: list[tuple[dict[str, Any], str, str]] = []
+    skipped: list[str] = []
+    for prov in providers:
+        ok, status_lbl = _provider_has_available_tokens(prov, quota_state, now_utc)
+        if not ok:
+            skipped.append(f"{prov.get('id')}({status_lbl})")
+            continue
+        models_map = prov.get("models_by_activity") if isinstance(prov.get("models_by_activity"), dict) else {}
+        model_id = str(models_map.get(activity_type) or models_map.get("auto") or "").strip()
+        if not model_id:
+            skipped.append(f"{prov.get('id')}(no_model_for:{activity_type})")
+            continue
+        eligible.append((prov, model_id, status_lbl))
+
+    if not eligible:
+        return {
+            "offload": False,
+            "agent": "twins",
+            "provider_id": "",
+            "mcp_server": "",
+            "transport": "",
+            "tool": tool,
+            "activity_type": activity_type,
+            "recommended_model": "",
+            "quota_status": "all_external_exhausted",
+            "skipped_providers": skipped,
+            "fallback_providers": ["hydrogen:default"],
+            "reason": "no_provider_with_tokens",
+        }
+
+    chosen_prov, chosen_model, chosen_quota = eligible[0]
+    fallbacks = [f"{p.get('id')}:{m}" for p, m, _ in eligible[1:]] + ["hydrogen:default"]
+    chosen_pid = str(chosen_prov.get("id") or "")
+    chosen_state = quota_state.get(chosen_pid) if isinstance(quota_state.get(chosen_pid), dict) else {}
+    cypher_channel = domain == "cypher" or activity_type in ("code", "reasoning")
+    return {
+        "offload": True,
+        "agent": "twins",
+        "provider_id": chosen_pid,
+        "mcp_server": str(chosen_prov.get("mcp_server") or ""),
+        "transport": str(chosen_prov.get("transport") or "mcp"),
+        "tool": tool,
+        "activity_type": activity_type,
+        "recommended_model": chosen_model,
+        "quota_status": chosen_quota,
+        "cypher_feedback_channel": cypher_channel,
+        "cypher_feedback_errors": int(chosen_state.get("cypher_feedback_errors") or 0),
+        "skipped_providers": skipped,
+        "fallback_providers": fallbacks,
+        "reason": ",".join(reasons),
+    }
+
+
+def build_oracle_twins_inventory(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """Give Oracle (L1) full visibility over all Twins-integrated models/agents alongside IDE defaults."""
+    providers, _ = _load_twins_provider_catalog()
+    quota_state = read_json_safe(data_dir / "twins_quota_state.json", {})
+    if not isinstance(quota_state, dict):
+        quota_state = {}
+    now_utc = datetime.now(timezone.utc)
+
+    visible_providers: list[dict[str, Any]] = []
+    unique_models: list[str] = []
+    seen_models: set[str] = set()
+    for prov in providers:
+        ok, status_lbl = _provider_has_available_tokens(prov, quota_state, now_utc)
+        models_map = prov.get("models_by_activity") if isinstance(prov.get("models_by_activity"), dict) else {}
+        avail_list = prov.get("available_models") if isinstance(prov.get("available_models"), list) else []
+        prov_models: list[str] = []
+        for m in (*models_map.values(), *avail_list):
+            ms = str(m or "").strip()
+            if ms and ms not in prov_models:
+                prov_models.append(ms)
+            if ms and ms not in seen_models:
+                seen_models.add(ms)
+                unique_models.append(ms)
+        visible_providers.append(
+            {
+                "id": str(prov.get("id") or ""),
+                "display_name": str(prov.get("display_name") or prov.get("id") or ""),
+                "transport": str(prov.get("transport") or "mcp"),
+                "mcp_server": str(prov.get("mcp_server") or ""),
+                "available": ok,
+                "quota_status": status_lbl,
+                "models_by_activity": models_map,
+                "models": prov_models,
+            }
+        )
+
+    user_default_model = str(
+        payload.get("modelName")
+        or payload.get("model")
+        or payload.get("defaultModel")
+        or "carbon:default"
+    ).strip() or "carbon:default"
+
+    integrated_agents = _load_twins_integrated_agents()
+    return {
+        "user_default_model": user_default_model,
+        "user_standard_models": [user_default_model, "hydrogen:default"],
+        "providers": visible_providers,
+        "models": unique_models,
+        "agents": integrated_agents,
+    }
+
+
+def oracle_select_best_model(
+    prompt: str,
+    prompt_folded: str,
+    domain: str,
+    execution_mode: str,
+    neo_alerts: list[str],
+    twins_offload: dict[str, Any],
+    data_dir: Path,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Oracle L1: compare Twins-integrated models/agents with IDE default tiers and select the best model."""
+    inventory = build_oracle_twins_inventory(data_dir, payload)
+    activity_type, tool = _classify_twins_activity(prompt, prompt_folded, domain, execution_mode)
+    user_default = inventory["user_default_model"]
+
+    best_twins_provider = ""
+    best_twins_model = ""
+    best_twins_mcp = ""
+    best_twins_quota = ""
+    for prov in inventory["providers"]:
+        if not prov["available"]:
+            continue
+        mmap = prov["models_by_activity"]
+        candidate = str(mmap.get(activity_type) or mmap.get("auto") or "").strip()
+        if candidate:
+            best_twins_provider = prov["id"]
+            best_twins_model = candidate
+            best_twins_mcp = prov["mcp_server"]
+            best_twins_quota = prov["quota_status"]
+            break
+
+    if neo_alerts:
+        selected_model = user_default
+        selected_source = "user_default"
+        strategy = "security_hold_local"
+    elif twins_offload.get("offload") and twins_offload.get("recommended_model"):
+        selected_model = str(twins_offload["recommended_model"])
+        selected_source = f"twins:{twins_offload.get('provider_id')}"
+        strategy = "twins_routed"
+    elif activity_type in ("embeddings", "rerank") and best_twins_model:
+        selected_model = best_twins_model
+        selected_source = f"twins:{best_twins_provider}"
+        strategy = "twins_specialized"
+    elif best_twins_model:
+        selected_model = user_default
+        selected_source = "user_default"
+        strategy = "user_default_with_twins_option"
+    else:
+        selected_model = user_default
+        selected_source = "user_default"
+        strategy = "user_default_only"
+
+    return {
+        "owner": "oracle",
+        "activity_type": activity_type,
+        "tool": tool,
+        "user_default_model": user_default,
+        "selected_model": selected_model,
+        "selected_source": selected_source,
+        "recommended_twins_provider": best_twins_provider,
+        "recommended_twins_mcp": best_twins_mcp,
+        "recommended_twins_model": best_twins_model,
+        "recommended_twins_quota": best_twins_quota,
+        "strategy": strategy,
+        "visible_providers": [p["id"] for p in inventory["providers"]],
+        "visible_models": inventory["models"],
+        "visible_agents": inventory["agents"],
+        "models_count": len(inventory["models"]),
+        "agents_count": len(inventory["agents"]),
+    }
+
+
+def _extract_mcp_invocation(tool_name: str, args: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
+    """Extract (server_name, tool_used, call_args) across Antigravity, Claude Code (mcp__srv__tool), and generic IDEs."""
+    low = tool_name.strip().lower()
+    if low == "call_mcp_tool":
+        srv = str(args.get("ServerName") or args.get("server_name") or "").strip()
+        t_used = str(args.get("ToolName") or args.get("tool_name") or "").strip()
+        raw_ca = args.get("Arguments")
+        if isinstance(raw_ca, str):
+            try:
+                ca = json.loads(raw_ca)
+            except Exception:
+                ca = {}
+        elif isinstance(raw_ca, dict):
+            ca = raw_ca
+        else:
+            ca = {}
+        return srv, t_used, ca if isinstance(ca, dict) else {}
+
+    if low.startswith("mcp__"):
+        parts = tool_name.split("__")
+        if len(parts) >= 3:
+            return parts[1].strip(), "__".join(parts[2:]).strip(), args
+
+    srv = str(args.get("mcp_server") or args.get("server_name") or "").strip()
+    if srv:
+        return srv, tool_name, args
+    return "", "", {}
+
+
+def _record_twins_provider_usage(
+    data_dir: Path,
+    tool_name: str,
+    args: dict[str, Any],
+    payload: dict[str, Any],
+    err: str,
+    conv_id: str = "default",
+    domain: str = "cypher",
+    learned: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None,
+) -> tuple[bool, str]:
+    """Update Twins quota state and emit Twins<->Cypher feedback when a registered external provider is invoked."""
+    server_name, tool_used, call_args = _extract_mcp_invocation(tool_name, args)
+    if not server_name:
+        return False, ""
+
+    providers, default_cooldown = _load_twins_provider_catalog()
+    matched = next(
+        (
+            p
+            for p in providers
+            if str(p.get("mcp_server") or "") == server_name or str(p.get("id") or "") == server_name
+        ),
+        None,
+    )
+    if matched is None:
+        return False, ""
+
+    pid = str(matched["id"])
+    quota_path = data_dir / "twins_quota_state.json"
+    quota_state = read_json_safe(quota_path, {})
+    if not isinstance(quota_state, dict):
+        quota_state = {}
+    pstate = quota_state.get(pid) if isinstance(quota_state.get(pid), dict) else {}
+
+    out_parts: list[str] = []
+    for k in ("output", "stdout", "tool_response", "toolResult", "result", "response", "content"):
+        v = payload.get(k)
+        if v is None:
+            continue
+        out_parts.append(json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else str(v))
+    out_text = "\n".join(out_parts)
+    combined = f"{err}\n{out_text}"
+
+    tokens_delta = 0
+    m_usage = TWINS_USAGE_RE.search(out_text)
+    if m_usage:
+        if m_usage.group(1):
+            tokens_delta = int(m_usage.group(1))
+        elif m_usage.group(2) and m_usage.group(3):
+            tokens_delta = int(m_usage.group(2)) + int(m_usage.group(3))
+        elif m_usage.group(4) and m_usage.group(5):
+            tokens_delta = int(m_usage.group(4)) + int(m_usage.group(5))
+
+    pstate["calls"] = int(pstate.get("calls") or 0) + 1
+    pstate["tokens_used"] = int(pstate.get("tokens_used") or 0) + tokens_delta
+    pstate["last_used"] = utc_now()
+    model_used = str(call_args.get("model") or "").strip()
+    if not model_used:
+        m_mod = re.search(r"model:\s*([A-Za-z0-9._:/-]+)", out_text)
+        if m_mod:
+            model_used = m_mod.group(1).strip()
+    if model_used:
+        pstate["last_model"] = model_used
+        models_stat = pstate.get("models") if isinstance(pstate.get("models"), dict) else {}
+        m_entry = models_stat.get(model_used) if isinstance(models_stat.get(model_used), dict) else {}
+        m_entry["calls"] = int(m_entry.get("calls") or 0) + 1
+        m_entry["tokens_used"] = int(m_entry.get("tokens_used") or 0) + tokens_delta
+        m_entry["last_used"] = pstate["last_used"]
+        if tool_used:
+            m_entry["last_tool"] = tool_used
+        models_stat[model_used] = m_entry
+        pstate["models"] = models_stat
+
+    quota_hit = bool(TWINS_QUOTA_ERROR_RE.search(combined))
+    if quota_hit:
+        until = (datetime.now(timezone.utc) + timedelta(minutes=default_cooldown)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        pstate["exhausted_until"] = until
+        pstate["last_error"] = "quota_or_rate_limit"
+
+    if err:
+        pstate["cypher_feedback_errors"] = int(pstate.get("cypher_feedback_errors") or 0) + 1
+
+    if err or domain == "cypher":
+        append_jsonl_safe(
+            data_dir / "twins_cypher_feedback.jsonl",
+            {
+                "ts": utc_now(),
+                "conversationId": conv_id,
+                "from": "twins",
+                "to": "cypher",
+                "providerId": pid,
+                "model": model_used,
+                "tokensUsed": tokens_delta,
+                "status": "quota_exhausted" if quota_hit else ("error" if err else "ok"),
+                "error": redact_secrets(err[:400], learned) if err else "",
+                "domainController": domain,
+            },
+        )
+
+    quota_state[pid] = pstate
+    write_json_safe(quota_path, quota_state)
+    return True, pid
+
+
 def load_session_state(data_dir: Path, conv_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
     state_path = data_dir / "tank_state.json"
     all_state = read_json_safe(state_path, {})
@@ -1549,12 +2117,33 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         bool(tank_collectors["spawn_collectors"]),
         payload,
     )
+    twins_offload = assess_twins_model_routing(
+        prompt,
+        fold_accents(prompt),
+        domain,
+        execution_mode,
+        tier_compact,
+        neo_alerts,
+        data_dir,
+    )
+    oracle_model_decision = oracle_select_best_model(
+        prompt,
+        fold_accents(prompt),
+        domain,
+        execution_mode,
+        neo_alerts,
+        twins_offload,
+        data_dir,
+        payload,
+    )
 
     conv["domainController"] = domain
     conv["section"] = section
     conv["executionMode"] = execution_mode
     conv["parallelTrackCount"] = len(parallel_tracks) if execution_mode == "parallel" else 0
     conv["tankCollectorScouts"] = int(tank_collectors["recommended_scouts"])
+    conv["twinsOffloadRecommended"] = bool(twins_offload["offload"])
+    conv["oracleSelectedModel"] = str(oracle_model_decision["selected_model"])
     conv["activeFrameworkSkills"] = active_skills
     conv["hasRoutedTurn"] = True
     conv["handoffCount"] = tank_comms["handoff_count"]
@@ -1576,6 +2165,8 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
             "parallelTracks": parallel_tracks if execution_mode == "parallel" else [],
             "tankCollectors": tank_collectors,
             "tierCompaction": tier_compact,
+            "twinsOffload": twins_offload,
+            "oracleModelDecision": oracle_model_decision,
             "activeFrameworkSkills": active_skills,
             "neoAlerts": neo_alerts,
             "inventoryMissing": inventory_missing,
@@ -1589,10 +2180,58 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         f"tier=Carbon(L0-L3)->Hydrogen(L4, loop<={tier_compact['verification_loop_max']}) | "
         f"compact={tier_compact['usage_pct']}%/{tier_compact['threshold_pct']}% | "
         f"L1 Oracle+Architect->mode={execution_mode}, domain={domain}, section={section}, "
+        f"best_model={oracle_model_decision['selected_model']} ({oracle_model_decision['selected_source']}), "
         f"candidatos={', '.join(triage.get('selected_aliases', [])) or 'nenhum específico'}{skills_suffix} | "
         f"L2 Trinity+Morpheus(Forçam execução correta/melhoria L4) | "
         f"L3 Coordenador({domain}): {CONTROLLER_GUIDELINES.get(domain, '')}"
     ]
+    if oracle_model_decision.get("visible_providers"):
+        models_catalog_txt = ", ".join(oracle_model_decision.get("visible_models") or []) or "nenhum"
+        agents_catalog_txt = ", ".join(oracle_model_decision.get("visible_agents") or []) or "nenhum"
+        twins_alt_txt = (
+            f" | alternativa_twins={oracle_model_decision['recommended_twins_provider']}:{oracle_model_decision['recommended_twins_model']} "
+            f"({oracle_model_decision['recommended_twins_quota']})"
+            if oracle_model_decision.get("recommended_twins_model")
+            else ""
+        )
+        lines.append(
+            f"[ORACLE L1 — MODEL & AGENT CATALOG] atividade={oracle_model_decision['activity_type']} | "
+            f"melhor_modelo={oracle_model_decision['selected_model']} ({oracle_model_decision['selected_source']}, estrategia={oracle_model_decision['strategy']}) | "
+            f"padrao_ide={oracle_model_decision['user_default_model']} + hydrogen:default"
+            f"{twins_alt_txt} | modelos_twins({oracle_model_decision['models_count']})=[{models_catalog_txt}] | "
+            f"agentes_twins({oracle_model_decision['agents_count']})=[{agents_catalog_txt}]."
+        )
+    if twins_offload["offload"]:
+        fb_txt = ", ".join(twins_offload.get("fallback_providers") or ["hydrogen:default"])
+        route_hdr = (
+            "Oracle+Trinity->Tank+Cypher"
+            if twins_offload.get("cypher_feedback_channel")
+            else "Oracle+Trinity->Tank"
+        )
+        cypher_note = (
+            " Valide a saída técnica com Cypher (Ponytail/TDD) e devolva feedback de qualidade/conector ao Twins."
+            if twins_offload.get("cypher_feedback_channel")
+            else ""
+        )
+        transport_desc = (
+            f"MCP `{twins_offload['mcp_server']}`, tool=`{twins_offload['tool']}`"
+            if twins_offload.get("mcp_server")
+            else f"transport=`{twins_offload.get('transport', 'external')}`, tool=`{twins_offload['tool']}`"
+        )
+        lines.append(
+            f"[TWINS L3 — MODEL ROUTING | {route_hdr}] Atividade={twins_offload['activity_type']} | "
+            f"provedor={twins_offload['provider_id']} ({twins_offload['quota_status']}) | "
+            f"{transport_desc}, model=`{twins_offload['recommended_model']}` | "
+            f"gatilho={twins_offload['reason']} | fallback=[{fb_txt}]. "
+            "Troque payloads enxutos via Tank respeitando economia (Oracle), coerência/guardrails (Trinity) e sanitização Neo L0."
+            + cypher_note
+        )
+    elif twins_offload.get("reason") == "no_provider_with_tokens":
+        lines.append(
+            f"[TWINS L3 — QUOTA FALLBACK | Oracle+Trinity->Tank] Nenhum provedor externo com tokens disponíveis para "
+            f"atividade={twins_offload['activity_type']} (ignorados: {', '.join(twins_offload.get('skipped_providers') or [])}). "
+            "Aplique fallback transparente para Hydrogen (tier econômico local da IDE)."
+        )
     if tier_compact["needs_compaction"]:
         lines.append(
             f"[ARCHMATRIX COMPACT GATE] Uso de contexto em {tier_compact['usage_pct']}% "
@@ -1838,6 +2477,19 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
     learned = load_learned_signatures(matrix_root, data_dir)
     tool_delta_tokens = max(32, (len(json.dumps(args, ensure_ascii=False)) + len(str(payload.get("output") or ""))) // 4)
     conv["estimatedContextTokens"] = int(conv.get("estimatedContextTokens", 0)) + tool_delta_tokens
+    twins_offload_used, twins_provider_id = _record_twins_provider_usage(
+        data_dir,
+        tool_name,
+        args,
+        payload,
+        err,
+        conv_id=conv_id,
+        domain=str(conv.get("domainController") or "cypher"),
+        learned=learned,
+    )
+    if twins_offload_used:
+        conv["twinsOffloadCount"] = int(conv.get("twinsOffloadCount", 0)) + 1
+        conv["lastTwinsProvider"] = twins_provider_id
 
     cwd = str(payload.get("cwd") or "")
     touched_matrix = False

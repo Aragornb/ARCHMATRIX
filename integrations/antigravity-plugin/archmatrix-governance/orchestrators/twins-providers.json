@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0.0",
+  "scope": "ide-agnostic",
+  "description": "Catálogo genérico e opt-in de provedores externos gerenciados pelo agente L3 Twins. Armazena apenas metadados e referências de credenciais (env/cofre do SO), nunca chaves de API em texto puro. Cadastre seus provedores em ~/.archmatrix/twins-providers.json (ou defina ARCHMATRIX_TWINS_PROVIDERS_PATH).",
+  "governance": {
+    "token_economy_owner": "oracle",
+    "oracle_full_visibility": true,
+    "oracle_model_selection": true,
+    "guardrails_owner": "trinity",
+    "comms_bus": "tank",
+    "engineering_feedback_partner": "cypher",
+    "security_gate": "neo",
+    "permissions_gate": "keymaster",
+    "fallback_tier": "hydrogen"
+  },
+  "default_cooldown_minutes": 60,
+  "integrated_agents": [
+    "twins",
+    "oracle",
+    "trinity",
+    "tank",
+    "cypher"
+  ],
+  "providers": [],
+  "provider_templates": [
+    {
+      "id": "example-mcp-router",
+      "display_name": "Example MCP Model Router",
+      "enabled": false,
+      "priority": 1,
+      "transport": "mcp",
+      "mcp_server": "your-router-mcp-server",
+      "supported_protocols": [
+        "openai_chat_completions",
+        "openai_responses",
+        "anthropic_messages",
+        "embeddings",
+        "rerank"
+      ],
+      "integrated_agents": [
+        "twins",
+        "tank",
+        "cypher"
+      ],
+      "auth_ref": {
+        "type": "env",
+        "env_var": "YOUR_ROUTER_API_KEY"
+      },
+      "quota": {
+        "reset_period": "monthly",
+        "token_limit": 0,
+        "notes": "token_limit=0 significa ilimitado até sinalização de cota/429 pelo provedor."
+      },
+      "models_by_activity": {
+        "fast": "fast-model-id",
+        "code": "coder-model-id",
+        "reasoning": "reasoning-model-id",
+        "long_context": "long-context-model-id",
+        "creative": "creative-model-id",
+        "embeddings": "embeddings-model-id",
+        "rerank": "rerank-model-id",
+        "auto": "auto-model-id"
+      },
+      "available_models": [
+        "auto-model-id",
+        "fast-model-id",
+        "coder-model-id",
+        "reasoning-model-id",
+        "long-context-model-id"
+      ]
+    },
+    {
+      "id": "example-openai-compatible",
+      "display_name": "Example OpenAI-Compatible Gateway",
+      "enabled": false,
+      "priority": 2,
+      "transport": "openai_compatible_http",
+      "base_url": "https://api.example.com/v1",
+      "supported_protocols": [
+        "openai_chat_completions",
+        "embeddings"
+      ],
+      "integrated_agents": [
+        "twins",
+        "tank",
+        "cypher"
+      ],
+      "auth_ref": {
+        "type": "env",
+        "env_var": "OPENAI_COMPAT_API_KEY"
+      },
+      "quota": {
+        "reset_period": "monthly",
+        "token_limit": 1000000
+      },
+      "models_by_activity": {
+        "fast": "fast-model",
+        "code": "code-model",
+        "reasoning": "reasoning-model",
+        "auto": "default-model"
+      }
+    }
+  ]
+}
