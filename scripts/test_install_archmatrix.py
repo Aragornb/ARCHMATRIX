@@ -40,6 +40,7 @@ def run_claude_hook(engine_path: Path, event: str, payload: dict, plugin_data: P
         [sys.executable, str(engine_path), event, "--format", "claude"],
         input=json.dumps(payload, ensure_ascii=False),
         text=True,
+        encoding="utf-8",
         capture_output=True,
         env=env,
         check=True,

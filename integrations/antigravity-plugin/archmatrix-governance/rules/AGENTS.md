@@ -7,16 +7,22 @@ Raiz do repositório ARCHMATRIX: resolvida automaticamente via `ARCHMATRIX_ROOT`
 - **Nível 0 (`Neo` — Topo na Entrada e na Saída):** garante a segurança de todos os agentes e skills (Níveis 1 a 4), auditando prompts/ferramentas na entrada (`PreInvocation`/`PreToolUse`) e resultados finais na saída (`Stop`).
 - **Nível 1 (`Oracle` & `Architect`):** atuam após o `Neo`, otimizando a interação e o catálogo para o Nível 2 via `_registry.json` (`sections`, `triggers`, `token_profile`).
 - **Nível 2 (`Morpheus`, `Trinity` & `Smith`):** forçam a execução correta, contenção e evolução das entidades de Nível 4.
-- **Nível 3 (`Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`, `Bugs`, `Tank`, `Keymaster`):** coordenam diretamente a execução, QA, handoff e permissões do Nível 4.
+- **Nível 3 (`Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`, `Bugs`, `Tank`, `Keymaster`):** coordenam diretamente a execução, QA, handoff e permissões do Nível 4. Têm permissão para **criar e eliminar skills e agentes de Nível 4** (`.agents/skills/`, `.agents/agents/` no projeto ou seções temáticas `plugins/<secao>/skill-###` e `agents/<secao>/agent-###` na ARCHMATRIX) conforme o contexto de cada projeto, **sempre solicitando autorização explícita ao usuário e informando o motivo de cada criação ou exclusão** antes de executar (preservando `core/` intocado).
 - **Conectividade Transversal:** `Morpheus` e `Architect` comunicam-se com todos os níveis (0 a 4) exclusivamente através do barramento **`Tank`** + **`Keymaster`**.
+- **Economia de Tokens & Tiering (`orchestrators/` vs `executors/` vs `memory/`):**
+  - **Orquestradores (Níveis 0–3 — `Carbon`):** planejam, validam segurança (`Neo`), roteiam via `_registry.json` (`Oracle`/`Architect`) e governam (`Morpheus`/`Trinity`/`Smith`/`Tank`) sem pré-carregar `SKILL.md`/`AGENT.md`/`lessons-learned.md`.
+  - **Executores (Nível 4 & Coletores — `Hydrogen`):** executam tarefas e coletas em modelos leves (`Hydrogen`/`flash`) com **loop de verificação limitado a 3 ciclos** (*Executar → Verificar → Corrigir*), escalando ao `Carbon` (`Morpheus` + `Bugs`) apenas se esgotar 3 tentativas.
+  - **Auto-Compactação (`memory/`):** compactar com `Handoff.md` + `/compact` ao atingir **40%** da sessão padrão ou **60%** em tarefas grandes/multi-trilha (`[ARCHMATRIX COMPACT GATE]`), mantendo a autoaprimoração das skills sob demanda com `Morpheus`.
 
-## 2. Delegação Paralela (*Fan-Out / Fan-In*)
+## 2. Delegação Paralela (*Fan-Out / Fan-In*) e Coletores L4 do `Tank`
 - Quando a solicitação envolver 2+ subtarefas independentes (ou quando o hook emitir `[ARCHMATRIX PARALLEL DISPATCH]` com `Neo=OK`), dispare agentes e skills em paralelo no mesmo turno (`invoke_subagent` simultâneo para 2–4 trilhas ou `run_workflow` com `parallel(...)` para lotes maiores), aplicando isolamento de escrita (`Keymaster`: arquivos disjuntos ou `Workspace: "share"`/`"branch"`), consolidação no `Tank` (*Fan-In*) e saída única pelo `Neo` (consulte `matrix-parallel-dispatch`).
+- **Alívio de carga do `Tank` (`[TANK L3 — L4 COLLECTOR SCOUTS]`):** em projetos médios/grandes ou coleta cruzada intensa entre pasta do projeto, skills e agentes, o `Tank` pode criar e gerenciar de 2 a 4 **agentes L4 efêmeros somente leitura** (`EnableWriteTools: false`, `Workspace: "inherit"`) que coletam informações em paralelo em fatias disjuntas e retornam pacotes SIPOC enxutos para transferência ágil entre camadas.
 
-## 3. Skills Recomendadas por Padrão (`ponytail`, `skill-inspector`, `unslop`)
+## 3. Skills Recomendadas por Padrão (`handoff`, `ponytail`, `skill-inspector`, `unslop`)
+- **`handoff` (`Handoff.md` — `Tank` L3):** ativo por padrão em **todos os projetos** sempre que iniciar, criar ou abrir um projeto (folder). Analisa a conversa anterior da pasta, gera/atualiza `Handoff.md` na raiz do projeto com os 6 itens obrigatórios (**1. Objetivo**, **2. Onde paramos**, **3. Arquivos utilizados**, **4. O que mudou**, **5. O que falhou e porque**, **6. Qual o próximo passo**), limpa a conversa (`/compact` ou nova sessão limpa) e usa o `Handoff.md` como contexto atualizado.
 - **`ponytail` (`Cypher` L3):** recomendado por padrão em tarefas de código/scripts/arquitetura (menor mudança completa, zero *bloat*, reuso de stdlib/helpers existentes, verificação em lógica não trivial).
 - **`skill-inspector` / NVIDIA SkillSpector (`Neo` L0 + `Morpheus` L2 + `Cypher` L3):** portão obrigatório em toda pesquisa, importação ou auditoria de skills/plugins externos (`--no-llm` por padrão, leitura estática sem executar scripts do alvo, veredito `APPROVE`/`CAUTION`/`REJECT`).
-- **`unslop` (`Merovingian` L3 + Frontend):** recomendado por padrão em criação, revisão ou redesign de UI/dashboards/landing pages (*quiet chrome*, direção autoral, 1 elemento focal).
+- **`unslop` (`Merovingian` L3 + Frontend):** recomendado por padrão em criação, revisão ou redesign de UI/dashboards/landing pages (*quiet chrome*, direção autoral, 1 elemento focal e polimento em 9 passos).
 
 ## 4. Protocolo de Aprendizado Contínuo e Pesquisa Segura (`Morpheus` + `Bugs`)
 - **Quem aprende é a própria Skill ou Agente designado (Nível 4)** (`knowledge/lessons-learned.md` + `manifest.json`), forçado pelo `Morpheus` após erros, correções ou feedback do `Bugs` (`matrix-learning-protocol`).

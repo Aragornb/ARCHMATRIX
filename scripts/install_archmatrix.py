@@ -302,6 +302,7 @@ def verify_autonomy(root: Path, home: Path, engine_path: Path) -> dict[str, Any]
             [sys.executable, str(engine_path), event],
             input=json.dumps(payload, ensure_ascii=False),
             text=True,
+            encoding="utf-8",
             capture_output=True,
             env=env,
             check=True,

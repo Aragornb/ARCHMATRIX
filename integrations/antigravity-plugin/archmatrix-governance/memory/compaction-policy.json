@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "role": "memory",
+  "auto_compaction": {
+    "enabled": true,
+    "standard_session_pct": 40,
+    "large_task_pct": 60,
+    "default_context_budget_tokens": 200000,
+    "handoff_file": "Handoff.md",
+    "command": "/compact"
+  },
+  "morpheus_memory": {
+    "lazy_load": true,
+    "per_entity_file": "knowledge/lessons-learned.md",
+    "neo_knowledge_dir": "core/level-0-security/neo-knowledge"
+  }
+}

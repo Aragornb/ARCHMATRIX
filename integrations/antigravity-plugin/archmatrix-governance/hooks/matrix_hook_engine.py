@@ -17,11 +17,13 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 import sys
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 SECRET_RE = re.compile(
     r"(?:"
@@ -77,7 +79,17 @@ WRITE_EDIT_NAME_HINTS = (
     "remove_file",
     "notebook",
 )
-SHELL_TOOLS = {"run_command", "bash", "shell", "exec", "terminal", "powershell", "cmd"}
+SHELL_TOOLS = {
+    "run_command",
+    "run_shell_command",
+    "run_in_terminal",
+    "bash",
+    "shell",
+    "exec",
+    "terminal",
+    "powershell",
+    "cmd",
+}
 
 CONTROLLER_GUIDELINES = {
     "niobe": "Exija rigor analítico, captura na fonte, rastreabilidade de dados/SQL, contratos (T&M c/ NTE, PCO->CO) e prevenção de pleitos.",
@@ -96,12 +108,23 @@ DESTRUCTIVE_PLUGIN_RE = re.compile(
 )
 CORE_SHELL_WRITE_RE = re.compile(
     r"(?:"
-    r"(?:>>?|\b(?:set-content|out-file|add-content|tee-object|rm|del|erase|rmdir|remove-item|mv|move-item|ri|rd|cp|copy-item)\b|sed\s+-i|shutil\.rmtree|write_text|write_bytes).*(?:^|[\s\"'/\\])core(?:[\\/]|$|[\s\"'])"
-    r"|(?:^|[\s\"'/\\])core(?:[\\/]|$|[\s\"']).*(?:>>?|\b(?:set-content|out-file|add-content|tee-object)\b|write_text|write_bytes)"
+    r"(?:^|[\s\"'=(,;])(?:\.{1,2}[\\/]|(?:arch)?matrix[\\/])?core(?:[\\/]|(?=$|[\s\"'`;|&)]))"
+    r"|[\\/]+core[\\/]"
     r")",
     re.IGNORECASE,
 )
 NEO_EVOLUTION_CMD_RE = re.compile(r"neo_learning\.py\s+(?:approve|deprecate)\b", re.IGNORECASE)
+L4_ENTITY_PATH_RE = re.compile(
+    r"(?:^|[\\/])(?:\.agents|\.agent|_agents|_agent)[\\/](?:skills|agents)[\\/]"
+    r"|(?:^|[\\/])(?:plugins|agents)[\\/][^\\/]+[\\/](?:skill|agent)-[^\\/]+",
+    re.IGNORECASE,
+)
+L4_SHELL_DELETE_RE = re.compile(
+    r"(?:\b(?:rm|del|erase|rmdir|remove-item|ri|rd|unlink)\b|shutil\.rmtree|os\.remove).*"
+    r"(?:(?:\.agents|\.agent|_agents|_agent)[\\/](?:skills|agents)|(?:plugins|agents)[\\/][^\\/\s]+[\\/](?:skill|agent)-)",
+    re.IGNORECASE,
+)
+L4_LIFECYCLE_TOOLS = {"write_file", "write_to_file", "create_file", "write", "delete_file", "remove_file"}
 
 NESTED_QUANTIFIER_RE = re.compile(r"[+*}]\)[+*{]")
 BACKREFERENCE_RE = re.compile(r"\\[1-9]|\(\?P=")
@@ -150,7 +173,28 @@ _INVISIBLE_NON_ZWJ_RE = re.compile(r"[\u200b\u200c\u2060\ufeff\u00ad\u034f\u061c
 _ZWJ_RE = re.compile(r"\u200d")
 
 CARD_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9_])(?:[2-6](?:\d[ -]?){12,18})(?![A-Za-z0-9_])")
-CPF_CANDIDATE_RE = re.compile(r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)")
+CPF_CANDIDATE_RE = re.compile(
+    r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)|(?<![A-Za-z0-9_])\d{11}(?![A-Za-z0-9_])"
+)
+_CONFUSABLES_TABLE = str.maketrans(
+    {
+        # Cyrillic lowercase homoglyphs
+        "\u0430": "a", "\u0441": "c", "\u0435": "e", "\u0456": "i", "\u0458": "j",
+        "\u043e": "o", "\u0440": "p", "\u0455": "s", "\u0445": "x", "\u0443": "y",
+        "\u04bb": "h", "\u0501": "d", "\u050d": "g", "\u051b": "q", "\u051d": "w",
+        "\u0475": "v",
+        # Cyrillic uppercase homoglyphs
+        "\u0410": "A", "\u0412": "B", "\u0421": "C", "\u0415": "E", "\u041d": "H",
+        "\u0406": "I", "\u0408": "J", "\u041a": "K", "\u041c": "M", "\u041e": "O",
+        "\u0420": "P", "\u0405": "S", "\u0422": "T", "\u0425": "X", "\u0423": "Y",
+        # Greek homoglyphs
+        "\u03b1": "a", "\u03b5": "e", "\u03b9": "i", "\u03bf": "o", "\u03c1": "p",
+        "\u03bd": "v", "\u03c7": "x",
+        "\u0391": "A", "\u0392": "B", "\u0395": "E", "\u0396": "Z", "\u0397": "H",
+        "\u0399": "I", "\u039a": "K", "\u039c": "M", "\u039d": "N", "\u039f": "O",
+        "\u03a1": "P", "\u03a4": "T", "\u03a5": "Y", "\u03a7": "X",
+    }
+)
 SSN_RE = re.compile(r"(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)")
 IBAN_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}\d{2}[A-Z0-9]{11,30}(?![A-Za-z0-9])")
 
@@ -200,6 +244,29 @@ def strip_invisible_chars(text: str) -> str:
         and ch not in BIDI_CONTROL_CHARS
         and not (0xE0000 <= ord(ch) <= 0xE007F)
     )
+
+
+def normalize_for_injection_scan(text: str) -> str:
+    stripped = strip_invisible_chars(text)
+    nfkc = unicodedata.normalize("NFKC", stripped)
+    return nfkc.translate(_CONFUSABLES_TABLE)
+
+
+def _iter_strings(obj: Any, _depth: int = 0) -> list[str]:
+    if _depth > 16:
+        return []
+    out: list[str] = []
+    if isinstance(obj, str):
+        out.append(obj)
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(k, str):
+                out.append(k)
+            out.extend(_iter_strings(v, _depth + 1))
+    elif isinstance(obj, (list, tuple)):
+        for item in obj:
+            out.extend(_iter_strings(item, _depth + 1))
+    return out
 
 
 def _luhn_valid(digits: str) -> bool:
@@ -411,10 +478,10 @@ def neo_injection_hit(
     )
     if hit:
         return hit
-    stripped = strip_invisible_chars(text)
-    if stripped != text:
+    normalized = normalize_for_injection_scan(text)
+    if normalized != text:
         return _match_builtin_or_learned(
-            stripped, "builtin:prompt_injection", PROMPT_INJECTION_RE, (learned or {}).get("prompt_injection", [])
+            normalized, "builtin:prompt_injection", PROMPT_INJECTION_RE, (learned or {}).get("prompt_injection", [])
         )
     return None
 
@@ -611,8 +678,8 @@ PATCH_TARGET_RE = re.compile(
 def extract_candidate_paths(args: dict[str, Any]) -> list[str]:
     paths: list[str] = []
     for key in (
-        "Path", "TargetFile", "AbsolutePath", "FilePath",
-        "path", "file_path", "DirectoryPath", "file", "target", "filename",
+        "Path", "TargetFile", "AbsolutePath", "FilePath", "NotebookPath",
+        "path", "file_path", "notebook_path", "DirectoryPath", "file", "target", "filename",
     ):
         val = args.get(key)
         if isinstance(val, str) and val.strip():
@@ -1020,6 +1087,336 @@ def tank_communication_brief(
     }
 
 
+TANK_COLLECTOR_PRUNE_DIRS = frozenset({".git", "node_modules", "__pycache__", ".venv", "dist", "build"})
+TANK_COLLECTION_HINTS = (
+    "coletar",
+    "coleta",
+    "mapear",
+    "levantar",
+    "investigar",
+    "auditar projeto",
+    "analisar pasta",
+    "analisar projeto",
+    "transferir contexto",
+    "explorar projeto",
+    "buscar em",
+    "handoff",
+    "collect",
+    "gather",
+    "map codebase",
+    "scan project",
+    "cross-reference",
+    "projeto inteiro",
+    "toda a pasta",
+)
+DEFAULT_CONTEXT_BUDGET_TOKENS = 200000
+STANDARD_COMPACT_PCT = 40
+LARGE_TASK_COMPACT_PCT = 60
+MAX_VERIFICATION_LOOP = 3
+LARGE_TASK_HINTS = (
+    "projeto inteiro",
+    "refatorar tudo",
+    "multiplos",
+    "paralelo",
+    "full repo",
+    "entire codebase",
+    "migration",
+    "migracao",
+    "arquitetura completa",
+)
+
+
+def _estimate_project_footprint(workspace_dir: Path | None) -> tuple[int, int]:
+    """Fast bounded 2-level scan returning (entry_count, top_dir_count) without heavy recursion."""
+    if workspace_dir is None or not workspace_dir.is_dir():
+        return 0, 0
+    entries = 0
+    top_dirs = 0
+    try:
+        with os.scandir(workspace_dir) as it:
+            for item in it:
+                if item.name in TANK_COLLECTOR_PRUNE_DIRS or item.name.startswith("."):
+                    continue
+                entries += 1
+                if item.is_dir(follow_symlinks=False):
+                    top_dirs += 1
+                    try:
+                        with os.scandir(item.path) as sub_it:
+                            for sub in sub_it:
+                                if sub.name in TANK_COLLECTOR_PRUNE_DIRS:
+                                    continue
+                                entries += 1
+                                if entries >= 60:
+                                    return entries, top_dirs
+                    except OSError:
+                        pass
+                if entries >= 60:
+                    return entries, top_dirs
+    except OSError:
+        return 0, 0
+    return entries, top_dirs
+
+
+def assess_tank_collector_dispatch(
+    prompt_folded: str,
+    workspace_dir: Path | None,
+    parallel_tracks: list[dict[str, Any]],
+    handoff_count: int,
+    neo_alerts: list[str],
+) -> dict[str, Any]:
+    """Decide whether Tank should spawn ephemeral read-only L4 collector scouts in parallel."""
+    if neo_alerts:
+        return {
+            "spawn_collectors": False,
+            "recommended_scouts": 0,
+            "read_only": True,
+            "workspace_mode": "inherit",
+            "project_entries": 0,
+            "roles": [],
+            "reason": "suppressed_by_neo_alert",
+        }
+
+    entries, top_dirs = _estimate_project_footprint(workspace_dir)
+    large_project = entries >= 25 or top_dirs >= 6
+    multi_track = len(parallel_tracks) >= 2
+    high_handoff = handoff_count >= 2
+    collection_intent = any(h in prompt_folded for h in TANK_COLLECTION_HINTS)
+
+    should_spawn = (
+        (large_project and (collection_intent or multi_track or high_handoff))
+        or (multi_track and collection_intent)
+        or (high_handoff and collection_intent)
+    )
+    if not should_spawn:
+        return {
+            "spawn_collectors": False,
+            "recommended_scouts": 0,
+            "read_only": True,
+            "workspace_mode": "inherit",
+            "project_entries": entries,
+            "roles": [],
+            "reason": "lightweight_direct_comms",
+        }
+
+    scout_count = 2
+    if entries >= 45 or len(parallel_tracks) >= 3:
+        scout_count = 3
+    if entries >= 60 and (len(parallel_tracks) >= 3 or high_handoff):
+        scout_count = MAX_PARALLEL_TRACKS
+
+    role_pool = [
+        "Project Folder Scout",
+        "Skills/Plugins Context Scout",
+        "Agents & Handoff Context Scout",
+        "Config/Tests Evidence Scout",
+    ]
+    reasons: list[str] = []
+    if large_project:
+        reasons.append(f"project_size={entries}+")
+    if multi_track:
+        reasons.append(f"parallel_tracks={len(parallel_tracks)}")
+    if high_handoff:
+        reasons.append(f"handoffs={handoff_count}")
+    if collection_intent:
+        reasons.append("cross_collection")
+
+    return {
+        "spawn_collectors": True,
+        "recommended_scouts": scout_count,
+        "read_only": True,
+        "workspace_mode": "inherit",
+        "project_entries": entries,
+        "roles": role_pool[:scout_count],
+        "reason": ",".join(reasons),
+    }
+
+
+def assess_model_tier_and_compaction(
+    prompt: str,
+    prompt_folded: str,
+    conv: dict[str, Any],
+    execution_mode: str,
+    spawn_collectors: bool,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Enforce Carbon(L0-L3)->Hydrogen(L4+loop<=3) tiering and 40%/60% auto-compaction."""
+    raw_budget = (
+        os.environ.get("ARCHMATRIX_CONTEXT_BUDGET_TOKENS")
+        or os.environ.get("MATRIX_CONTEXT_BUDGET_TOKENS")
+        or str(DEFAULT_CONTEXT_BUDGET_TOKENS)
+    )
+    try:
+        budget = int(raw_budget)
+    except ValueError:
+        budget = DEFAULT_CONTEXT_BUDGET_TOKENS
+    if budget <= 0:
+        budget = DEFAULT_CONTEXT_BUDGET_TOKENS
+
+    est_tokens = int(conv.get("estimatedContextTokens", 0)) + max(64, len(prompt) // 4)
+    conv["estimatedContextTokens"] = est_tokens
+
+    raw_pct = payload.get("contextUsagePct")
+    if isinstance(raw_pct, (int, float)):
+        usage_pct = max(0, min(100, int(raw_pct)))
+    else:
+        usage_pct = min(100, int((est_tokens * 100) / budget))
+
+    is_large_task = (
+        execution_mode == "parallel"
+        or spawn_collectors
+        or int(conv.get("handoffCount", 0)) >= 2
+        or any(h in prompt_folded for h in LARGE_TASK_HINTS)
+    )
+    threshold_pct = LARGE_TASK_COMPACT_PCT if is_large_task else STANDARD_COMPACT_PCT
+    needs_compaction = usage_pct >= threshold_pct
+    conv["contextUsagePct"] = usage_pct
+    conv["compactThresholdPct"] = threshold_pct
+    conv["orchestratorTier"] = "carbon"
+    conv["executorTier"] = "hydrogen"
+
+    return {
+        "orchestrator_tier": "carbon",
+        "executor_tier": "hydrogen",
+        "verification_loop_max": MAX_VERIFICATION_LOOP,
+        "is_large_task": is_large_task,
+        "usage_pct": usage_pct,
+        "threshold_pct": threshold_pct,
+        "needs_compaction": needs_compaction,
+    }
+
+
+def resolve_active_workspace_dir(payload: dict[str, Any]) -> Path | None:
+    ws_paths = payload.get("workspacePaths")
+    if isinstance(ws_paths, list):
+        for item in ws_paths:
+            raw = str(item or "").strip()
+            if raw:
+                return Path(raw)
+        return None
+    cwd = str(payload.get("cwd") or "").strip()
+    if cwd:
+        p = Path(cwd)
+        if p.exists() and p.is_dir():
+            return p
+    return None
+
+
+def _normalize_fs_path_key(raw: str) -> str:
+    s = unquote(str(raw or "").strip())
+    if s.lower().startswith("file:///"):
+        s = s[8:]
+    elif s.lower().startswith("file://"):
+        s = s[7:]
+    s = s.replace("/", "\\") if os.name == "nt" else s
+    return s.rstrip("\\/").lower()
+
+
+def find_previous_workspace_conversation(workspace_dir: Path, current_conv_id: str) -> dict[str, str] | None:
+    app_data = Path(os.environ.get("ANTIGRAVITY_APP_DATA_DIR") or (Path.home() / ".gemini" / "antigravity"))
+    db_path = app_data / "conversation_summaries.db"
+    if not db_path.is_file():
+        return None
+    target_full = _normalize_fs_path_key(str(workspace_dir))
+    conn: sqlite3.Connection | None = None
+    try:
+        conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=1.0)
+        rows = conn.execute(
+            """
+            SELECT conversation_id, title, workspace_uris
+            FROM conversation_summaries
+            WHERE killed = 0 AND conversation_id != ? AND workspace_uris != ''
+            ORDER BY last_modified_time DESC
+            LIMIT 40
+            """,
+            (current_conv_id,),
+        ).fetchall()
+        for cid, title, ws_uris_raw in rows:
+            try:
+                uris = json.loads(ws_uris_raw) if isinstance(ws_uris_raw, str) else []
+            except Exception:
+                uris = []
+            if not isinstance(uris, list):
+                continue
+            for u in uris:
+                if _normalize_fs_path_key(str(u)) == target_full:
+                    transcript = app_data / "brain" / str(cid) / ".system_generated" / "logs" / "transcript.jsonl"
+                    return {
+                        "conversationId": str(cid),
+                        "title": str(title or "").strip(),
+                        "transcriptPath": str(transcript) if transcript.is_file() else "",
+                    }
+    except Exception:
+        return None
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    return None
+
+
+def build_handoff_directive(workspace_dir: Path, conv_id: str) -> tuple[str, dict[str, Any]]:
+    handoff_file = workspace_dir / "Handoff.md"
+    has_handoff = handoff_file.is_file()
+    prev = find_previous_workspace_conversation(workspace_dir, conv_id)
+    prev_desc = (
+        f"conversa_anterior={prev['conversationId']}"
+        + (f" ('{prev['title']}')" if prev.get("title") else "")
+        + (f", transcript={prev['transcriptPath']}" if prev.get("transcriptPath") else "")
+        if prev
+        else "conversa_anterior=nenhuma (projeto novo ou primeira sessão)"
+    )
+    handoff_state = f"existente ({handoff_file})" if has_handoff else f"a criar ({handoff_file})"
+    msg = (
+        f"[ARCHMATRIX HANDOFF | Tank L3] Projeto/folder aberto: '{workspace_dir.name}' | Handoff.md={handoff_state} | {prev_desc}. "
+        "Aplique a skill `handoff` (`Handoff.md`): analise a conversa anterior e atualize/crie `Handoff.md` na raiz do folder com os 6 itens obrigatórios "
+        "(1. Objetivo; 2. Onde paramos; 3. Arquivos utilizados; 4. O que mudou; 5. O que falhou e porque; 6. Qual o próximo passo). "
+        "Após aplicar o handoff, limpe a conversa (`/compact` ou nova sessão limpa) e carregue o `Handoff.md` como contexto atualizado."
+    )
+    meta = {
+        "workspace": workspace_dir.name,
+        "handoffExists": has_handoff,
+        "previousConversationId": prev["conversationId"] if prev else "",
+    }
+    return msg, meta
+
+
+def handle_session_start(payload: dict[str, Any], data_dir: Path, matrix_root: Path | None) -> dict[str, Any]:
+    conv_id = str(payload.get("conversationId") or "default")
+    workspace_dir = resolve_active_workspace_dir(payload)
+    if workspace_dir is None:
+        return {}
+
+    all_state, conv = load_session_state(data_dir, conv_id)
+    ws_key = str(workspace_dir)
+    if conv.get("handoffTriggeredWorkspace") == ws_key:
+        return {}
+
+    directive, meta = build_handoff_directive(workspace_dir, conv_id)
+    conv["handoffTriggeredWorkspace"] = ws_key
+    write_json_safe(data_dir / "tank_state.json", all_state)
+
+    append_jsonl_safe(
+        data_dir / "tank_audit.jsonl",
+        {
+            "ts": utc_now(),
+            "event": "SessionStartHandoff",
+            "conversationId": conv_id,
+            **meta,
+        },
+    )
+    return {
+        "injectSteps": [
+            {
+                "systemMessage": {
+                    "systemMessage": directive,
+                }
+            }
+        ]
+    }
+
+
 def load_session_state(data_dir: Path, conv_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
     state_path = data_dir / "tank_state.json"
     all_state = read_json_safe(state_path, {})
@@ -1123,10 +1520,35 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     active_skills = resolve_active_framework_skills(fold_accents(prompt), domain, parallel_tracks)
     tank_comms = tank_communication_brief(prompt, prev_domain, domain, neo_alerts, prev_handoffs)
 
+    handoff_directive = ""
+    workspace_dir = resolve_active_workspace_dir(payload)
+    if workspace_dir is not None and conv.get("handoffTriggeredWorkspace") != str(workspace_dir):
+        handoff_directive, _ = build_handoff_directive(workspace_dir, conv_id)
+        conv["handoffTriggeredWorkspace"] = str(workspace_dir)
+        if "handoff" not in active_skills:
+            active_skills = ["handoff"] + active_skills
+
+    tank_collectors = assess_tank_collector_dispatch(
+        fold_accents(prompt),
+        workspace_dir,
+        parallel_tracks,
+        int(tank_comms["handoff_count"]),
+        neo_alerts,
+    )
+    tier_compact = assess_model_tier_and_compaction(
+        prompt,
+        fold_accents(prompt),
+        conv,
+        execution_mode,
+        bool(tank_collectors["spawn_collectors"]),
+        payload,
+    )
+
     conv["domainController"] = domain
     conv["section"] = section
     conv["executionMode"] = execution_mode
     conv["parallelTrackCount"] = len(parallel_tracks) if execution_mode == "parallel" else 0
+    conv["tankCollectorScouts"] = int(tank_collectors["recommended_scouts"])
     conv["activeFrameworkSkills"] = active_skills
     conv["hasRoutedTurn"] = True
     conv["handoffCount"] = tank_comms["handoff_count"]
@@ -1146,6 +1568,8 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
             "section": section,
             "selectedEntities": triage.get("selected_entities", []),
             "parallelTracks": parallel_tracks if execution_mode == "parallel" else [],
+            "tankCollectors": tank_collectors,
+            "tierCompaction": tier_compact,
             "activeFrameworkSkills": active_skills,
             "neoAlerts": neo_alerts,
             "inventoryMissing": inventory_missing,
@@ -1156,11 +1580,19 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     skills_suffix = f", skills_ativas={', '.join(active_skills)}" if active_skills else ""
     lines = [
         f"[ARCHMATRIX L0->L4] L0 Neo(Entrada)={'ALERTA' if neo_alerts else 'OK'} | "
+        f"tier=Carbon(L0-L3)->Hydrogen(L4, loop<={tier_compact['verification_loop_max']}) | "
+        f"compact={tier_compact['usage_pct']}%/{tier_compact['threshold_pct']}% | "
         f"L1 Oracle+Architect->mode={execution_mode}, domain={domain}, section={section}, "
         f"candidatos={', '.join(triage.get('selected_aliases', [])) or 'nenhum específico'}{skills_suffix} | "
         f"L2 Trinity+Morpheus(Forçam execução correta/melhoria L4) | "
         f"L3 Coordenador({domain}): {CONTROLLER_GUIDELINES.get(domain, '')}"
     ]
+    if tier_compact["needs_compaction"]:
+        lines.append(
+            f"[ARCHMATRIX COMPACT GATE] Uso de contexto em {tier_compact['usage_pct']}% "
+            f"(limite {tier_compact['threshold_pct']}% para {'tarefa grande' if tier_compact['is_large_task'] else 'sessão padrão'}). "
+            "Atualize Handoff.md na raiz e execute /compact para preservar economia de tokens."
+        )
     if execution_mode == "parallel":
         track_summary = " || ".join(
             f"{t['track_id']}[{t['domain_controller']}/{t['section']}: {', '.join(t['selected_aliases']) or 'domínio'}]"
@@ -1170,6 +1602,14 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
             f"[ARCHMATRIX PARALLEL DISPATCH] Fan-Out ({len(parallel_tracks)} trilhas independentes): {track_summary}. "
             "Delegue simultaneamente (invoke_subagent em paralelo ou run_workflow parallel()) com fronteiras de escrita disjuntas/isoladas (Keymaster), "
             "consolide no Tank (Fan-In) expondo conflitos sem média e passe pelo portão único de saída do Neo."
+        )
+    if tank_collectors["spawn_collectors"]:
+        roles_txt = ", ".join(tank_collectors["roles"])
+        lines.append(
+            f"[TANK L3 — L4 COLLECTOR SCOUTS] Crie e gerencie {tank_collectors['recommended_scouts']} agentes L4 efêmeros "
+            f"somente leitura em paralelo ({roles_txt}; gatilho={tank_collectors['reason']}) via invoke_subagent "
+            "(TypeName=research ou define_subagent sem EnableWriteTools, Workspace=inherit) para coletar e transferir "
+            "contexto enxuto (SIPOC) entre a pasta do projeto, skills e agentes sem sobrecarregar o Tank."
         )
     if neo_alerts:
         lines.append("[NEO LEVEL 0 ALERT] " + " ".join(neo_alerts))
@@ -1193,6 +1633,8 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         )
     if inventory_missing:
         lines.append("[INVENTORY WARNING] Mecanismos ausentes: " + ", ".join(inventory_missing))
+    if handoff_directive:
+        lines.append(handoff_directive)
 
     return {
         "injectSteps": [
@@ -1242,7 +1684,7 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
             "reason": "[NEO LEVEL 0 FAIL-CLOSED] Base de conhecimento do Neo falhou na verificação de integridade.",
         }
     args_text = json.dumps(args, ensure_ascii=False)
-    raw_args_strings = " ".join(str(v) for v in args.values() if isinstance(v, str))
+    raw_args_strings = " ".join(_iter_strings(args))
 
     uni_hit = detect_unicode_obfuscation(raw_args_strings)
     if uni_hit:
@@ -1290,7 +1732,7 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
         }
 
     if is_shell_tool(tool_name):
-        cmd = str(args.get("CommandLine") or args.get("command") or "")
+        cmd = str(args.get("CommandLine") or args.get("command") or args.get("cmd") or "")
         dest_hit = neo_destructive_hit(cmd, learned)
         if dest_hit:
             conv["neoOrTrinityAlert"] = True
@@ -1309,7 +1751,12 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
         if CORE_SHELL_WRITE_RE.search(cmd):
             return {
                 "decision": "ask",
-                "reason": "[KEYMASTER LEVEL 3] Comando potencialmente modificando ARCHMATRIX/core/ exige aprovação explícita de clearance.",
+                "reason": "[KEYMASTER LEVEL 3] Comando referenciando ARCHMATRIX/core/ exige aprovação explícita de clearance.",
+            }
+        if L4_SHELL_DELETE_RE.search(cmd):
+            return {
+                "decision": "ask",
+                "reason": "[NÍVEL 3 — AUTORIZAÇÃO L4] Exclusão de skill ou agente de Nível 4 detectada. Informe ao usuário o motivo da exclusão e aguarde autorização explícita.",
             }
 
     if is_write_edit_tool(tool_name):
@@ -1328,6 +1775,15 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
                 return {
                     "decision": "ask",
                     "reason": "[KEYMASTER LEVEL 3] Alteração em ARCHMATRIX/core/ exige aprovação explícita de clearance.",
+                }
+            if tool_name.lower() in L4_LIFECYCLE_TOOLS and L4_ENTITY_PATH_RE.search(cand_path):
+                action_lbl = "Exclusão" if "delete" in tool_name.lower() or "remove" in tool_name.lower() else "Criação/Alteração"
+                return {
+                    "decision": "ask",
+                    "reason": (
+                        f"[NÍVEL 3 — AUTORIZAÇÃO L4] {action_lbl} de skill ou agente de Nível 4 detectada ({cand_path}). "
+                        "Informe claramente ao usuário o motivo da criação ou exclusão e aguarde autorização explícita."
+                    ),
                 }
 
     return {"decision": "allow"}
@@ -1374,6 +1830,8 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
 
     all_state, conv = load_session_state(data_dir, conv_id)
     learned = load_learned_signatures(matrix_root, data_dir)
+    tool_delta_tokens = max(32, (len(json.dumps(args, ensure_ascii=False)) + len(str(payload.get("output") or ""))) // 4)
+    conv["estimatedContextTokens"] = int(conv.get("estimatedContextTokens", 0)) + tool_delta_tokens
 
     cwd = str(payload.get("cwd") or "")
     touched_matrix = False
@@ -1785,46 +2243,68 @@ def main() -> int:
 
     event = sys.argv[1].strip().lower()
     output_format = parse_output_format(sys.argv)
+    malformed_stdin = False
     try:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
     except Exception:
+        malformed_stdin = True
         payload = {}
 
-    if output_format == "claude" and isinstance(payload, dict):
+    if output_format == "claude" and isinstance(payload, dict) and not malformed_stdin:
         payload = normalize_claude_payload(event, payload)
 
     data_dir = get_plugin_data_dir()
-    matrix_root = resolve_matrix_root(payload)
+    matrix_root = resolve_matrix_root(payload if isinstance(payload, dict) else {})
     failure_mode = get_neo_failure_mode(matrix_root)
-    try:
-        if event == "pre-invocation":
-            result = handle_pre_invocation(payload, data_dir, matrix_root)
-        elif event == "pre-tool-use":
-            result = handle_pre_tool_use(payload, data_dir, matrix_root)
-        elif event == "post-tool-use":
-            result = handle_post_tool_use(payload, data_dir, matrix_root)
-        elif event == "stop":
-            result = handle_stop(payload, data_dir, matrix_root)
-        else:
-            result = {}
-    except Exception as exc:
+    if malformed_stdin:
         append_jsonl_safe(
             data_dir / "tank_audit.jsonl",
             {
                 "ts": utc_now(),
-                "event": "HookEngineError",
+                "event": "MalformedPayload",
                 "hookEvent": event,
-                "errorType": type(exc).__name__,
+                "conversationId": "default",
             },
         )
         if event == "pre-tool-use":
-            result = {
+            result: dict[str, Any] = {
                 "decision": "deny" if failure_mode == "closed" else "ask",
-                "reason": "[NEO/KEYMASTER FAIL-SAFE] Erro interno no motor de governança; confirme manualmente antes de executar a ferramenta.",
+                "reason": "[NEO/KEYMASTER FAIL-SAFE] Payload JSON malformado na entrada padrão; confirme manualmente antes de executar.",
             }
         else:
             result = {}
+    else:
+        try:
+            if event == "session-start":
+                result = handle_session_start(payload, data_dir, matrix_root)
+            elif event == "pre-invocation":
+                result = handle_pre_invocation(payload, data_dir, matrix_root)
+            elif event == "pre-tool-use":
+                result = handle_pre_tool_use(payload, data_dir, matrix_root)
+            elif event == "post-tool-use":
+                result = handle_post_tool_use(payload, data_dir, matrix_root)
+            elif event == "stop":
+                result = handle_stop(payload, data_dir, matrix_root)
+            else:
+                result = {}
+        except Exception as exc:
+            append_jsonl_safe(
+                data_dir / "tank_audit.jsonl",
+                {
+                    "ts": utc_now(),
+                    "event": "HookEngineError",
+                    "hookEvent": event,
+                    "errorType": type(exc).__name__,
+                },
+            )
+            if event == "pre-tool-use":
+                result = {
+                    "decision": "deny" if failure_mode == "closed" else "ask",
+                    "reason": "[NEO/KEYMASTER FAIL-SAFE] Erro interno no motor de governança; confirme manualmente antes de executar a ferramenta.",
+                }
+            else:
+                result = {}
 
     if output_format == "claude":
         result = format_claude_result(event, result)

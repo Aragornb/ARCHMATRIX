@@ -47,6 +47,7 @@ def run_temp_hook(
         [sys.executable, str(engine), event],
         input=json.dumps(payload, ensure_ascii=False),
         text=True,
+        encoding="utf-8",
         capture_output=True,
         env=env,
         check=True,

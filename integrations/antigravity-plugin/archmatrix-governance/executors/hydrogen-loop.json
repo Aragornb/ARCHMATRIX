@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0.0",
+  "role": "executors",
+  "model_tier": "hydrogen",
+  "subagent_model": "flash",
+  "levels": [4],
+  "verification_loop": {
+    "enabled": true,
+    "steps": ["execute", "verify", "fix"],
+    "max_iterations": 3,
+    "escalate_on_exhaustion_to": ["morpheus", "bugs"]
+  },
+  "morpheus_self_improvement": {
+    "enabled": true,
+    "trigger_on": ["error", "user_correction", "bugs_feedback"],
+    "lessons_file": "knowledge/lessons-learned.md",
+    "update_manifest_evolution": true
+  },
+  "write_isolation": "read-only-or-disjoint-files"
+}

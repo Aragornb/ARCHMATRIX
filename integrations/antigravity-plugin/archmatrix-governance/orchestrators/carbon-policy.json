@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "role": "orchestrators",
+  "model_tier": "carbon",
+  "thinking_mode": "deep",
+  "levels": [0, 1, 2, 3],
+  "agents": [
+    "neo",
+    "oracle",
+    "architect",
+    "morpheus",
+    "trinity",
+    "smith",
+    "tank",
+    "bugs",
+    "keymaster",
+    "niobe",
+    "cypher",
+    "merovingian",
+    "brown",
+    "jones",
+    "jackson",
+    "johnson",
+    "thompson"
+  ],
+  "token_economy": {
+    "progressive_disclosure": true,
+    "registry_only_triage": true,
+    "max_parallel_tracks": 4,
+    "delegate_execution_to": "hydrogen"
+  }
+}

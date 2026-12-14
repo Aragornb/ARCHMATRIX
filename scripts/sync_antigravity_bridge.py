@@ -124,6 +124,8 @@ def sync_lumen_monitor(
                     cwd=str(resolved_dst),
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     check=False,
                 )
                 deps_status = "installed" if proc.returncode == 0 else f"failed:{proc.returncode}"
