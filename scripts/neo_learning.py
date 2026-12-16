@@ -37,6 +37,8 @@ KNOWLEDGE_REL = Path("core") / "level-0-security" / "neo-knowledge"
 SIGNATURES_FILE = "learned_signatures.json"
 MANIFEST_FILE = "neo_manifest.json"
 LESSONS_FILE = "lessons-learned.md"
+# neo_incidents.jsonl é criado em runtime no PLUGIN_DATA da IDE (ex.: ~/.claude/plugin_data/archmatrix-governance/neo_incidents.jsonl).
+# Nunca versionar — é dado de runtime, não parte do repositório.
 INCIDENTS_FILE = "neo_incidents.jsonl"
 
 VALID_KINDS = ("secret", "prompt_injection", "destructive_command")

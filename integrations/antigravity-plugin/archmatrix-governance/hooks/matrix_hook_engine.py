@@ -32,6 +32,9 @@ SECRET_RE = re.compile(
     r"|(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{30,}"
     r"|(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{30,}"
     r"|(?<![A-Za-z0-9_])AKIA[0-9A-Z]{16}"
+    r"|(?<![A-Za-z0-9_])(?:(?:AWS|aws)[_-]?(?:secret|Secret)[_-]?(?:access|Access)?[_-]?(?:key|Key)|(?<![A-Za-z0-9+/=]))(?:[A-Za-z0-9/]{40}){2,}"
+    r"|(?<![A-Za-z0-9_])glpat-[A-Za-z0-9_]{20,}"
+    r"|(?<![A-Za-z0-9_])ya2\.[A-Za-z0-9_-]{20,}"
     r"|(?<![A-Za-z0-9_])AIza[0-9A-Za-z_-]{35}"
     r"|(?<![A-Za-z0-9_])xox[baprs]-[0-9A-Za-z-]{10,}"
     r"|-----BEGIN\s+(?:[A-Z0-9]+\s+){0,3}PRIVATE KEY-----"
@@ -550,6 +553,11 @@ def record_neo_incident(
     signature_id: str,
     match_text: str,
 ) -> None:
+    """Registrar incidente Neo em neo_incidents.jsonl (arquivo de runtime no PLUGIN_DATA da IDE).
+
+    Nunca versionar este arquivo — ele é criado em runtime e lido pelo Lumen Monitor.
+    O match_text é redatado; apenas fingerprint SHA-256[:12] é persistido.
+    """
     fingerprint = hashlib.sha256(match_text.encode("utf-8", errors="ignore")).hexdigest()[:12]
     append_jsonl_safe(
         data_dir / "neo_incidents.jsonl",
@@ -589,8 +597,9 @@ def read_json_safe(path: Path, default: Any) -> Any:
     try:
         if path.exists():
             return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
+    except Exception as exc:
+        # Log corruption silently to stderr so it surfaces in hook output without crashing.
+        print(f"[ARCHMATRIX NEO WARN] JSON corruption at {path}: {exc}", file=sys.stderr, flush=True)
     return default
 
 
@@ -613,8 +622,9 @@ def append_jsonl_safe(path: Path, record: dict[str, Any]) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fp:
             fp.write(json.dumps(record, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+    except Exception as exc:
+        # Log write failures so JSONL corruption is visible.
+        print(f"[ARCHMATRIX NEO WARN] JSONL write failed at {path}: {exc}", file=sys.stderr, flush=True)
 
 
 def resolve_matrix_root(payload: dict[str, Any]) -> Path | None:
@@ -2359,6 +2369,16 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
         lines.append("[INVENTORY WARNING] Mecanismos ausentes: " + ", ".join(inventory_missing))
     if handoff_directive:
         lines.append(handoff_directive)
+    # Regra de economia de tokens: resposta curta para atividades simples.
+    activity = triage.get("activity_type", "")
+    if activity in ("fast", "collect", "gather", "map codebase", "scan project", "cross-reference",
+                     "embeddings", "visao", "creative", "routine", "rotina", "coleta", "classific",
+                     "traduz", "translate", "resumo", "summary", "list", "listar", "check", "verif",
+                     "checklist", "review", "auditar", "analisar projeto", "analisar pasta"):
+        lines.append(
+            "[ECONOMIA DE TOKENS] max_tokens <= 900 — esta é uma atividade curta/econômica. "
+            "Entregue a resposta mais enxuta possível, sem explicação desnecessária."
+        )
 
     return {
         "injectSteps": [
@@ -2674,8 +2694,14 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
 def scan_exit_transcript(
     payload: dict[str, Any],
     learned: dict[str, list[tuple[str, re.Pattern[str]]]] | None = None,
+    matrix_root: Path | None = None,
 ) -> tuple[str, str] | None:
-    """Neo Level 0 Exit Gate: inspects up to the last 512 KB of transcriptPath for leaked secrets or PII."""
+    """Neo Level 0 Exit Gate: inspects up to the last 512 KB of transcriptPath for leaked secrets or PII.
+
+    Returns (signatureId, match_text) on hit, or None on clean.
+    In fail-closed mode, a read error (corrupted/unreadable transcript) is treated
+    as a hit so the exit gate cannot be silently bypassed.
+    """
     raw_tp = payload.get("transcriptPath")
     if not isinstance(raw_tp, str) or not raw_tp.strip():
         return None
@@ -2701,7 +2727,12 @@ def scan_exit_transcript(
                     return hit
                 prev_tail = text[-overlap:]
         return None
-    except Exception:
+    except Exception as exc:
+        # Fail-closed: exceção no portão de saída = bloqueio para evitar bypass.
+        # Em modo aberto, retorna None (fail-open) mas o erro é registrado no caller.
+        failure_mode = get_neo_failure_mode(matrix_root) if matrix_root else "open"
+        if failure_mode == "closed":
+            return ("neo-fail-open", f"Portão de saída Neo indisponível (erro de leitura do transcript): {exc}")
         return None
 
 
@@ -2738,7 +2769,7 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
         return {}
 
     learned = load_learned_signatures(matrix_root, data_dir)
-    exit_hit = scan_exit_transcript(payload, learned)
+    exit_hit = scan_exit_transcript(payload, learned, matrix_root)
     if exit_hit:
         conv["neoOrTrinityAlert"] = True
         conv["neoIncidentPendingMorpheus"] = True

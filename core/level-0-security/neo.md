@@ -26,7 +26,7 @@ O `Neo` evolui em conjunto com o `Morpheus` (Nível 2), `Bugs` (Nível 3) e `Tri
 4. **Precisão:** exige amostras positivas, negativas e zero falsos positivos contra o corpus benigno e documentação do repositório.
 5. **Zero segredos reais armazenados:** amostras usam matrizes de fragmentos sintéticos com repetição (`"A*36"`); o arquivo passa pelo próprio `scan_secrets()`.
 6. **Aprovação tripla e *clearance*:** ativação exige `--by morpheus --by bugs --by trinity` e aprovação explícita via `Keymaster` (`decision: "ask"`); descontinuação exige `--confirm-weaken --reason`.
-7. **Redação estrita:** incidentes em `neo_incidents.jsonl` registram apenas `signatureId`, `gate`, `kind`, `matchLength` e `fingerprint` (`sha256[:12]`), nunca o segredo bruto.
+7. **Redação estrita:** incidentes em `neo_incidents.jsonl` (arquivo de runtime criado no `PLUGIN_DATA` da IDE, **não no repositório**) registram apenas `signatureId`, `gate`, `kind`, `matchLength` e `fingerprint` (`sha256[:12]`), nunca o segredo bruto.
 
 ## Camadas de Defesa Inspiradas nos Repositórios Abertos da CrowdStrike
 Baseado em padrões de `CrowdStrike/falcon-guardian-opencode-collector`, `aws-agentcore-gateway-lambda-interceptor`, `mcpscanner`, `aidr-mcp-proxy` e `aidr-aiguard-lab`:

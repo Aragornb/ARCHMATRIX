@@ -13,7 +13,7 @@ Use esta skill quando uma solicitação contiver **2 ou mais subtarefas independ
 
 ## 2. Escolha do Mecanismo de Fan-Out (Menor Complexidade Completa)
 1. **2 a 4 trilhas heterogêneas (padrão):** dispare chamadas simultâneas de subagentes no **mesmo turno** usando o tier rápido/econômico da IDE (**Hydrogen**) com loop de verificação (máximo 3 ciclos *Executar → Verificar → Corrigir*), mantendo o orquestrador em **Carbon** para consolidar e arbitrar conflitos.
-2. **Fan-out em lote (>4 alvos independentes ou pipeline em estágios):** use `run_workflow` com `parallel(...)` / `phase(...)` (consulte a skill `run-workflow`).
+2. **Fan-out em lote (>4 alvos independentes ou pipeline em estágios):** use `run_workflow` com `parallel(...)` / `phase(...)` (skill nativa da IDE; consulte a documentação do seu ambiente de desenvolvimento).
 3. **Leituras/consultas rápidas no mesmo domínio:** dispare múltiplas chamadas de ferramentas somente leitura em paralelo no mesmo turno sem overhead de subagente.
 
 ## 3. Isolamento de Escrita e Clearance (`Keymaster` + `Tank`)

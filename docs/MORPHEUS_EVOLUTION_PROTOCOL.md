@@ -75,7 +75,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    INC["Incidente Neo (neo_incidents.jsonl — redatado)"] --> REV["Morpheus: neo_learning.py review"]
+    INC["Incidente Neo (neo_incidents.jsonl — runtime PLUGIN_DATA, redatado)"] --> REV["Morpheus: neo_learning.py review"]
     REV --> PROP["Proposta segura: neo_learning.py propose (ReDoS + precisão + corpus benigno)"]
     PROP --> APPR["Aprovação tripla + Keymaster: approve --by morpheus --by bugs --by trinity"]
     APPR --> HASH["SHA-256 + neo_manifest.json + lessons-learned.md"]

@@ -28,7 +28,7 @@ Ao pesquisar novas skills, agentes ou padrões externos para suprir lacunas da A
 
 ### 3. Conectividade Transversal (Todos os Níveis via `Tank` + `Keymaster`)
 O `Morpheus` está ligado transversalmente a **todos os níveis (0 a 4)**, realizando toda troca de informações obrigatoriamente através do barramento **`Tank`** (normalização de contexto) e com autorização do **`Keymaster`** (controle de permissões e *clearance*):
-- **Nível 0 (`Neo`):** recebe alertas/incidentes redatados (`neo_incidents.jsonl`), força o protocolo de aprendizado do `Neo` via `scripts/neo_learning.py` e submete resultados de pesquisas externas e evoluções à auditoria de segurança e prevenção contra *prompt injection*.
+- **Nível 0 (`Neo`):** recebe alertas/incidentes redatados (`neo_incidents.jsonl` — arquivo de runtime no `PLUGIN_DATA` da IDE, **não versionado**), força o protocolo de aprendizado do `Neo` via `scripts/neo_learning.py` e submete resultados de pesquisas externas e evoluções à auditoria de segurança e prevenção contra *prompt injection*.
 - **Nível 1 (`Oracle`, `Architect`):** recebe sinais de lacunas de cobertura da `Oracle` e solicita ao `Architect` a criação/atualização de seções temáticas e entidades.
 - **Nível 2 (`Trinity`, `Smith`):** valida aderência ao escopo da seção com `Trinity` e coordena remediação de entidades isoladas em quarentena pelo `Smith`.
 - **Nível 3 (`Bugs`, `Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`):** recebe feedback técnico/Issues do `Bugs` e diretrizes setoriais dos controladores de domínio.
@@ -42,7 +42,7 @@ Toda evolução produzida por uma Skill/Agente ou incorporada após pesquisa seg
 - `Architect` (atualização de `_section.json` e `_registry.json`)
 
 ### 5. Enforcement do Aprendizado do `Neo` (`Neo` ↔ `Morpheus`)
-Sempre que o `Neo` registrar um incidente em `neo_incidents.jsonl` ou o usuário reportar falso-negativo/falso-positivo (`scripts/neo_learning.py report`), o `Morpheus` coordena o ciclo:
+Sempre que o `Neo` registrar um incidente em `neo_incidents.jsonl` (runtime, `PLUGIN_DATA`) ou o usuário reportar falso-negativo/falso-positivo (`scripts/neo_learning.py report`), o `Morpheus` coordena o ciclo:
 1. **Revisão:** `python scripts/neo_learning.py review` consolida incidentes por portão e assinatura.
 2. **Proposta segura:** `python scripts/neo_learning.py propose ...` valida ReDoS, precisão, corpus benigno e ausência de segredos reais.
 3. **Aprovação tripla + `Keymaster`:** `python scripts/neo_learning.py approve <id> --by morpheus --by bugs --by trinity` atualiza `learned_signatures.json`, recalcula `integrity_sha256`, atualiza `neo_manifest.json` e grava a lição em `core/level-0-security/neo-knowledge/lessons-learned.md`.
