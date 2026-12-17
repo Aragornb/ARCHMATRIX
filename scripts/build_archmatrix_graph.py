@@ -424,6 +424,38 @@ def build_graph(root: Path = DEFAULT_ROOT, plugin_data: Path | None = None) -> d
     add_edge("agent_mouse", "skill_graph_neural_network", "checks_cross_impact_in", "core/level-3-domain-controllers/mouse.md", "transversal")
     add_edge("agent_swarm", "skill_graph_neural_network", "maps_attack_surfaces_in", "core/level-3-domain-controllers/swarm.md", "transversal")
 
+    # 4b. Recommended Skill Packs (core/governance-knowledge/recommended-skills-matrix.json)
+    rec_matrix_rel = "core/governance-knowledge/recommended-skills-matrix.json"
+    rec_matrix_path = root / rec_matrix_rel
+    rec_matrix = json.loads(rec_matrix_path.read_text(encoding="utf-8")) if rec_matrix_path.is_file() else {}
+    for pack in rec_matrix.get("skill_packs") or []:
+        if not isinstance(pack, dict) or not pack.get("id"):
+            continue
+        pack_id = str(pack["id"])
+        sid = _norm_id("skill_pack", pack_id)
+        primary_l3 = str(pack.get("primary_l3") or "cypher")
+        correlated_l3 = [str(x) for x in (pack.get("correlated_l3") or [])]
+        skills_list = [str(x) for x in (pack.get("skills") or [])]
+        desc = str(pack.get("description") or "").strip()
+        if skills_list:
+            desc = f"{desc} Skills: {', '.join(skills_list)}." if desc else f"Skills: {', '.join(skills_list)}."
+        add_node(
+            sid,
+            str(pack.get("display_name") or pack_id),
+            "document",
+            rec_matrix_rel,
+            entity_kind="core_skill",
+            parent_controller=primary_l3,
+            description=desc,
+            skills=skills_list,
+            correlated_l3=correlated_l3,
+        )
+        add_edge(f"agent_{primary_l3}", sid, "owns_skill_pack", rec_matrix_rel, "primary")
+        for corr in correlated_l3:
+            if corr != primary_l3:
+                add_edge(f"agent_{corr}", sid, "collaborates_on_skill_pack", rec_matrix_rel, "transversal")
+        add_edge("agent_oracle", sid, "routes_skill_pack", rec_matrix_rel, "transversal")
+
     # 5. Tiering & Opt-in External Providers (Twins -> Hydrogen / Opt-in Gateways)
     twins_file = f"{bridge_rel}/orchestrators/twins-providers.json"
     add_node(

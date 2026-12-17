@@ -33,3 +33,4 @@ Classifique a atividade (`code`, `reasoning`, `long_context`, `fast`, `creative`
 1. **Cadastro de novos provedores:** oriente o usuário a adicionar apenas metadados + referência de credencial em `~/.archmatrix/twins-providers.json` (nunca colar chaves no chat ou JSON).
 2. **Cota esgotada / HTTP 429:** registre o *cooldown* no estado e redirecione ao próximo provedor elegível.
 3. **Fallback final:** se nenhum provedor externo estiver habilitado ou com saldo, sinalize ao `Tank` o fallback transparente para o tier econômico local da IDE (`Hydrogen`) sem interromper a tarefa.
+4. **Skills recomendadas (`recommended-skills-matrix.json`):** colabore com `caveman` (`caveman`, `caveman-compress`, `caveman-stats`) para reduzir consumo de tokens e medir economia nos roteamentos multi-provedor.

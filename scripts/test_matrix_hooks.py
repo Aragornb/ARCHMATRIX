@@ -1328,7 +1328,23 @@ def main() -> int:
             f"Expected Smith containment command targeting offending skill, got: {r_smith_stop}"
         )
 
-    print("[TEST SUITE] All 55 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 56. Recommended skill packs surfaced cleanly by domain & prompt hints
+        for skill_prompt, expected_skill in (
+            ("Create playwright e2e browser test for login", "playwright"),
+            ("Remove ai marks and clean-user-facing-text in press release", "watermarks-remover"),
+            ("Organize obsidian vault with json-canvas and .base views", "obsidian-skills"),
+            ("Use caveman mode to be brief and save tokens", "caveman"),
+            ("Inspect architecture dependencies with graphify neural graph", "graphify"),
+        ):
+            r_rec = run_hook(
+                "pre-invocation",
+                {"conversationId": f"rec-{expected_skill}", "lastUserInput": skill_prompt, "cwd": str(fresh_ws)},
+                data_dir,
+            )
+            rec_msg = r_rec["injectSteps"][0]["systemMessage"]["systemMessage"]
+            assert expected_skill in rec_msg, f"Expected {expected_skill} in hook message for `{skill_prompt}`, got: {rec_msg}"
+
+    print("[TEST SUITE] All 56 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 

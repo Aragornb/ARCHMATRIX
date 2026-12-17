@@ -92,7 +92,26 @@ def main() -> int:
         for fname in ("graph.json", "GRAPH_REPORT.md", "graph.html"):
             assert (repo_out / fname).is_file(), f"Missing generated artifact: {repo_out / fname}"
 
-    print("[GRAPH TEST SUITE] All 5 ARCHMATRIX neural network & graph tests passed.")
+        # Verify all 14 recommended skill packs are linked to L3 agents in graph.json
+        rec_path = REPO_ROOT / "core" / "governance-knowledge" / "recommended-skills-matrix.json"
+        assert rec_path.is_file(), "Missing recommended-skills-matrix.json"
+        rec_data = json.loads(rec_path.read_text(encoding="utf-8"))
+        packs = rec_data.get("skill_packs") or []
+        assert len(packs) == 14, f"Expected 14 recommended skill packs, got {len(packs)}"
+        for pack in packs:
+            pid = pack["id"]
+            nid = "skill_pack_" + "".join(c if c.isalnum() else "_" for c in pid.lower()).strip("_")
+            while "__" in nid:
+                nid = nid.replace("__", "_")
+            assert nid in node_ids, f"Missing recommended skill pack node {nid}"
+            primary_agent = f"agent_{pack['primary_l3']}"
+            assert primary_agent in node_ids, f"Invalid primary_l3 {primary_agent} for {pid}"
+            assert any(
+                l["source"] == primary_agent and l["target"] == nid and l["relation"] == "owns_skill_pack"
+                for l in graph["links"]
+            ), f"Missing owns_skill_pack edge {primary_agent} -> {nid}"
+
+    print("[GRAPH TEST SUITE] All 6 ARCHMATRIX neural network & graph tests passed.")
     return 0
 
 

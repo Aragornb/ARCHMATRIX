@@ -19,3 +19,4 @@ Todo achado deve ser entregue ao **`Smith` (Nível 2)** via `Tank` + `Keymaster`
 
 ## Governança, Circuito com o `Smith` e Aprendizado
 Subordinado à [`core/governance-knowledge/UNIVERSAL_CHARTER.md`](../governance-knowledge/UNIVERSAL_CHARTER.md). O `Swarm` **diagnostica e comprova a quebra**; o **`Smith`** decide entre contenção/quarentena/rollback (`scripts/smith_containment.py`) e coordenação de melhorias com os demais agentes e `Morpheus`. Após erro, correção do usuário ou feedback de `Bugs`/`Mouse`, execute o `matrix-learning-protocol` registrando causa raiz e regra aplicada em [`core/governance-knowledge/core-agents-lessons-learned.md`](../governance-knowledge/core-agents-lessons-learned.md).
+- **Skills Recomendadas Vinculadas (`recommended-skills-matrix.json`):** correlação com `playwright`, `skillspector` e `graphify`.

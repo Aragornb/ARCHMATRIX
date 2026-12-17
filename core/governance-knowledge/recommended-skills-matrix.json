@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Mapa canônico de skills e plugins recomendados da ARCHMATRIX vinculados aos agentes de Nível 3 por área de atuação.",
+  "skill_packs": [
+    {
+      "id": "playwright",
+      "display_name": "Playwright",
+      "skills": ["playwright-cli"],
+      "primary_l3": "cypher",
+      "correlated_l3": ["bugs", "swarm"],
+      "area": "E2E Browser Testing & Automation",
+      "guidance": "Use seletores resilientes (getByRole/getByLabel/getByTestId), web-first assertions e tracing sem waitForTimeout arbitrário."
+    },
+    {
+      "id": "unslop",
+      "display_name": "Unslop",
+      "skills": ["unslop"],
+      "primary_l3": "merovingian",
+      "correlated_l3": ["mouse"],
+      "area": "UI Craft & Anti-AI-Slop",
+      "guidance": "Aplique quiet chrome, direção autoral de 5 linhas, 1 elemento focal e polimento em 9 passos."
+    },
+    {
+      "id": "ponytail",
+      "display_name": "Ponytail",
+      "skills": ["ponytail", "ponytail-audit", "ponytail-debt", "ponytail-gain", "ponytail-help", "ponytail-review"],
+      "primary_l3": "cypher",
+      "correlated_l3": ["mouse"],
+      "area": "Minimal Complete Engineering & Zero Bloat",
+      "guidance": "Menor mudança completa, reuso de stdlib/helpers existentes, zero bloat e self-check em lógica não trivial."
+    },
+    {
+      "id": "rtk",
+      "display_name": "RTK Skills",
+      "skills": ["code-simplifier", "design-patterns", "rtk-tdd", "tdd-rust", "security-guardian", "performance", "issue-triage", "pr-triage", "pr-review", "repo-recap", "ship"],
+      "primary_l3": "cypher",
+      "correlated_l3": ["bugs", "mouse"],
+      "area": "CLI Performance, Rust/TDD, Security & Triage",
+      "guidance": "Aplique Red-Green-Refactor (TDD), simplificação idiomática, segurança de shell/hooks e triagem estruturada de PRs/issues."
+    },
+    {
+      "id": "skillspector",
+      "display_name": "SkillSpector",
+      "skills": ["skill-inspector"],
+      "primary_l3": "keymaster",
+      "correlated_l3": ["bugs", "swarm"],
+      "area": "External Skill Security Auditing",
+      "guidance": "Execute scan estático --no-llm antes de executar ou instalar skills externas, emitindo veredito APPROVE/CAUTION/REJECT."
+    },
+    {
+      "id": "obsidian-skills",
+      "display_name": "Obsidian Skills",
+      "skills": ["obsidian-markdown", "obsidian-bases", "json-canvas", "obsidian-cli", "obsidian-headless", "defuddle", "knap"],
+      "primary_l3": "niobe",
+      "correlated_l3": ["johnson"],
+      "area": "Knowledge Bases, Markdown, Canvas & Templates",
+      "guidance": "Estruture bases de conhecimento em Markdown/Bases/Canvas, extraia HTML limpo com defuddle e gere notas via templates knap."
+    },
+    {
+      "id": "understand-anything",
+      "display_name": "Understand Anything",
+      "skills": ["understand", "understand-chat", "understand-dashboard", "understand-diff", "understand-domain", "understand-explain", "understand-figma", "understand-knowledge", "understand-onboard"],
+      "primary_l3": "cypher",
+      "correlated_l3": ["niobe", "merovingian"],
+      "area": "Codebase, Domain & Design Comprehension",
+      "guidance": "Mapeie grafos de codebase, domínio, diffs/PRs, Figma e guias de onboarding antes de grandes alterações."
+    },
+    {
+      "id": "ui-ux-pro-max-skill",
+      "display_name": "UI/UX Pro Max",
+      "skills": ["ui-ux-pro-max", "design-system", "ui-styling", "design", "brand", "slides", "banner-design"],
+      "primary_l3": "merovingian",
+      "correlated_l3": ["brown"],
+      "area": "Design Systems, Brand & Strategic Presentations",
+      "guidance": "Aplique tokens em 3 camadas (primitive->semantic->component), identidade de marca consistente, banners e slides estratégicos."
+    },
+    {
+      "id": "watermarks-remover",
+      "display_name": "Watermarks Remover",
+      "skills": ["remove-ai-marks", "clean-user-facing-text"],
+      "primary_l3": "brown",
+      "correlated_l3": ["niobe"],
+      "area": "Clean Copy & Invisible Watermark Removal",
+      "guidance": "Remova caracteres invisíveis/marcas d'água e tiques de escrita artificial em textos finais voltados ao usuário."
+    },
+    {
+      "id": "modern-web-guidance-plugin",
+      "display_name": "Modern Web Guidance",
+      "skills": ["modern-web-guidance", "chrome-extensions"],
+      "primary_l3": "cypher",
+      "correlated_l3": ["merovingian"],
+      "area": "Modern Web Platform & Chrome Extensions",
+      "guidance": "Siga padrões atuais da Web Platform, Core Web Vitals e arquitetura Manifest V3 para extensões Chrome."
+    },
+    {
+      "id": "i-have-adhd",
+      "display_name": "I Have ADHD",
+      "skills": ["i-have-adhd"],
+      "primary_l3": "johnson",
+      "correlated_l3": ["tank"],
+      "area": "Anti-Dispersion Focus & WIP Triage",
+      "guidance": "Quebre tarefas em micro-passos acionáveis, limite trabalho em paralelo e bloqueie dispersão de escopo."
+    },
+    {
+      "id": "caveman",
+      "display_name": "Caveman",
+      "skills": ["caveman", "cavecrew", "caveman-compress", "caveman-stats", "megacave", "ultracave"],
+      "primary_l3": "tank",
+      "correlated_l3": ["twins"],
+      "area": "Ultra-Terse Token Compression",
+      "guidance": "Comprima respostas, handoffs e arquivos de memória preservando 100% dos fatos técnicos com mínimo gasto de tokens."
+    },
+    {
+      "id": "engineering-team",
+      "display_name": "Global Engineering Agents",
+      "skills": ["software-architect", "core-builder", "fullstack-web-engineer", "ui-ux-hairline-unslop", "sketchup-ruby-specialist", "qa-sdet", "security-code-reviewer", "sre-devops-debugger"],
+      "primary_l3": "cypher",
+      "correlated_l3": ["bugs", "merovingian", "thompson"],
+      "area": "Specialized Engineering Subagents",
+      "guidance": "Delegue trilhas especializadas: arquitetura/código/SRE (Cypher), QA/SDET (Bugs), UI Hairline (Merovingian) e 3D/BIM Ruby (Thompson)."
+    },
+    {
+      "id": "graphify",
+      "display_name": "Graphify",
+      "skills": ["graphify"],
+      "primary_l3": "mouse",
+      "correlated_l3": ["swarm"],
+      "area": "Knowledge Graph & Cross-Impact Analysis",
+      "guidance": "Consulte o grafo de conhecimento (graphify-out/) para medir impacto cruzado (Mouse) e mapear superfícies de ataque (Swarm)."
+    }
+  ]
+}

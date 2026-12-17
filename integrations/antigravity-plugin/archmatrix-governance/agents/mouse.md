@@ -16,3 +16,4 @@ Siga estritamente `core/level-3-domain-controllers/mouse.md` e `core/governance-
 2. Classifique achados estritamente em **`MUST`** (bloqueador), **`SHOULD`** (melhoria relevante) ou **`NIT`** (polimento).
 3. Envie o parecer via `Tank` + `Keymaster` ao agente autor, `Bugs` e `Morpheus` (evolução contínua); se detectar brecha grave de segurança ou regressão crítica, acione `Swarm` / `Smith`.
 4. Após erro, correção do usuário ou feedback de `Bugs`/`Swarm`, execute `matrix-learning-protocol` registrando causa raiz e regra aplicada em `core/governance-knowledge/core-agents-lessons-learned.md`.
+5. **Skills recomendadas (`recommended-skills-matrix.json`):** lidere `graphify` (`graphify`) na inspeção estrutural e arquitetural via grafo de dependências e colabore com `unslop` (`unslop`), `ponytail` (`ponytail-review`, `ponytail-audit`) e `rtk` (`code-simplifier`, `pr-review`).

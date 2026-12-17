@@ -808,6 +808,19 @@ UNSLOP_TRIGGER_HINTS = (
     "interface",
     "design visual",
 )
+RECOMMENDED_SKILL_TRIGGER_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("playwright", (), ("playwright", "e2e", "browser test", "teste de navegador", "end-to-end")),
+    ("rtk", (), ("rtk", "rust", "cargo", "issue triage", "pr triage", "pr review", "code simplifier")),
+    ("obsidian-skills", ("niobe",), ("obsidian", ".canvas", ".base", "wikilink", "obsidian vault")),
+    ("understand-anything", (), ("understand-anything", "knowledge graph", "onboarding", "codebase map", "entender codebase")),
+    ("ui-ux-pro-max-skill", ("merovingian",), ("ui-ux-pro-max", "design system", "design tokens", "brand", "slides", "banner")),
+    ("watermarks-remover", ("brown",), ("watermark", "ai marks", "remove-ai-marks", "clean-user-facing-text", "humanize", "texto natural")),
+    ("modern-web-guidance-plugin", (), ("modern-web-guidance", "chrome extension", "extensao chrome", "core web vitals")),
+    ("i-have-adhd", ("johnson",), ("i-have-adhd", "adhd", "tdah", "sobrecarga", "quebrar tarefa")),
+    ("caveman", ("tank",), ("caveman", "cavecrew", "ultracave", "megacave", "economizar tokens", "be brief")),
+    ("engineering-team", (), ("engineering-team", "software-architect", "core-builder", "qa-sdet", "sre-devops", "sketchup", "security-code-reviewer")),
+    ("graphify", ("mouse",), ("graphify", "neural graph", "grafo neural", "dependency graph")),
+)
 
 
 def resolve_active_framework_skills(
@@ -818,12 +831,20 @@ def resolve_active_framework_skills(
     """Return recommended portable framework skills active for the routed domain(s) and prompt."""
     domains = {domain} | {str(t.get("domain_controller") or "") for t in parallel_tracks}
     active: list[str] = []
+
+    def _add(name: str) -> None:
+        if name not in active:
+            active.append(name)
+
     if "cypher" in domains:
-        active.append("ponytail")
+        _add("ponytail")
     if "merovingian" in domains or any(h in prompt_folded for h in UNSLOP_TRIGGER_HINTS):
-        active.append("unslop")
-    if any(h in prompt_folded for h in SKILLSPECTOR_TRIGGER_HINTS):
-        active.append("skill-inspector")
+        _add("unslop")
+    if "keymaster" in domains or any(h in prompt_folded for h in SKILLSPECTOR_TRIGGER_HINTS):
+        _add("skill-inspector")
+    for skill_name, skill_domains, hints in RECOMMENDED_SKILL_TRIGGER_RULES:
+        if any(d in domains for d in skill_domains) or any(h in prompt_folded for h in hints):
+            _add(skill_name)
     return active
 
 
