@@ -154,6 +154,51 @@
       "correlated_l3": ["cypher", "bugs"],
       "area": "BIM Clash Detection, IFC, Quantitativos, Normas ABNT/SINAPI & Engineering Standards",
       "guidance": "Verifique normas ABNT por disciplina, checklist de compatibilização BIM (hard/soft/workflow clash), PDRI de maturidade, engenharia de valor (VE/TVD), matriz PIRI de interfaces e fluxo PCO→CO→CCD."
+    },
+    {
+      "id": "ifc-bim-authoring",
+      "display_name": "IFC/BIM Authoring",
+      "skills": ["ifc-bim-authoring"],
+      "primary_l3": "thompson",
+      "correlated_l3": ["jones", "cypher"],
+      "area": "Programmatic IFC Authoring, Element Creation & Model Validation",
+      "guidance": "Crie modelos IFC programaticamente (IfcOpenShell/Bonsai-BIM): paredes, lajes, aberturas, coberturas, escadas, espaços e grids. Valide selo IFC, conectividade e quantitativos."
+    },
+    {
+      "id": "hvac-loads",
+      "display_name": "HVAC Loads",
+      "skills": ["hvac-loads"],
+      "primary_l3": "thompson",
+      "correlated_l3": ["jones", "bugs"],
+      "area": "Thermal Load Calculation, Equipment Sizing & Air Balance",
+      "guidance": "Calcule cargas térmicas (Manual J), dimensione equipamentos (BTU/h, SEER/HSPF/COP), balanceie fluxos (NBR 16401/ASHRAE 62.1) e valide SHR, vazões e velocidades."
+    },
+    {
+      "id": "structural-calc",
+      "display_name": "Structural Calculation",
+      "skills": ["structural-calc"],
+      "primary_l3": "thompson",
+      "correlated_l3": ["jones", "cypher"],
+      "area": "Load Combinations, Element Sizing (NBR 6118/Eurocode) & Verification",
+      "guidance": "Combine cargas (ELU/ELS), dimensione elementos de concreto (NBR 6118) e aço (NBR 8800), verifique efeitos P-Δ e acione Trinity quando razões de uso > 0,95."
+    },
+    {
+      "id": "ifc-quantities",
+      "display_name": "IFC Quantities",
+      "skills": ["ifc-quantities"],
+      "primary_l3": "thompson",
+      "correlated_l3": ["jones", "niobe"],
+      "area": "IFC Quantity Takeoff, SINAPI Integration & Financial Pipeline",
+      "guidance": "Extraia quantitativos do IFC (IfcOpenShell/bimql), converta para unidades SINAPI, aplique perdas/BDI e exporte payload JSON para pipeline financeiro do Jones (VAER/EVM)."
+    },
+    {
+      "id": "mep-coordination",
+      "display_name": "MEP Coordination",
+      "skills": ["mep-coordination"],
+      "primary_l3": "thompson",
+      "correlated_l3": ["jones", "bugs"],
+      "area": "Mechanical/Electrical/Plumbing Coordination, Clash Detection & Electrical Sizing",
+      "guidance": "Coordene elétrica (NBR 5410), hidrossanitária (NBR 5626), climatização (NBR 16401) e incêndio (NBR 14432). Execute clash detection estruturado, calcule cargas por ambiente e respeite espaços mínimos de roteamento."
     }
   ]
 }
