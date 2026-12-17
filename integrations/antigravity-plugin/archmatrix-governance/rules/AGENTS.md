@@ -25,11 +25,16 @@ Raiz do repositório ARCHMATRIX: resolvida automaticamente via `ARCHMATRIX_ROOT`
 - **`skill-inspector` / NVIDIA SkillSpector (`Neo` L0 + `Morpheus` L2 + `Cypher` L3):** portão obrigatório em toda pesquisa, importação ou auditoria de skills/plugins externos (`--no-llm` por padrão, leitura estática sem executar scripts do alvo, veredito `APPROVE`/`CAUTION`/`REJECT`).
 - **`unslop` (`Merovingian` L3 + Frontend):** recomendado por padrão em criação, revisão ou redesign de UI/dashboards/landing pages (*quiet chrome*, direção autoral, 1 elemento focal e polimento em 9 passos).
 
-## 4. Protocolo de Aprendizado Contínuo e Pesquisa Segura (`Morpheus` + `Bugs`)
+## 5. Skills de Domínio por Controlador L3
+- **`financial-audit` (`Jones` L3):** protocolo de auditoria financeira obrigatório em modelagem, demonstrativos (DRE/Balanço/DFC/VAER), valuation e EVM. Valida premissas (moeda, taxa, competência), verifica equações contábeis, calcula CPI/SPI/EAC e triangula valuation com sensibilidade.
+- **`scientific-method` (`Jackson` L3):** protocolo de método científico para pesquisa bibliográfica, desenho experimental e verificação de citações/DOIs. Exige hipótese formal, amostragem, controles, randomização, cegamento, testes estatísticos adequados e transparência radical (nunca omitir resultados negativos).
+- **`bim-coord` (`Thompson` L3):** protocolo de coordenação BIM e validação de normas técnicas. Verifica normas ABNT por disciplina, checklist de compatibilização (hard/soft/workflow clash), PDRI de maturidade, engenharia de valor (VE/TVD), matriz PIRI de interfaces e fluxo PCO→CO→CCD.
+
+## 6. Protocolo de Aprendizado Contínuo e Pesquisa Segura (`Morpheus` + `Bugs`)
 - **Quem aprende é o próprio Agente ou Skill designado (Níveis 0 a 4)** (`knowledge/lessons-learned.md` + `manifest.json` no Nível 4; `core/governance-knowledge/core-agents-lessons-learned.md` nos Níveis 1–3; `scripts/neo_learning.py` no `Neo`), forçado pelo `Morpheus` após erros, correções ou feedback de `Bugs`/`Mouse`/`Swarm` (`matrix-learning-protocol`).
 - Toda pesquisa externa usa `matrix-safe-research` com auditoria obrigatória de segurança via **NVIDIA SkillSpector (`skill-inspector`)** + `Neo` + `Bugs` + `Trinity` antes do `Architect`.
 
-## 5. Carta Universal de Governança (Todos os Níveis 0–4)
+## 7. Carta Universal de Governança (Todos os Níveis 0–4)
 Todos os agentes devem cumprir `core/governance-knowledge/UNIVERSAL_CHARTER.md` e suas **5 Regras Invioláveis**:
 1. **Zero-Verbal-Change:** nenhuma alteração sem registro escrito e aprovação formal.
 2. **Anti-Scope-Creep & Suficiência:** entregar exclusivamente o necessário; zero expansão autônoma.

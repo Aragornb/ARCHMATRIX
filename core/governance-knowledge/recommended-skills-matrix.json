@@ -127,6 +127,33 @@
       "correlated_l3": ["swarm"],
       "area": "Knowledge Graph & Cross-Impact Analysis",
       "guidance": "Consulte o grafo de conhecimento (graphify-out/) para medir impacto cruzado (Mouse) e mapear superfícies de ataque (Swarm)."
+    },
+    {
+      "id": "financial-audit",
+      "display_name": "Financial Audit",
+      "skills": ["financial-audit"],
+      "primary_l3": "jones",
+      "correlated_l3": ["johnson", "niobe"],
+      "area": "Financial Modeling, Accounting Compliance, EVM & Valuation",
+      "guidance": "Valide premissas obrigatórias (moeda, taxa, competência), checklists de DRE/Balanço/DFC/VAER, EVM (CPI/SPI/EAC) e triangulação de valuation com sensibilidade."
+    },
+    {
+      "id": "scientific-method",
+      "display_name": "Scientific Method",
+      "skills": ["scientific-method"],
+      "primary_l3": "jackson",
+      "correlated_l3": ["niobe", "johnson"],
+      "area": "Literature Review, Experimental Design, Citation Verification & Reproducibility",
+      "guidance": "Exija DOIs verificáveis, checklist de desenho experimental (hipótese, amostragem, controles, randomização, cegamento), testes estatísticos adequados e transparência radical (nunca omitir resultados negativos)."
+    },
+    {
+      "id": "bim-coord",
+      "display_name": "BIM Coordination",
+      "skills": ["bim-coord"],
+      "primary_l3": "thompson",
+      "correlated_l3": ["cypher", "bugs"],
+      "area": "BIM Clash Detection, IFC, Quantitativos, Normas ABNT/SINAPI & Engineering Standards",
+      "guidance": "Verifique normas ABNT por disciplina, checklist de compatibilização BIM (hard/soft/workflow clash), PDRI de maturidade, engenharia de valor (VE/TVD), matriz PIRI de interfaces e fluxo PCO→CO→CCD."
     }
   ]
 }
