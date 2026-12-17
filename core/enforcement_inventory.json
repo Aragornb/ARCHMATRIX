@@ -109,6 +109,10 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "is_orphan_matrix_entity_path"
+        },
+        {
+          "file": "scripts/build_archmatrix_graph.py",
+          "symbol": "build_and_write"
         }
       ],
       "ides_code_enforced": ["Antigravity (PreToolUse/Stop)", "Claude Code", "Git Hooks & CI"],
@@ -151,6 +155,10 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "is_orphan_matrix_entity_path"
+        },
+        {
+          "file": "scripts/build_archmatrix_graph.py",
+          "symbol": "build_and_write"
         },
         {
           "file": "scripts/validate_matrix.py",
@@ -536,6 +544,10 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "is_orphan_matrix_entity_path"
+        },
+        {
+          "file": "scripts/build_archmatrix_graph.py",
+          "symbol": "build_and_write"
         },
         {
           "file": "scripts/validate_matrix.py",

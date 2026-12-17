@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCHMATRIX Neural Network 3D</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #111722;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #e6edf5;
+    --text-dim: #9aa7b8;
+    --accent: #38bdf8;
+    --signal: #f43f5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  #stage-wrap {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    cursor: grab;
+  }
+  #stage-wrap:active { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud-top {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    background: rgba(17, 23, 34, 0.88);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 8px;
+    backdrop-filter: blur(8px);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  #hud-top strong { color: var(--text); font-weight: 600; }
+  .btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn:hover { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); }
+  .btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff; }
+  #hud-legend {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: rgba(17, 23, 34, 0.86);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .leg { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  #sidebar {
+    width: 340px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .side-block {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .side-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  #search-results {
+    max-height: 130px;
+    overflow-y: auto;
+    margin-top: 6px;
+  }
+  .item {
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item:hover { background: rgba(255, 255, 255, 0.06); }
+  #inspector {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .kv { margin-bottom: 6px; color: var(--text-dim); }
+  .kv b { color: var(--text); }
+  .desc-box {
+    margin: 8px 0 10px;
+    padding: 8px 10px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 6px;
+    color: #dbe7f3;
+    line-height: 1.5;
+  }
+  .rel-list { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .rel-chip {
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .rel-chip:hover { border-color: var(--accent); color: var(--text); }
+  .rel-chip span { color: var(--accent); font-weight: 500; }
+  .step-badge {
+    display: inline-block;
+    min-width: 18px;
+    text-align: center;
+    background: var(--signal);
+    color: #fff;
+    border-radius: 9px;
+    font-size: 10px;
+    font-weight: 600;
+    margin-right: 6px;
+    padding: 0 5px;
+  }
+</style>
+</head>
+<body>
+<div id="stage-wrap">
+  <canvas id="canvas"></canvas>
+  <div id="hud-top">
+    <strong>ARCHMATRIX 3D Neural Network</strong>
+    <span id="stats"></span>
+    <button class="btn active" id="btn-autorotate">Auto-girar</button>
+    <button class="btn" id="btn-labels">Rótulos: Foco</button>
+    <button class="btn" id="btn-reset">Resetar câmera</button>
+  </div>
+  <div id="hud-legend">
+    <div class="leg"><i class="dot" style="background:#ef4444"></i>Plano 0: Neo / Hooks / L1</div>
+    <div class="leg"><i class="dot" style="background:#a855f7"></i>Plano 1: Governança (L2)</div>
+    <div class="leg"><i class="dot" style="background:#38bdf8"></i>Plano 2: Controladores (L3)</div>
+    <div class="leg"><i class="dot" style="background:#22c55e"></i>Skills & Provedores</div>
+    <div class="leg"><i class="dot" style="background:#64748b"></i>L4 & Seções</div>
+    <div class="leg"><i class="dot" style="background:#f43f5e"></i>Sinal de Demanda (início → fim)</div>
+  </div>
+</div>
+<aside id="sidebar">
+  <div class="side-block">
+    <div class="side-label">Rastrear demanda real (início → fim)</div>
+    <select id="demand-filter">
+      <option value="">Visão estrutural (dono e delegação)</option>
+    </select>
+  </div>
+  <div class="side-block">
+    <div class="side-label">Buscar agente, skill, seção ou trigger</div>
+    <input id="search" type="text" placeholder="Ex: mouse, swarm, twins, niobe..." />
+    <div id="search-results"></div>
+  </div>
+  <div id="inspector">
+    <div class="kv">A vista padrão mostra apenas <b>dono e delegação</b> com espessura/brilho pelo <b>uso real</b>. Clique em qualquer nó para revelar as conexões transversais e a descrição.</div>
+  </div>
+</aside>
+<script>
+const GRAPH = {"directed": true, "multigraph": false, "graph": {"name": "ARCHMATRIX Governance Neural Network", "maintainer": "architect", "built_at_commit": "ab759b0", "demand_paths": [{"id": "demand_code_engineering", "label": "Código, API & Refatoração (Cypher + Mouse + Bugs)", "steps": ["hook_preinvocation", "agent_neo", "agent_oracle", "agent_architect", "agent_trinity", "agent_cypher", "tier_hydrogen", "agent_mouse", "agent_bugs", "hook_stop", "agent_neo"]}, {"id": "demand_twins_offload", "label": "Offload Multi-Provedor (Oracle → Twins → Tank → Cypher)", "steps": ["hook_preinvocation", "agent_neo", "agent_oracle", "agent_architect", "agent_twins", "agent_tank", "agent_cypher", "tier_hydrogen", "hook_stop", "agent_neo"]}, {"id": "demand_redteam_chaos", "label": "Teste Adversarial & Contenção (Swarm → Smith)", "steps": ["hook_preinvocation", "agent_neo", "agent_smith", "agent_swarm", "agent_mouse", "agent_smith", "agent_cypher", "agent_morpheus", "hook_stop", "agent_neo"]}, {"id": "demand_ui_ux_design", "label": "UI/UX & Design Visual (Merovingian + Mouse)", "steps": ["hook_preinvocation", "agent_neo", "agent_oracle", "agent_merovingian", "agent_mouse", "hook_stop", "agent_neo"]}, {"id": "demand_marketing_comms", "label": "Publicidade, Marketing & Comunicação (Brown)", "steps": ["hook_preinvocation", "agent_neo", "agent_oracle", "agent_brown", "agent_merovingian", "agent_mouse", "agent_niobe", "agent_jones", "hook_stop", "agent_neo"]}, {"id": "demand_data_contracts", "label": "Dados, Analytics & Contratos (Niobe)", "steps": ["hook_preinvocation", "agent_neo", "agent_oracle", "agent_niobe", "agent_bugs", "hook_stop", "agent_neo"]}, {"id": "demand_science_research", "label": "Pesquisa Científica & Literatura (Jackson)", "steps": ["hook_preinvocation", "agent_neo", "agent_oracle", "agent_jackson", "agent_bugs", "hook_stop", "agent_neo"]}, {"id": "demand_bim_cad_3d", "label": "3D, CAD & BIM (Thompson)", "steps": ["hook_preinvocation", "agent_neo", "agent_oracle", "agent_thompson", "agent_mouse", "hook_stop", "agent_neo"]}, {"id": "demand_skill_research", "label": "Pesquisa Segura & Catalogação (Morpheus + Architect)", "steps": ["hook_preinvocation", "agent_neo", "agent_morpheus", "skill_matrix_safe_research", "agent_bugs", "agent_architect", "skill_graph_neural_network", "hook_stop", "agent_neo"]}, {"id": "demand_session_handoff", "label": "Continuidade de Projeto (Handoff.md)", "steps": ["hook_sessionstart", "agent_neo", "agent_tank", "skill_handoff", "hook_stop", "agent_neo"]}], "telemetry_total_node_activations": 0, "telemetry_total_edge_activations": 0}, "nodes": [{"id": "agent_neo", "label": "Neo (L0)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/neo.md", "usage_count": 0, "layer": "L0", "entity_kind": "core_agent", "description": "Guardião de Segurança no topo da hierarquia ARCHMATRIX (Nível 0 — Entrada e Saída). Garante a segurança de todos os agentes e skills (Níveis 1 a 4), previne prompt injection e vazamento de segredos e aciona o Smith em violação crítica."}, {"id": "agent_oracle", "label": "Oracle (L1)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/oracle.md", "usage_count": 0, "layer": "L1", "entity_kind": "core_agent", "description": "Roteador econômico da ARCHMATRIX (Nível 1). Atua após o Neo lendo exclusivamente _registry.json para otimizar a interação com o Nível 2 e selecionar seções e entidades com menor custo de tokens."}, {"id": "agent_architect", "label": "Architect (L1)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/architect.md", "usage_count": 0, "layer": "L1", "entity_kind": "core_agent", "description": "Engenheiro estrutural e bibliotecário da ARCHMATRIX (Nível 1). Aloca ou cria seções temáticas por semelhança de processos, padroniza manifests e atualiza _registry.json."}, {"id": "agent_morpheus", "label": "Morpheus (L2)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/morpheus.md", "usage_count": 0, "layer": "L2", "entity_kind": "core_agent", "description": "Mentor evolutivo da ARCHMATRIX (Nível 2). Força a Skill ou Agente designado a executar o protocolo de aprendizado após erros, correções ou feedback do Bugs, e conduz pesquisas em repositórios seguros em conjunto com um auditor de segurança (ex.: NVIDIA SkillSpector)."}, {"id": "agent_trinity", "label": "Trinity (L2)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/trinity.md", "usage_count": 0, "layer": "L2", "entity_kind": "core_agent", "description": "Fiscal de comportamento, harness e guardrails da ARCHMATRIX (Nível 2). Detecta drift de domínio, protege coerência temática intra-seção e aciona o Smith em violações."}, {"id": "agent_smith", "label": "Smith (L2)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/smith.md", "usage_count": 0, "layer": "L2", "entity_kind": "core_agent", "description": "Agente de contenção, rollback via Git e quarentena da ARCHMATRIX (Nível 2). Isola entidades comprometidas em manifest.json e reverte alterações problemáticas."}, {"id": "agent_tank", "label": "Tank (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/tank.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "tank", "description": "Barramento transversal de comunicação e handoff da ARCHMATRIX (Nível 3). Normaliza payloads entre Skills/Agentes, opera IMS/ICAT/PIRI, aplica ciclo de mudança em 8 passos, circuito fechado e bloqueia mudanças informais em conjunto com o Keymaster."}, {"id": "agent_keymaster", "label": "Keymaster (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/keymaster.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "keymaster", "description": "Portão transversal de permissões, chaves e clearance da ARCHMATRIX (Nível 3). Valida allowed_tools, autoriza comunicações no barramento Tank e protege o diretório core/."}, {"id": "agent_bugs", "label": "Bugs (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/bugs.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "bugs", "description": "Engenheiro de QA, validador da ARCHMATRIX e administrador dos Templates de Issue (.github/ISSUE_TEMPLATE/). Emite feedback técnico estruturado diretamente para a Skill ou Agente melhorar e aciona o Morpheus para forçar o aprendizado."}, {"id": "agent_twins", "label": "Twins (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/twins.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "twins", "description": "Broker transversal multi-provedor de modelos de IA e cotas de tokens da ARCHMATRIX (Nível 3, IDE-Agnostic). Integra provedores cadastrados pelo usuário com referências seguras de API, seleciona modelos com tokens disponíveis por atividade, opera sob Oracle e Trinity e comunica-se com Tank e Cypher."}, {"id": "agent_mouse", "label": "Mouse (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/mouse.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "mouse", "description": "Crítico construtivo transversal de Nível 3 da ARCHMATRIX. Critica atividades, código, design e entregas dos demais agentes com evidência, severidade (MUST/SHOULD/NIT) e alternativas concretas para elevar a qualidade."}, {"id": "agent_swarm", "label": "Swarm (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/swarm.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "swarm", "description": "Agente adversarial de Nível 3 sob controle do Smith. Testa o projeto como se fosse quebrá-lo para encontrar falhas de segurança, casos de borda e pontos de falha, entregando o diagnóstico ao Smith para determinar melhorias com os demais agentes."}, {"id": "agent_niobe", "label": "Niobe (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/niobe.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "niobe", "description": "Controlador de Domínio Nível 3: Dados, Analytics, BI, Governança Documental, Contratos e Normas Formais."}, {"id": "agent_cypher", "label": "Cypher (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/cypher.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "cypher", "description": "Controlador de Domínio Nível 3: Desenvolvimento de Software, APIs, Cloud, Mobile, Bancos de Dados, QA e Segurança."}, {"id": "agent_merovingian", "label": "Merovingian (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/merovingian.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "merovingian", "description": "Controlador de Domínio Nível 3: Entretenimento, Design Visual, Apresentações, UI/UX Artesanal e Criatividade."}, {"id": "agent_brown", "label": "Brown (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/brown.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "brown", "description": "Controlador de Domínio Nível 3: Publicidade, Marketing, Jornalismo e Propaganda."}, {"id": "agent_jones", "label": "Jones (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/jones.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "jones", "description": "Controlador de Domínio Nível 3: Área Financeira, Economia e Contabilidade."}, {"id": "agent_jackson", "label": "Jackson (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/jackson.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "jackson", "description": "Controlador de Domínio Nível 3: Ciências Gerais e Desenvolvimento Científico."}, {"id": "agent_johnson", "label": "Johnson (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/johnson.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "johnson", "description": "Controlador de Domínio Nível 3: Gestão de Processos e Acompanhamento de Indicadores."}, {"id": "agent_thompson", "label": "Thompson (L3)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/agents/thompson.md", "usage_count": 0, "layer": "L3", "entity_kind": "core_agent", "parent_controller": "thompson", "description": "Controlador de Domínio Nível 3: Modelos 3D, CAD, BIM, Engenharias (Civil, Mecânica, Segurança, Elétrica, Hidráulica), Arquitetura, Urbanismo e Design de Interiores."}, {"id": "hook_sessionstart", "label": "Hook: SessionStart", "file_type": "code", "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "usage_count": 0, "entity_kind": "hook", "description": "Abre a sessão: aciona Neo (integridade) e Tank (Handoff.md quando aplicável)."}, {"id": "hook_preinvocation", "label": "Hook: PreInvocation", "file_type": "code", "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "usage_count": 0, "entity_kind": "hook", "description": "Portão de entrada: Neo audita segurança, Oracle roteia via _registry.json e Twins avalia provedores opt-in."}, {"id": "hook_pretooluse", "label": "Hook: PreToolUse", "file_type": "code", "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "usage_count": 0, "entity_kind": "hook", "description": "Valida argumentos no Neo e permissões/core/ no Keymaster antes da execução."}, {"id": "hook_posttooluse", "label": "Hook: PostToolUse", "file_type": "code", "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "usage_count": 0, "entity_kind": "hook", "description": "Inspeciona saída no Neo, registra falhas no Bugs e telemetria no Twins."}, {"id": "hook_stop", "label": "Hook: Stop", "file_type": "code", "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "usage_count": 0, "entity_kind": "hook", "description": "Portão de saída: Neo audita saída final, Smith contém alertas críticos e Morpheus cobra aprendizado."}, {"id": "skill_handoff", "label": "Handoff.md", "file_type": "document", "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/handoff/SKILL.md", "usage_count": 0, "entity_kind": "core_skill", "parent_controller": "tank", "description": "Analisa a conversa anterior ao iniciar, criar ou abrir um projeto (folder), gera ou atualiza Handoff.md com os 6 itens obrigatórios (Objetivo, Onde paramos, Arquivos utilizados, O que mudou, O que falhou e porque, Qual o próximo passo), limpa a conversa e carrega o contexto atualizado."}, {"id": "skill_matrix_parallel_dispatch", "label": "Parallel Dispatch", "file_type": "document", "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-parallel-dispatch/SKILL.md", "usage_count": 0, "entity_kind": "core_skill", "parent_controller": "tank", "description": "Executa delegação paralela (Fan-Out / Fan-In) na ARCHMATRIX para agentes e skills (plugins) atuarem simultaneamente em subtarefas independentes de uma mesma solicitação, sob governança L0-L4 (Neo -> Oracle -> Tank + Keymaster -> Nível 4 -> Neo)."}, {"id": "skill_matrix_safe_research", "label": "Safe Research", "file_type": "document", "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-safe-research/SKILL.md", "usage_count": 0, "entity_kind": "core_skill", "parent_controller": "bugs", "description": "Protocolo do Morpheus para pesquisar novas skills, agentes e práticas em repositórios seguros em conjunto obrigatório com um auditor de segurança de skills (como NVIDIA SkillSpector / skill-inspector), antes de catalogar via Architect."}, {"id": "skill_matrix_learning_protocol", "label": "Learning Protocol", "file_type": "document", "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "usage_count": 0, "entity_kind": "core_skill", "parent_controller": "bugs", "description": "Executa o protocolo de aprendizado contínuo da ARCHMATRIX na própria Skill ou Agente designado após uma tarefa, correção de erro ou feedback técnico do Bugs, sob supervisão obrigatória do Morpheus."}, {"id": "skill_graph_neural_network", "label": "Neural Graph", "file_type": "document", "source_file": "scripts/build_archmatrix_graph.py", "usage_count": 0, "entity_kind": "core_skill", "parent_controller": "cypher", "description": "Rede neural interativa 3D do ARCHMATRIX (agentes, skills, hooks, telemetria e fluxos de demanda), mantida pelo Architect."}, {"id": "tier_hydrogen", "label": "Hydrogen Tier (Local Fast)", "file_type": "concept", "source_file": "integrations/antigravity-plugin/archmatrix-governance/executors/hydrogen-loop.json", "usage_count": 0, "entity_kind": "external_provider", "parent_controller": "twins", "description": "Tier econômico local (IDE-agnostic, loop<=3) usado para execução L4 e fallback transparente do Twins."}, {"id": "psec_example_data_analytics", "label": "example-data-analytics (1)", "file_type": "concept", "source_file": "plugins/_registry.json", "usage_count": 0, "domain_controller": "niobe", "parent_controller": "niobe", "entity_kind": "section", "description": "Seção temática 'Dados, Métricas e Análise Quantitativa (Modelo)' com 1 entidade(s), sob coordenação de niobe."}, {"id": "psec_example_software_engineering", "label": "example-software-engineering (1)", "file_type": "concept", "source_file": "plugins/_registry.json", "usage_count": 0, "domain_controller": "cypher", "parent_controller": "cypher", "entity_kind": "section", "description": "Seção temática 'Engenharia de Software, APIs e Qualidade (Modelo)' com 1 entidade(s), sob coordenação de cypher."}, {"id": "psec_example_creative_design", "label": "example-creative-design (1)", "file_type": "concept", "source_file": "plugins/_registry.json", "usage_count": 0, "domain_controller": "merovingian", "parent_controller": "merovingian", "entity_kind": "section", "description": "Seção temática 'Design Visual, UI Craft e Narrativa (Modelo)' com 1 entidade(s), sob coordenação de merovingian."}, {"id": "l4_skill_001", "label": "skill-001: data-quality-checklist", "file_type": "document", "source_file": "plugins/example-data-analytics/skill-001", "usage_count": 0, "entity_kind": "l4_agent", "parent_controller": "niobe", "triggers": ["data", "quality", "dataset", "sql", "analytics", "validation"], "description": "Modelo de skill do domínio Niobe para auditar integridade de datasets, esquemas, valores ausentes e rastreabilidade de métricas antes de análises."}, {"id": "l4_skill_002", "label": "skill-002: clean-code-review", "file_type": "document", "source_file": "plugins/example-software-engineering/skill-002", "usage_count": 0, "entity_kind": "l4_agent", "parent_controller": "cypher", "triggers": ["code", "review", "refactor", "test", "bug", "api"], "description": "Modelo de skill do domínio Cypher para revisão objetiva de código, detecção de bugs, tratamento explícito de erros e verificação por testes determinísticos."}, {"id": "l4_skill_003", "label": "skill-003: visual-direction-brief", "file_type": "document", "source_file": "plugins/example-creative-design/skill-003", "usage_count": 0, "entity_kind": "l4_agent", "parent_controller": "merovingian", "triggers": ["design", "ui", "ux", "visual", "layout", "typography"], "description": "Modelo de skill do domínio Merovingian para definir direção visual clara, hierarquia tipográfica, paleta coesa e narrativa estética sem clichês."}, {"id": "asec_example_data_analytics", "label": "example-data-analytics (1)", "file_type": "concept", "source_file": "agents/_registry.json", "usage_count": 0, "domain_controller": "niobe", "parent_controller": "niobe", "entity_kind": "section", "description": "Seção temática 'Agentes de Dados, Métricas e Rigor Técnico (Modelo)' com 1 entidade(s), sob coordenação de niobe."}, {"id": "asec_example_software_engineering", "label": "example-software-engineering (1)", "file_type": "concept", "source_file": "agents/_registry.json", "usage_count": 0, "domain_controller": "cypher", "parent_controller": "cypher", "entity_kind": "section", "description": "Seção temática 'Agentes de Engenharia e Arquitetura de Software (Modelo)' com 1 entidade(s), sob coordenação de cypher."}, {"id": "asec_example_creative_design", "label": "example-creative-design (1)", "file_type": "concept", "source_file": "agents/_registry.json", "usage_count": 0, "domain_controller": "merovingian", "parent_controller": "merovingian", "entity_kind": "section", "description": "Seção temática 'Agentes de Direção Visual e UI/UX Craft (Modelo)' com 1 entidade(s), sob coordenação de merovingian."}, {"id": "l4_agent_001", "label": "agent-001: technical-data-analyst", "file_type": "document", "source_file": "agents/example-data-analytics/agent-001", "usage_count": 0, "entity_kind": "l4_agent", "parent_controller": "niobe", "triggers": ["analyst", "data", "metrics", "sql", "statistics", "report"], "description": "Agente modelo do domínio Niobe para análise quantitativa, auditoria de dados e relatórios técnicos rastreáveis."}, {"id": "l4_agent_002", "label": "agent-002: software-engineer", "file_type": "document", "source_file": "agents/example-software-engineering/agent-002", "usage_count": 0, "entity_kind": "l4_agent", "parent_controller": "cypher", "triggers": ["engineer", "software", "code", "architecture", "api", "tests"], "description": "Agente modelo do domínio Cypher para arquitetura, implementação modular, testes determinísticos e correção segura de bugs."}, {"id": "l4_agent_003", "label": "agent-003: creative-director", "file_type": "document", "source_file": "agents/example-creative-design/agent-003", "usage_count": 0, "entity_kind": "l4_agent", "parent_controller": "merovingian", "triggers": ["creative", "director", "design", "ui", "ux", "visual"], "description": "Agente modelo do domínio Merovingian para direção visual intencional, design systems e consistência estética."}], "links": [{"source": "agent_oracle", "target": "agent_neo", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_neo", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_neo", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_oracle", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_oracle", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_architect", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_architect", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_morpheus", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_morpheus", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_trinity", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_trinity", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_trinity", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_smith", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_smith", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_smith", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_tank", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_tank", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_tank", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_tank", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_tank", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_keymaster", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_keymaster", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_keymaster", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_keymaster", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_keymaster", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_keymaster", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_bugs", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_bugs", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_bugs", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_bugs", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_bugs", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_bugs", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_twins", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_twins", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_twins", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_twins", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_twins", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_twins", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_mouse", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_mouse", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_mouse", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_mouse", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_mouse", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_mouse", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_swarm", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_swarm", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_swarm", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_swarm", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_swarm", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_swarm", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_niobe", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_niobe", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_niobe", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_niobe", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_niobe", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_niobe", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_cypher", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_cypher", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_cypher", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_cypher", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_cypher", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_cypher", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_merovingian", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_merovingian", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_merovingian", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_merovingian", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_merovingian", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_merovingian", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_brown", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_brown", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_brown", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_brown", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_brown", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_brown", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_jones", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_jones", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_jones", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_jones", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_jones", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_jones", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_jackson", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_jackson", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_jackson", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_jackson", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_jackson", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_jackson", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_johnson", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_johnson", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_johnson", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_johnson", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_johnson", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_johnson", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_thompson", "relation": "sees_and_routes_level", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_thompson", "relation": "indexes_and_structures", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_thompson", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_thompson", "relation": "monitors_scope_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/trinity.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_thompson", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_thompson", "relation": "routes_sipoc_communication_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/tank.md", "weight": 1.0}, {"source": "hook_sessionstart", "target": "agent_neo", "relation": "triggers_security_gate", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_sessionstart", "target": "agent_tank", "relation": "triggers_handoff_check", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_preinvocation", "target": "agent_neo", "relation": "audits_input", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_preinvocation", "target": "agent_oracle", "relation": "routes_via_registry", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_preinvocation", "target": "agent_architect", "relation": "verifies_catalog_and_graph", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_preinvocation", "target": "agent_twins", "relation": "checks_token_offload", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_pretooluse", "target": "agent_neo", "relation": "scans_tool_args", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_pretooluse", "target": "agent_keymaster", "relation": "validates_clearance", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_posttooluse", "target": "agent_neo", "relation": "scans_tool_output", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_posttooluse", "target": "agent_bugs", "relation": "captures_failures", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_posttooluse", "target": "agent_twins", "relation": "logs_model_telemetry", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_stop", "target": "agent_neo", "relation": "audits_final_output", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_stop", "target": "agent_smith", "relation": "triggers_containment_if_alert", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "hook_stop", "target": "agent_morpheus", "relation": "enforces_learning", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/hooks.json", "weight": 1.0}, {"source": "agent_neo", "target": "agent_oracle", "relation": "releases_validated_input_to", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_neo", "target": "agent_architect", "relation": "approves_catalog_changes", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_trinity", "relation": "dispatches_lean_plan_to", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_oracle", "target": "agent_morpheus", "relation": "signals_coverage_gaps_to", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_tank", "relation": "enforces_scope_via", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_swarm", "relation": "commands_adversarial_probing", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_swarm", "target": "agent_smith", "relation": "reports_breakage_diagnostics_to", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_tank", "target": "agent_keymaster", "relation": "validates_clearance_with", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_twins", "target": "agent_tank", "relation": "exchanges_sipoc_payloads_with", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_twins", "target": "agent_cypher", "relation": "exchanges_code_feedback_with", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_bugs", "target": "agent_morpheus", "relation": "triggers_lesson_recording", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_oracle", "relation": "provides_registry_and_graph_to", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_trinity", "target": "agent_smith", "relation": "escalates_drift_to", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "agent_tank", "relation": "transports_learning_via", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_architect", "target": "agent_tank", "relation": "transports_catalog_updates_via", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_bugs", "target": "agent_smith", "relation": "triggers_containment_on_failure", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_neo", "target": "agent_smith", "relation": "triggers_containment_on_breach", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_keymaster", "target": "agent_smith", "relation": "triggers_containment_on_violation", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_cypher", "relation": "orders_security_hardening_to", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_smith", "target": "agent_architect", "relation": "syncs_quarantine_registry_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_mouse", "target": "agent_bugs", "relation": "shares_findings_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_mouse", "target": "agent_morpheus", "relation": "feeds_constructive_critique_to", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_mouse", "target": "agent_cypher", "relation": "critiques_code_and_arch_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_mouse", "target": "agent_merovingian", "relation": "critiques_ui_design_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_mouse", "target": "agent_swarm", "relation": "escalates_suspected_flaws_to", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_twins", "target": "agent_oracle", "relation": "aligns_token_economy_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_twins", "target": "agent_trinity", "relation": "aligns_guardrails_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_brown", "target": "agent_neo", "relation": "validates_pii_and_claims_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_brown", "target": "agent_mouse", "relation": "submits_copy_and_campaigns_to", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_brown", "target": "agent_merovingian", "relation": "aligns_narrative_and_visuals_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_brown", "target": "agent_niobe", "relation": "validates_audience_denominators_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_brown", "target": "agent_jones", "relation": "validates_campaign_roi_with", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/governance-knowledge/UNIVERSAL_CHARTER.md", "weight": 1.0}, {"source": "agent_tank", "target": "skill_handoff", "relation": "operates_skill", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/handoff/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "skill_handoff", "relation": "triages_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "skill_handoff", "relation": "catalogs_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_tank", "target": "skill_matrix_parallel_dispatch", "relation": "operates_skill", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-parallel-dispatch/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "skill_matrix_parallel_dispatch", "relation": "triages_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "skill_matrix_parallel_dispatch", "relation": "catalogs_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "skill_matrix_safe_research", "relation": "operates_skill", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-safe-research/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "skill_matrix_safe_research", "relation": "triages_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "skill_matrix_safe_research", "relation": "catalogs_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "skill_matrix_learning_protocol", "relation": "operates_skill", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_oracle", "target": "skill_matrix_learning_protocol", "relation": "triages_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "skill_matrix_learning_protocol", "relation": "catalogs_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_architect", "target": "skill_graph_neural_network", "relation": "operates_skill", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "scripts/build_archmatrix_graph.py", "weight": 1.0}, {"source": "agent_oracle", "target": "skill_graph_neural_network", "relation": "triages_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "skill_graph_neural_network", "relation": "catalogs_skill", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_mouse", "target": "skill_graph_neural_network", "relation": "checks_cross_impact_in", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/mouse.md", "weight": 1.0}, {"source": "agent_swarm", "target": "skill_graph_neural_network", "relation": "maps_attack_surfaces_in", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/swarm.md", "weight": 1.0}, {"source": "agent_twins", "target": "tier_hydrogen", "relation": "falls_back_to", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/executors/hydrogen-loop.json", "weight": 1.0}, {"source": "agent_oracle", "target": "tier_hydrogen", "relation": "routes_l4_execution_to", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/executors/hydrogen-loop.json", "weight": 1.0}, {"source": "agent_niobe", "target": "psec_example_data_analytics", "relation": "coordinates_section", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_architect", "target": "psec_example_data_analytics", "relation": "catalogs_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "psec_example_data_analytics", "relation": "triages_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "INFERRED", "confidence_score": 0.95, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_cypher", "target": "psec_example_software_engineering", "relation": "coordinates_section", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_architect", "target": "psec_example_software_engineering", "relation": "catalogs_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "psec_example_software_engineering", "relation": "triages_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "INFERRED", "confidence_score": 0.95, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_merovingian", "target": "psec_example_creative_design", "relation": "coordinates_section", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_architect", "target": "psec_example_creative_design", "relation": "catalogs_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "psec_example_creative_design", "relation": "triages_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "INFERRED", "confidence_score": 0.95, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_niobe", "target": "l4_skill_001", "relation": "supervises_domain_of", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "psec_example_data_analytics", "target": "l4_skill_001", "relation": "contains_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "l4_skill_001", "relation": "triages_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "l4_skill_001", "relation": "catalogs_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "l4_skill_001", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_smith", "target": "l4_skill_001", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "l4_skill_001", "target": "agent_mouse", "relation": "reviewed_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/mouse.md", "weight": 1.0}, {"source": "l4_skill_001", "target": "agent_bugs", "relation": "verified_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/bugs.md", "weight": 1.0}, {"source": "agent_cypher", "target": "l4_skill_002", "relation": "supervises_domain_of", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "psec_example_software_engineering", "target": "l4_skill_002", "relation": "contains_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "l4_skill_002", "relation": "triages_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "l4_skill_002", "relation": "catalogs_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "l4_skill_002", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_smith", "target": "l4_skill_002", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "l4_skill_002", "target": "agent_mouse", "relation": "reviewed_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/mouse.md", "weight": 1.0}, {"source": "l4_skill_002", "target": "agent_bugs", "relation": "verified_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/bugs.md", "weight": 1.0}, {"source": "agent_merovingian", "target": "l4_skill_003", "relation": "supervises_domain_of", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "psec_example_creative_design", "target": "l4_skill_003", "relation": "contains_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "plugins/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "l4_skill_003", "relation": "triages_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "l4_skill_003", "relation": "catalogs_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "l4_skill_003", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_smith", "target": "l4_skill_003", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "l4_skill_003", "target": "agent_mouse", "relation": "reviewed_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/mouse.md", "weight": 1.0}, {"source": "l4_skill_003", "target": "agent_bugs", "relation": "verified_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/bugs.md", "weight": 1.0}, {"source": "agent_niobe", "target": "asec_example_data_analytics", "relation": "coordinates_section", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_architect", "target": "asec_example_data_analytics", "relation": "catalogs_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "asec_example_data_analytics", "relation": "triages_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "INFERRED", "confidence_score": 0.95, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_cypher", "target": "asec_example_software_engineering", "relation": "coordinates_section", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_architect", "target": "asec_example_software_engineering", "relation": "catalogs_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "asec_example_software_engineering", "relation": "triages_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "INFERRED", "confidence_score": 0.95, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_merovingian", "target": "asec_example_creative_design", "relation": "coordinates_section", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_architect", "target": "asec_example_creative_design", "relation": "catalogs_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "asec_example_creative_design", "relation": "triages_section", "edge_tier": "transversal", "usage_count": 0, "confidence": "INFERRED", "confidence_score": 0.95, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_niobe", "target": "l4_agent_001", "relation": "supervises_domain_of", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "asec_example_data_analytics", "target": "l4_agent_001", "relation": "contains_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "l4_agent_001", "relation": "triages_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "l4_agent_001", "relation": "catalogs_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "l4_agent_001", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_smith", "target": "l4_agent_001", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "l4_agent_001", "target": "agent_mouse", "relation": "reviewed_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/mouse.md", "weight": 1.0}, {"source": "l4_agent_001", "target": "agent_bugs", "relation": "verified_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/bugs.md", "weight": 1.0}, {"source": "agent_cypher", "target": "l4_agent_002", "relation": "supervises_domain_of", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "asec_example_software_engineering", "target": "l4_agent_002", "relation": "contains_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "l4_agent_002", "relation": "triages_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "l4_agent_002", "relation": "catalogs_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "l4_agent_002", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_smith", "target": "l4_agent_002", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "l4_agent_002", "target": "agent_mouse", "relation": "reviewed_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/mouse.md", "weight": 1.0}, {"source": "l4_agent_002", "target": "agent_bugs", "relation": "verified_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/bugs.md", "weight": 1.0}, {"source": "agent_merovingian", "target": "l4_agent_003", "relation": "supervises_domain_of", "edge_tier": "primary", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "asec_example_creative_design", "target": "l4_agent_003", "relation": "contains_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "agents/_registry.json", "weight": 1.0}, {"source": "agent_oracle", "target": "l4_agent_003", "relation": "triages_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/oracle.md", "weight": 1.0}, {"source": "agent_architect", "target": "l4_agent_003", "relation": "catalogs_l4_entity", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-1-orchestration/architect.md", "weight": 1.0}, {"source": "agent_morpheus", "target": "l4_agent_003", "relation": "enforces_learning_protocol_on", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "integrations/antigravity-plugin/archmatrix-governance/skills/matrix-learning-protocol/SKILL.md", "weight": 1.0}, {"source": "agent_smith", "target": "l4_agent_003", "relation": "supervises_containment_of", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-2-governance/smith.md", "weight": 1.0}, {"source": "l4_agent_003", "target": "agent_mouse", "relation": "reviewed_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/mouse.md", "weight": 1.0}, {"source": "l4_agent_003", "target": "agent_bugs", "relation": "verified_by", "edge_tier": "transversal", "usage_count": 0, "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "core/level-3-domain-controllers/bugs.md", "weight": 1.0}]};
+const DEMAND_PATHS = (GRAPH.graph && GRAPH.graph.demand_paths) || [];
+
+const KIND_COLOR = {
+  core_agent_L0: "#ef4444",
+  core_agent_L1: "#f59e0b",
+  core_agent_L2: "#a855f7",
+  core_agent_L3: "#38bdf8",
+  hook: "#10b981",
+  core_skill: "#22c55e",
+  external_provider: "#f97316",
+  section: "#64748b",
+  l4_agent: "#94a3b8",
+};
+
+function nodeColor(n) {
+  if (n.entity_kind === "core_agent") return KIND_COLOR["core_agent_" + (n.layer || "L3")] || "#38bdf8";
+  return KIND_COLOR[n.entity_kind] || "#64748b";
+}
+
+function nodeRadius(n) {
+  const base =
+    n.entity_kind === "core_agent"
+      ? (n.layer === "L0" ? 12 : (n.layer === "L1" || n.layer === "L2" ? 9.5 : 8))
+      : (n.entity_kind === "hook" || n.entity_kind === "core_skill" ? 6.5 : (n.entity_kind === "external_provider" ? 6 : 5));
+  const boost = Math.min(4.5, Math.log1p(n.usage_count || 0) * 0.7);
+  return base + boost;
+}
+
+function shortLabel(n) {
+  return n.label
+    .replace(/\s*\(L\d\)$/, "")
+    .replace(/^Hook:\s*/, "")
+    .slice(0, 24);
+}
+
+const l3Controllers = GRAPH.nodes
+  .filter(n => n.entity_kind === "core_agent" && n.layer === "L3")
+  .map(n => n.id.replace(/^agent_/, ""));
+
+const controllerAngles = {};
+l3Controllers.forEach((c, i) => {
+  controllerAngles[c] = (2 * Math.PI * i) / Math.max(1, l3Controllers.length);
+});
+
+const childBuckets = {};
+GRAPH.nodes.forEach(n => {
+  if (n.entity_kind !== "core_agent" && n.entity_kind !== "hook") {
+    const p = n.parent_controller || "cypher";
+    if (!childBuckets[p]) childBuckets[p] = [];
+    childBuckets[p].push(n.id);
+  }
+});
+
+const l1Nodes = GRAPH.nodes.filter(n => n.entity_kind === "core_agent" && n.layer === "L1").map(n => n.id);
+const l2Nodes = GRAPH.nodes.filter(n => n.entity_kind === "core_agent" && n.layer === "L2").map(n => n.id);
+const hookNodes = GRAPH.nodes.filter(n => n.entity_kind === "hook").map(n => n.id);
+
+const nodes = GRAPH.nodes.map(n => {
+  let x = 0, y = 0, z = 0;
+  if (n.entity_kind === "core_agent" && n.layer === "L0") {
+    x = 0; y = -265; z = 0;
+  } else if (n.entity_kind === "core_agent" && n.layer === "L1") {
+    const i = l1Nodes.indexOf(n.id);
+    const ang = (2 * Math.PI * i) / Math.max(1, l1Nodes.length) + 0.4;
+    x = 130 * Math.cos(ang); y = -195; z = 130 * Math.sin(ang);
+  } else if (n.entity_kind === "hook") {
+    const i = hookNodes.indexOf(n.id);
+    const ang = (2 * Math.PI * i) / Math.max(1, hookNodes.length);
+    x = 245 * Math.cos(ang); y = -195; z = 245 * Math.sin(ang);
+  } else if (n.entity_kind === "core_agent" && n.layer === "L2") {
+    const i = l2Nodes.indexOf(n.id);
+    const ang = (2 * Math.PI * i) / Math.max(1, l2Nodes.length) + 0.5;
+    x = 195 * Math.cos(ang); y = -80; z = 195 * Math.sin(ang);
+  } else if (n.entity_kind === "core_agent" && n.layer === "L3") {
+    const cname = n.id.replace(/^agent_/, "");
+    const ang = controllerAngles[cname] || 0;
+    x = 325 * Math.cos(ang); y = 70; z = 325 * Math.sin(ang);
+  } else {
+    const p = n.parent_controller || "cypher";
+    const baseAng = controllerAngles[p] !== undefined ? controllerAngles[p] : 0;
+    const bucket = childBuckets[p] || [n.id];
+    const pos = bucket.indexOf(n.id);
+    const count = bucket.length;
+    const ring = Math.floor(pos / 6);
+    const inRing = pos % 6;
+    const spread = Math.min(0.42, count * 0.065);
+    const ang = baseAng + (count > 1 ? ((inRing / Math.max(1, Math.min(5, count - 1))) - 0.5) * spread : 0);
+    const rad = 360 + ring * 68 + (n.entity_kind === "l4_agent" ? 30 : 0);
+    x = rad * Math.cos(ang);
+    y = 220 + ring * 26;
+    z = rad * Math.sin(ang);
+  }
+  return {
+    ...n,
+    short: shortLabel(n),
+    x, y, z,
+    color: nodeColor(n),
+    r: nodeRadius(n),
+  };
+});
+
+const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
+const links = (GRAPH.links || []).filter(l => nodeById[l.source] && nodeById[l.target]);
+
+const adjOut = {}, adjIn = {};
+nodes.forEach(n => { adjOut[n.id] = []; adjIn[n.id] = []; });
+links.forEach(l => {
+  adjOut[l.source].push(l);
+  adjIn[l.target].push(l);
+});
+
+const totalUsage = (GRAPH.graph && GRAPH.graph.telemetry_total_node_activations) || 0;
+const primaryCount = links.filter(l => l.edge_tier === "primary").length;
+document.getElementById("stats").textContent = `${nodes.length} nós · ${primaryCount} fluxos principais (${links.length} total) · ${totalUsage} acionamentos reais`;
+
+const demandSelect = document.getElementById("demand-filter");
+DEMAND_PATHS.forEach(d => {
+  const opt = document.createElement("option");
+  opt.value = d.id;
+  opt.textContent = d.label;
+  demandSelect.appendChild(opt);
+});
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const wrap = document.getElementById("stage-wrap");
+
+let width = 800, height = 600;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  width = wrap.clientWidth;
+  height = wrap.clientHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+let yaw = 0.55, pitch = 0.24, zoom = 1.4, panX = 0, panY = 0;
+let autoRotate = true;
+let labelMode = "focus";
+let selectedId = null;
+let hoveredId = null;
+let activeDemandId = "";
+let signalPhase = 0;
+let projected = [];
+
+function getActiveDemand() {
+  return DEMAND_PATHS.find(d => d.id === activeDemandId) || null;
+}
+
+function project(n) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x1 = n.x * cy - n.z * sy;
+  const z1 = n.x * sy + n.z * cy;
+  const y2 = n.y * cp - z1 * sp;
+  const z2 = n.y * sp + z1 * cp;
+  const fov = 960 * zoom;
+  const depth = Math.max(140, fov + z2 + 230);
+  const scale = fov / depth;
+  return {
+    node: n,
+    sx: width / 2 + panX + x1 * scale,
+    sy: height / 2 + panY + y2 * scale,
+    z: z2,
+    scale,
+  };
+}
+
+function draw() {
+  if (autoRotate) yaw += 0.0024;
+  signalPhase = (signalPhase + 0.018) % 1;
+  ctx.clearRect(0, 0, width, height);
+
+  const demand = getActiveDemand();
+  const demandSteps = demand ? demand.steps.filter(id => nodeById[id]) : [];
+  const demandNodeSet = new Set(demandSteps);
+  const demandStepIndex = {};
+  demandSteps.forEach((id, i) => { if (!(id in demandStepIndex)) demandStepIndex[id] = i + 1; });
+
+  let selectedNeighbors = null;
+  if (!demand && selectedId) {
+    selectedNeighbors = new Set([selectedId]);
+    for (const l of adjOut[selectedId] || []) selectedNeighbors.add(l.target);
+    for (const l of adjIn[selectedId] || []) selectedNeighbors.add(l.source);
+  }
+
+  const projMap = {};
+  projected = nodes.map(n => {
+    const p = project(n);
+    projMap[n.id] = p;
+    return p;
+  });
+
+  for (const l of links) {
+    const isSelectedEdge = selectedId && (l.source === selectedId || l.target === selectedId);
+    if (l.edge_tier === "transversal" && !isSelectedEdge) continue;
+
+    const a = projMap[l.source], b = projMap[l.target];
+    const usage = l.usage_count || 0;
+    const usageWidth = 0.85 + Math.min(3.4, Math.log1p(usage) * 0.65);
+
+    ctx.beginPath();
+    ctx.moveTo(a.sx, a.sy);
+    ctx.lineTo(b.sx, b.sy);
+
+    if (demand) {
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+      ctx.lineWidth = 0.7;
+      ctx.setLineDash([]);
+    } else if (selectedId) {
+      if (isSelectedEdge) {
+        ctx.strokeStyle = l.edge_tier === "primary" ? "rgba(56, 189, 248, 0.85)" : "rgba(168, 85, 247, 0.55)";
+        ctx.lineWidth = l.edge_tier === "primary" ? Math.max(1.6, usageWidth) : 1.1;
+        ctx.setLineDash(l.edge_tier === "transversal" ? [4, 4] : []);
+      } else {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.05)";
+        ctx.lineWidth = 0.6;
+        ctx.setLineDash([]);
+      }
+    } else {
+      const alpha = Math.min(0.75, 0.18 + Math.log1p(usage) * 0.11);
+      ctx.strokeStyle = usage > 0 ? `rgba(56, 189, 248, ${alpha.toFixed(2)})` : "rgba(148, 163, 184, 0.16)";
+      ctx.lineWidth = usageWidth;
+      ctx.setLineDash([]);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  if (demandSteps.length >= 2) {
+    const segCount = demandSteps.length - 1;
+    const activeFloat = signalPhase * segCount;
+    for (let i = 0; i < segCount; i++) {
+      const a = projMap[demandSteps[i]];
+      const b = projMap[demandSteps[i + 1]];
+      ctx.beginPath();
+      ctx.moveTo(a.sx, a.sy);
+      ctx.lineTo(b.sx, b.sy);
+      ctx.strokeStyle = "rgba(244, 63, 94, 0.88)";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      const localT = activeFloat - i;
+      if (localT >= 0 && localT <= 1) {
+        const px = a.sx + (b.sx - a.sx) * localT;
+        const py = a.sy + (b.sy - a.sy) * localT;
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(244, 63, 94, 0.42)";
+        ctx.fill();
+      }
+    }
+  }
+
+  projected.sort((a, b) => b.z - a.z);
+  for (const p of projected) {
+    const n = p.node;
+    const inDemand = demand ? demandNodeSet.has(n.id) : false;
+    const inSelected = selectedNeighbors ? selectedNeighbors.has(n.id) : true;
+    const isHot = demand ? inDemand : inSelected;
+    const rad = Math.max(2.5, n.r * p.scale * 1.1);
+    const usage = n.usage_count || 0;
+
+    ctx.globalAlpha = isHot ? Math.min(1, Math.max(0.48, p.scale * 1.05)) : 0.1;
+
+    if (isHot && (usage > 0 || inDemand)) {
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, rad + Math.min(9, Math.log1p(usage) * 1.6 + (inDemand ? 4 : 0)), 0, Math.PI * 2);
+      ctx.fillStyle = inDemand ? "rgba(244, 63, 94, 0.28)" : "rgba(56, 189, 248, 0.18)";
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+    ctx.fillStyle = inDemand ? "#f43f5e" : n.color;
+    ctx.fill();
+
+    if (n.id === selectedId || n.id === hoveredId || inDemand) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    }
+
+    const showLabel =
+      n.id === hoveredId ||
+      n.id === selectedId ||
+      inDemand ||
+      (selectedId && isHot && p.z < 240) ||
+      (!demand && !selectedId && labelMode === "core" && n.entity_kind === "core_agent" && p.z < 140) ||
+      (!demand && !selectedId && labelMode === "focus" && n.entity_kind === "core_agent" && (n.layer === "L0" || n.layer === "L1" || n.layer === "L2"));
+
+    if (showLabel) {
+      const prefix = inDemand ? `${demandStepIndex[n.id]}. ` : "";
+      ctx.fillStyle = (n.id === hoveredId || inDemand) ? "#ffffff" : "#d8e2ef";
+      ctx.font = `${n.entity_kind === "core_agent" || inDemand ? "600 11px" : "10px"} -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillText(prefix + n.short, p.sx + rad + 5, p.sy + 3);
+    }
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+
+function escHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function inspectDemand(d) {
+  const el = document.getElementById("inspector");
+  const steps = d.steps.filter(id => nodeById[id]);
+  el.innerHTML = `
+    <div class="kv"><b>Fluxo da Demanda</b></div>
+    <div class="desc-box">${escHtml(d.label)} — caminho completo do começo ao fim (${steps.length} etapas com propagação de sinal).</div>
+    <div class="rel-list">
+      ${steps.map((id, i) => `<div class="rel-chip" data-id="${id}"><span class="step-badge">${i + 1}</span>${escHtml(nodeById[id].label)}</div>`).join("")}
+    </div>
+  `;
+  el.querySelectorAll(".rel-chip").forEach(c => c.addEventListener("click", () => {
+    activeDemandId = "";
+    demandSelect.value = "";
+    inspectNode(c.dataset.id);
+  }));
+}
+
+function inspectNode(id) {
+  selectedId = id;
+  const n = nodeById[id];
+  if (!n) return;
+  const out = adjOut[id] || [];
+  const inc = adjIn[id] || [];
+  const primOut = out.filter(l => l.edge_tier === "primary");
+  const primIn = inc.filter(l => l.edge_tier === "primary");
+  const transOut = out.filter(l => l.edge_tier === "transversal");
+  const transIn = inc.filter(l => l.edge_tier === "transversal");
+  const el = document.getElementById("inspector");
+  const descBlock = n.description ? `<div class="desc-box">${escHtml(n.description)}</div>` : "";
+  const trigBlock = Array.isArray(n.triggers) && n.triggers.length
+    ? `<div class="kv"><b>Triggers:</b> ${escHtml(n.triggers.join(", "))}</div>`
+    : "";
+  el.innerHTML = `
+    <div class="kv"><b>${escHtml(n.label)}</b></div>
+    ${descBlock}
+    <div class="kv"><b>Acionamentos reais:</b> ${n.usage_count || 0}</div>
+    <div class="kv"><b>Tipo:</b> ${escHtml(n.entity_kind || n.file_type)} ${n.parent_controller ? "· Pai: " + escHtml(n.parent_controller) : ""}</div>
+    ${trigBlock}
+    <div class="kv"><b>Fonte:</b> ${escHtml(n.source_file)}</div>
+    <div class="side-label" style="margin-top:12px">Dono & Delegação (${primOut.length + primIn.length})</div>
+    <div class="rel-list">
+      ${primOut.map(l => `<div class="rel-chip" data-id="${l.target}"><span>${escHtml(l.relation)}</span> → ${escHtml(nodeById[l.target]?.label || l.target)} ${l.usage_count ? "(" + l.usage_count + "x)" : ""}</div>`).join("")}
+      ${primIn.map(l => `<div class="rel-chip" data-id="${l.source}">${escHtml(nodeById[l.source]?.label || l.source)} → <span>${escHtml(l.relation)}</span> ${l.usage_count ? "(" + l.usage_count + "x)" : ""}</div>`).join("")}
+    </div>
+    <div class="side-label" style="margin-top:12px">Transversais (${transOut.length + transIn.length})</div>
+    <div class="rel-list">
+      ${transOut.map(l => `<div class="rel-chip" data-id="${l.target}"><span>${escHtml(l.relation)}</span> → ${escHtml(nodeById[l.target]?.label || l.target)}</div>`).join("")}
+      ${transIn.map(l => `<div class="rel-chip" data-id="${l.source}">${escHtml(nodeById[l.source]?.label || l.source)} → <span>${escHtml(l.relation)}</span></div>`).join("")}
+    </div>
+  `;
+  el.querySelectorAll(".rel-chip").forEach(c => c.addEventListener("click", () => inspectNode(c.dataset.id)));
+}
+
+let dragging = false, panning = false, moved = false, lastX = 0, lastY = 0;
+canvas.addEventListener("mousedown", e => {
+  dragging = true;
+  moved = false;
+  panning = e.button === 2 || e.shiftKey;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+window.addEventListener("mousemove", e => {
+  if (!dragging) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let found = null;
+    for (let i = projected.length - 1; i >= 0; i--) {
+      const p = projected[i];
+      const rad = Math.max(7, p.node.r * p.scale * 1.4);
+      if (Math.hypot(mx - p.sx, my - p.sy) <= rad) { found = p.node.id; break; }
+    }
+    hoveredId = found;
+    wrap.style.cursor = found ? "pointer" : "grab";
+    return;
+  }
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+  lastX = e.clientX; lastY = e.clientY;
+  if (panning) {
+    panX += dx; panY += dy;
+  } else {
+    yaw += dx * 0.007;
+    pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.007));
+  }
+});
+window.addEventListener("mouseup", e => {
+  if (dragging && !moved) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (let i = projected.length - 1; i >= 0; i--) {
+      const p = projected[i];
+      const rad = Math.max(7, p.node.r * p.scale * 1.4);
+      if (Math.hypot(mx - p.sx, my - p.sy) <= rad) {
+        activeDemandId = "";
+        demandSelect.value = "";
+        inspectNode(p.node.id);
+        break;
+      }
+    }
+  }
+  dragging = false;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoom = Math.max(0.4, Math.min(4.5, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+}, { passive: false });
+
+document.getElementById("btn-autorotate").addEventListener("click", e => {
+  autoRotate = !autoRotate;
+  e.target.classList.toggle("active", autoRotate);
+});
+document.getElementById("btn-labels").addEventListener("click", e => {
+  labelMode = labelMode === "focus" ? "core" : "focus";
+  e.target.textContent = labelMode === "focus" ? "Rótulos: Foco" : "Rótulos: Core";
+  e.target.classList.toggle("active", labelMode === "core");
+});
+document.getElementById("btn-reset").addEventListener("click", () => {
+  yaw = 0.55; pitch = 0.24; zoom = 1.4; panX = 0; panY = 0;
+  selectedId = null; hoveredId = null; activeDemandId = ""; demandSelect.value = "";
+});
+demandSelect.addEventListener("change", e => {
+  activeDemandId = e.target.value;
+  selectedId = null;
+  const d = getActiveDemand();
+  if (d) inspectDemand(d);
+});
+
+const searchInput = document.getElementById("search");
+const searchRes = document.getElementById("search-results");
+searchInput.addEventListener("input", () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) { searchRes.innerHTML = ""; return; }
+  const hits = nodes.filter(n =>
+    n.label.toLowerCase().includes(q) ||
+    n.id.toLowerCase().includes(q) ||
+    (Array.isArray(n.triggers) && n.triggers.some(t => t.toLowerCase().includes(q)))
+  ).slice(0, 15);
+  searchRes.innerHTML = hits.map(h => `<div class="item" data-id="${h.id}">${escHtml(h.label)}</div>`).join("");
+  searchRes.querySelectorAll(".item").forEach(el => el.addEventListener("click", () => {
+    activeDemandId = "";
+    demandSelect.value = "";
+    inspectNode(el.dataset.id);
+  }));
+});
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

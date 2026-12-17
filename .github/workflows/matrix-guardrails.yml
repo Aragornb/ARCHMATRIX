@@ -59,3 +59,6 @@ jobs:
 
       - name: Smith Level 2 Containment & Quarantine Suite
         run: python scripts/test_smith_containment.py
+
+      - name: Architect Neural Network & Graph Suite
+        run: python scripts/test_archmatrix_graph.py
