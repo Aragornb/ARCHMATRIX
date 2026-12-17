@@ -4,7 +4,7 @@
   "graph": {
     "name": "ARCHMATRIX Governance Neural Network",
     "maintainer": "architect",
-    "built_at_commit": "46591bc",
+    "built_at_commit": "c33abea",
     "demand_paths": [
       {
         "id": "demand_code_engineering",
@@ -741,6 +741,142 @@
       ],
       "correlated_l3": [
         "swarm"
+      ]
+    },
+    {
+      "id": "skill_pack_financial_audit",
+      "label": "Financial Audit",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "jones",
+      "description": "Skills: financial-audit.",
+      "skills": [
+        "financial-audit"
+      ],
+      "correlated_l3": [
+        "johnson",
+        "niobe"
+      ]
+    },
+    {
+      "id": "skill_pack_scientific_method",
+      "label": "Scientific Method",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "jackson",
+      "description": "Skills: scientific-method.",
+      "skills": [
+        "scientific-method"
+      ],
+      "correlated_l3": [
+        "niobe",
+        "johnson"
+      ]
+    },
+    {
+      "id": "skill_pack_bim_coord",
+      "label": "BIM Coordination",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "thompson",
+      "description": "Skills: bim-coord.",
+      "skills": [
+        "bim-coord"
+      ],
+      "correlated_l3": [
+        "cypher",
+        "bugs"
+      ]
+    },
+    {
+      "id": "skill_pack_ifc_bim_authoring",
+      "label": "IFC/BIM Authoring",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "thompson",
+      "description": "Skills: ifc-bim-authoring.",
+      "skills": [
+        "ifc-bim-authoring"
+      ],
+      "correlated_l3": [
+        "jones",
+        "cypher"
+      ]
+    },
+    {
+      "id": "skill_pack_hvac_loads",
+      "label": "HVAC Loads",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "thompson",
+      "description": "Skills: hvac-loads.",
+      "skills": [
+        "hvac-loads"
+      ],
+      "correlated_l3": [
+        "jones",
+        "bugs"
+      ]
+    },
+    {
+      "id": "skill_pack_structural_calc",
+      "label": "Structural Calculation",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "thompson",
+      "description": "Skills: structural-calc.",
+      "skills": [
+        "structural-calc"
+      ],
+      "correlated_l3": [
+        "jones",
+        "cypher"
+      ]
+    },
+    {
+      "id": "skill_pack_ifc_quantities",
+      "label": "IFC Quantities",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "thompson",
+      "description": "Skills: ifc-quantities.",
+      "skills": [
+        "ifc-quantities"
+      ],
+      "correlated_l3": [
+        "jones",
+        "niobe"
+      ]
+    },
+    {
+      "id": "skill_pack_mep_coordination",
+      "label": "MEP Coordination",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "thompson",
+      "description": "Skills: mep-coordination.",
+      "skills": [
+        "mep-coordination"
+      ],
+      "correlated_l3": [
+        "jones",
+        "bugs"
       ]
     },
     {
@@ -3220,6 +3356,358 @@
     {
       "source": "agent_oracle",
       "target": "skill_pack_graphify",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_jones",
+      "target": "skill_pack_financial_audit",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_johnson",
+      "target": "skill_pack_financial_audit",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_niobe",
+      "target": "skill_pack_financial_audit",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_financial_audit",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_jackson",
+      "target": "skill_pack_scientific_method",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_niobe",
+      "target": "skill_pack_scientific_method",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_johnson",
+      "target": "skill_pack_scientific_method",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_scientific_method",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_thompson",
+      "target": "skill_pack_bim_coord",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_cypher",
+      "target": "skill_pack_bim_coord",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_bugs",
+      "target": "skill_pack_bim_coord",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_bim_coord",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_thompson",
+      "target": "skill_pack_ifc_bim_authoring",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_jones",
+      "target": "skill_pack_ifc_bim_authoring",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_cypher",
+      "target": "skill_pack_ifc_bim_authoring",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_ifc_bim_authoring",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_thompson",
+      "target": "skill_pack_hvac_loads",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_jones",
+      "target": "skill_pack_hvac_loads",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_bugs",
+      "target": "skill_pack_hvac_loads",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_hvac_loads",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_thompson",
+      "target": "skill_pack_structural_calc",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_jones",
+      "target": "skill_pack_structural_calc",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_cypher",
+      "target": "skill_pack_structural_calc",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_structural_calc",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_thompson",
+      "target": "skill_pack_ifc_quantities",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_jones",
+      "target": "skill_pack_ifc_quantities",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_niobe",
+      "target": "skill_pack_ifc_quantities",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_ifc_quantities",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_thompson",
+      "target": "skill_pack_mep_coordination",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_jones",
+      "target": "skill_pack_mep_coordination",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_bugs",
+      "target": "skill_pack_mep_coordination",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_mep_coordination",
       "relation": "routes_skill_pack",
       "edge_tier": "transversal",
       "usage_count": 0,
