@@ -1,23 +1,23 @@
 # Graph Report - ARCHMATRIX (2026-12-17)
 
 ## Summary
-- 65 nodes · 309 edges · 10 end-to-end demand paths
+- 66 nodes · 315 edges · 10 end-to-end demand paths
 - Extraction: 98% EXTRACTED · 2% INFERRED
 - Telemetry: 0 node activations · 0 edge activations
 
 ## Graph Freshness
-- Built from commit: `c33abea`
+- Built from commit: `987454b`
 - Run `python scripts/build_archmatrix_graph.py` after catalog or agent changes.
 
 ## God Nodes (most connected abstractions)
-1. `Oracle (L1)` - 67 edges
+1. `Oracle (L1)` - 68 edges
 2. `Architect (L1)` - 44 edges
 3. `Morpheus (L2)` - 34 edges
-4. `Smith (L2)` - 32 edges
+4. `Smith (L2)` - 33 edges
 5. `Tank (L3)` - 28 edges
-6. `Bugs (L3)` - 23 edges
-7. `Mouse (L3)` - 23 edges
-8. `Cypher (L3)` - 22 edges
+6. `Mouse (L3)` - 24 edges
+7. `Bugs (L3)` - 23 edges
+8. `Cypher (L3)` - 23 edges
 9. `Trinity (L2)` - 21 edges
 10. `Niobe (L3)` - 17 edges
 

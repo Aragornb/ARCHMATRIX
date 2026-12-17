@@ -4,7 +4,7 @@
   "graph": {
     "name": "ARCHMATRIX Governance Neural Network",
     "maintainer": "architect",
-    "built_at_commit": "c33abea",
+    "built_at_commit": "987454b",
     "demand_paths": [
       {
         "id": "demand_code_engineering",
@@ -877,6 +877,25 @@
       "correlated_l3": [
         "jones",
         "bugs"
+      ]
+    },
+    {
+      "id": "skill_pack_red_team_ops",
+      "label": "Red Team Operations",
+      "file_type": "document",
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "usage_count": 0,
+      "entity_kind": "core_skill",
+      "parent_controller": "swarm",
+      "description": "Skills: red-team-ops.",
+      "skills": [
+        "red-team-ops"
+      ],
+      "correlated_l3": [
+        "smith",
+        "neo",
+        "cypher",
+        "mouse"
       ]
     },
     {
@@ -3708,6 +3727,72 @@
     {
       "source": "agent_oracle",
       "target": "skill_pack_mep_coordination",
+      "relation": "routes_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_swarm",
+      "target": "skill_pack_red_team_ops",
+      "relation": "owns_skill_pack",
+      "edge_tier": "primary",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_smith",
+      "target": "skill_pack_red_team_ops",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_neo",
+      "target": "skill_pack_red_team_ops",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_cypher",
+      "target": "skill_pack_red_team_ops",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_mouse",
+      "target": "skill_pack_red_team_ops",
+      "relation": "collaborates_on_skill_pack",
+      "edge_tier": "transversal",
+      "usage_count": 0,
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "core/governance-knowledge/recommended-skills-matrix.json",
+      "weight": 1.0
+    },
+    {
+      "source": "agent_oracle",
+      "target": "skill_pack_red_team_ops",
       "relation": "routes_skill_pack",
       "edge_tier": "transversal",
       "usage_count": 0,

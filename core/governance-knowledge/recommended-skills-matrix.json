@@ -199,6 +199,15 @@
       "correlated_l3": ["jones", "bugs"],
       "area": "Mechanical/Electrical/Plumbing Coordination, Clash Detection & Electrical Sizing",
       "guidance": "Coordene elétrica (NBR 5410), hidrossanitária (NBR 5626), climatização (NBR 16401) e incêndio (NBR 14432). Execute clash detection estruturado, calcule cargas por ambiente e respeite espaços mínimos de roteamento."
+    },
+    {
+      "id": "red-team-ops",
+      "display_name": "Red Team Operations",
+      "skills": ["red-team-ops"],
+      "primary_l3": "swarm",
+      "correlated_l3": ["smith", "neo", "cypher", "mouse"],
+      "area": "Adversarial Testing, Security Red Team, Prompt Injection & OWASP LLM Top 10",
+      "guidance": "Execute testes adversariais autorizados pelo Keymaster: injeção (command/SQL/XSS/SSRF), auth bypass, concorrência, prompt injection/jailbreak (OWASP LLM Top 10), output sanitization. Entregue relatório ao Smith com SEVERITY, SURFACE_AND_VECTOR, REPRO_EVIDENCE, BLAST_RADIUS e TARGET_AGENTS_AND_FIX."
     }
   ]
 }
