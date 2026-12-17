@@ -6,7 +6,7 @@
 - Telemetry: 0 node activations · 0 edge activations
 
 ## Graph Freshness
-- Built from commit: `987454b`
+- Built from commit: `0583101`
 - Run `python scripts/build_archmatrix_graph.py` after catalog or agent changes.
 
 ## God Nodes (most connected abstractions)

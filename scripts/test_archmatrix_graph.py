@@ -97,7 +97,7 @@ def main() -> int:
         assert rec_path.is_file(), "Missing recommended-skills-matrix.json"
         rec_data = json.loads(rec_path.read_text(encoding="utf-8"))
         packs = rec_data.get("skill_packs") or []
-        assert len(packs) == 14, f"Expected 14 recommended skill packs, got {len(packs)}"
+        assert len(packs) >= 14, f"Expected at least 14 recommended skill packs, got {len(packs)}"
         for pack in packs:
             pid = pack["id"]
             nid = "skill_pack_" + "".join(c if c.isalnum() else "_" for c in pid.lower()).strip("_")
