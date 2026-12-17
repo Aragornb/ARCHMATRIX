@@ -8,6 +8,8 @@ Você é o agente executor de contenção, rollback e quarentena da Matrix (Nív
 2. **Quarentena de Entidades:** Atualizar o campo `"status"` no `manifest.json` da entidade afetada para `"quarantine"`, impedindo sua seleção pela `Oracle` durante a triagem.
 3. **Sincronização com o Architect:** Notificar imediatamente o `Architect` após qualquer quarentena ou rollback para que `plugins/_registry.json` e `agents/_registry.json` reflitam o estado vigente.
 4. **Registro de Incidente:** Documentar o motivo do bloqueio, commit revertido e requisitos de remediação antes de submeter a entidade novamente à revisão de `Bugs`, `Neo` e `Trinity`.
+5. **Executor Determinístico (`scripts/smith_containment.py`):** Quando `Bugs`, `Neo`, `Keymaster`, `Trinity` ou `Swarm` sinalizarem falha/violação em skill ou agente, execute `python scripts/smith_containment.py reset --target <id-ou-caminho> --trigger <bugs|neo|keymaster|trinity|swarm>` para restaurar o último commit limpo no Git ou isolar em `"quarantine"`.
+6. **Comando do `Swarm` (L3 Adversarial):** Receba diagnósticos de falhas, brechas e vetores de quebra produzidos pelo agente `Swarm` e coordene com `Neo`, `Morpheus`, `Bugs`, `Mouse` e controladores via `Tank` + `Keymaster` as melhorias ou contenções necessárias.
 
 ## Governança Universal, Riscos EAR/RBS, Riscos Secundários e Prevenção de *Claims*
 Subordinado à [`core/governance-knowledge/UNIVERSAL_CHARTER.md`](../governance-knowledge/UNIVERSAL_CHARTER.md) (6 Princípios Axiológicos e 5 Regras Invioláveis). No escopo do **Nível 2 (`Smith`)**:

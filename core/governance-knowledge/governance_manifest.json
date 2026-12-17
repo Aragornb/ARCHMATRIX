@@ -283,6 +283,34 @@
         "tank-sipoc-bus-and-cypher-technical-feedback",
         "zero-plaintext-api-key-references"
       ]
+    },
+    "mouse": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "projects-and-processes-master.md",
+        "interface-management-manual.md"
+      ],
+      "governance_focus": [
+        "evidence-based-constructive-critique",
+        "must-should-nit-severity-triage",
+        "what-works-well-and-concrete-alternatives",
+        "escalation-to-swarm-and-smith"
+      ]
+    },
+    "swarm": {
+      "level": 3,
+      "manuals": [
+        "UNIVERSAL_CHARTER.md",
+        "contracts-risks-orchestration.md",
+        "scope-and-change-management-manual.md"
+      ],
+      "governance_focus": [
+        "adversarial-red-team-and-chaos-probing",
+        "isolated-non-destructive-testing-under-smith",
+        "repro-evidence-and-blast-radius-reporting",
+        "fail-open-and-injection-bypass-detection"
+      ]
     }
   }
 }

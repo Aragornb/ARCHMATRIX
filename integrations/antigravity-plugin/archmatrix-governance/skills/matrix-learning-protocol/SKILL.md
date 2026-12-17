@@ -10,7 +10,12 @@ description: >
 
 Use este protocolo ao concluir uma tarefa com aprendizado relevante, após corrigir um erro ou ao atender um feedback emitido pelo `Bugs` (`.github/ISSUE_TEMPLATE/bugs-learning-feedback.yml`).
 
-**Regra central:** `Morpheus` força a execução deste protocolo, `Bugs` fornece o feedback técnico e valida a correção, mas **quem aprende e registra a evolução é a própria Skill ou Agente designado**.
+**Regra central:** `Morpheus` força a execução deste protocolo em **todos os agentes (Níveis 0 a 4)** e skills; `Bugs` (e `Mouse`/`Swarm` em revisões/quebras) fornece o feedback técnico e valida a correção, mas **quem aprende e registra a evolução é o próprio agente ou skill designado**.
+
+## Escopo Universal (Todos os Níveis 0–4)
+- **Nível 0 (`Neo`):** `scripts/neo_learning.py` + `core/level-0-security/neo-knowledge/lessons-learned.md`.
+- **Níveis 1–3 (Agentes Core `Oracle`, `Architect`, `Morpheus`, `Trinity`, `Smith`, `Tank`, `Keymaster`, `Bugs`, `Twins`, `Mouse`, `Swarm`, `Niobe`, `Cypher`, `Merovingian`, `Brown`, `Jones`, `Jackson`, `Johnson`, `Thompson`):** registrar em `core/governance-knowledge/core-agents-lessons-learned.md` e ajustar a instrução em `core/` + `integrations/antigravity-plugin/archmatrix-governance/agents/` quando estrutural.
+- **Nível 4 (`agents/*/*/` e `plugins/*/*/`) e `.agents/`:** `<entity_path>/knowledge/lessons-learned.md` + atualização de `manifest.json`.
 
 ## Passos Obrigatórios
 

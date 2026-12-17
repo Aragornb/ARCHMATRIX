@@ -178,6 +178,14 @@
         {
           "file": "scripts/neo_learning.py",
           "symbol": "deprecate_signature"
+        },
+        {
+          "file": "scripts/smith_containment.py",
+          "symbol": "reset_entity"
+        },
+        {
+          "file": "scripts/smith_containment.py",
+          "symbol": "quarantine_entity"
         }
       ],
       "ides_code_enforced": ["Antigravity (Stop)", "Claude Code (Stop)"],
@@ -435,6 +443,39 @@
       "ides_code_enforced": ["Antigravity (PreInvocation/PostToolUse)", "Claude Code (UserPromptSubmit/PostToolUse)"],
       "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
       "limitations": "Catálogo de provedores é opt-in (~/.archmatrix/twins-providers.json) sem chaves em texto puro; seleção, rastreamento de cotas/429 e feedback Twins<->Cypher operam em código nos hooks."
+    },
+    {
+      "id": "mouse",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/mouse.md",
+      "enforcement_type": "prompt_only",
+      "mechanisms": [
+        {
+          "file": "integrations/antigravity-plugin/archmatrix-governance/agents/mouse.md"
+        }
+      ],
+      "ides_code_enforced": [],
+      "ides_prompt_only": ["Antigravity", "Claude Code", "Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Crítica construtiva (MUST/SHOULD/NIT, arquivo:linha, What Works Well) é orientada pela especificação de agente e adaptadores."
+    },
+    {
+      "id": "swarm",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/swarm.md",
+      "enforcement_type": "hybrid",
+      "mechanisms": [
+        {
+          "file": "scripts/smith_containment.py",
+          "symbol": "reset_entity"
+        },
+        {
+          "file": "scripts/test_smith_containment.py",
+          "symbol": "main"
+        }
+      ],
+      "ides_code_enforced": ["Git Hooks & CI (test_smith_containment.py)"],
+      "ides_prompt_only": ["Antigravity", "Claude Code", "Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "Sondagem adversarial sob comando do Smith é orientada por protocolo; contenção, rollback e quarentena pós-achado são executados deterministicamente por smith_containment.py."
     }
   ],
   "rules": [

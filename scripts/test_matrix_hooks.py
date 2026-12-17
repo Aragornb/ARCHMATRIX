@@ -727,20 +727,21 @@ def main() -> int:
         gov_manifest = json.loads((gov_dir / "governance_manifest.json").read_text(encoding="utf-8"))
         expected_core_agents = {
             "neo", "oracle", "architect", "morpheus", "trinity", "smith",
-            "tank", "keymaster", "bugs", "twins", "niobe", "cypher", "merovingian",
+            "tank", "keymaster", "bugs", "twins", "mouse", "swarm",
+            "niobe", "cypher", "merovingian",
             "brown", "jones", "jackson", "johnson", "thompson",
         }
         assert set(gov_manifest.get("agent_bindings", {}).keys()) == expected_core_agents
 
-        # 36. All 18 core specs and all 18 Antigravity subagents reference UNIVERSAL_CHARTER.md
+        # 36. All 20 core specs and all 20 Antigravity subagents reference UNIVERSAL_CHARTER.md
         core_specs = sorted((MATRIX_ROOT / "core").glob("level-*/*.md"))
-        assert len(core_specs) == 18, f"Expected 18 core specs, got {len(core_specs)}"
+        assert len(core_specs) == 20, f"Expected 20 core specs, got {len(core_specs)}"
         for spec_path in core_specs:
             assert "UNIVERSAL_CHARTER.md" in spec_path.read_text(encoding="utf-8"), (
                 f"Missing UNIVERSAL_CHARTER.md reference in {spec_path}"
             )
         subagent_specs = sorted((PLUGIN_ROOT / "agents").glob("*.md"))
-        assert len(subagent_specs) == 18, f"Expected 18 Antigravity subagents, got {len(subagent_specs)}"
+        assert len(subagent_specs) == 20, f"Expected 20 Antigravity subagents, got {len(subagent_specs)}"
         for sub_path in subagent_specs:
             assert "UNIVERSAL_CHARTER.md" in sub_path.read_text(encoding="utf-8"), (
                 f"Missing UNIVERSAL_CHARTER.md reference in {sub_path}"
@@ -1293,7 +1294,41 @@ def main() -> int:
             f"Trivial math prompt should select no skill and no handoff, got: {triv_msg}"
         )
 
-    print("[TEST SUITE] All 54 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
+        # 55. Mouse, Swarm, core-agents-lessons-learned.md, and Smith target flagging on Neo/Bugs alert
+        assert (MATRIX_ROOT / "core" / "governance-knowledge" / "core-agents-lessons-learned.md").is_file()
+        assert (MATRIX_ROOT / "scripts" / "smith_containment.py").is_file()
+        smith_conv = "conv-smith-flag-1"
+        r_smith_pre = run_hook(
+            "pre-tool-use",
+            {
+                "conversationId": smith_conv,
+                "toolCall": {
+                    "name": "write_file",
+                    "args": {
+                        "Path": "plugins/example-software-engineering/skill-002/SKILL.md",
+                        "Content": "token=sk-" + ("Z" * 24),
+                    },
+                },
+            },
+            data_dir,
+        )
+        assert r_smith_pre.get("decision") == "deny"
+        r_smith_stop = run_hook(
+            "stop",
+            {
+                "conversationId": smith_conv,
+                "terminationReason": "NO_TOOL_CALL",
+                "fullyIdle": True,
+                "cwd": str(MATRIX_ROOT),
+            },
+            data_dir,
+        )
+        assert r_smith_stop.get("decision") == "continue"
+        assert "smith_containment.py" in r_smith_stop.get("reason", "") and "plugins/example-software-engineering/skill-002" in r_smith_stop.get("reason", ""), (
+            f"Expected Smith containment command targeting offending skill, got: {r_smith_stop}"
+        )
+
+    print("[TEST SUITE] All 55 portable ARCHMATRIX Level 0-3 hook engine tests passed.")
     return 0
 
 

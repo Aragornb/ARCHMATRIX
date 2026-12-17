@@ -56,3 +56,6 @@ jobs:
 
       - name: CrowdStrike-Inspired Neo Defense Suite
         run: python scripts/test_neo_crowdstrike.py
+
+      - name: Smith Level 2 Containment & Quarantine Suite
+        run: python scripts/test_smith_containment.py

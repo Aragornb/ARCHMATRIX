@@ -706,14 +706,31 @@ def is_orphan_matrix_entity_path(path_str: str, matrix_root: Path | None, cwd: s
 
 
 def is_in_matrix_entities(path_str: str, matrix_root: Path | None, cwd: str | None = None) -> bool:
+    return _extract_entity_rel_path(path_str, matrix_root, cwd) is not None
+
+
+def _extract_entity_rel_path(path_str: str, matrix_root: Path | None, cwd: str | None = None) -> str | None:
     if matrix_root is None:
-        return False
+        return None
     target = resolve_candidate_path(path_str, matrix_root, cwd)
-    for folder in ("plugins", "agents"):
+    for folder, prefix in (("plugins", "skill-"), ("agents", "agent-")):
         base_dir = (matrix_root / folder).resolve(strict=False)
         if target == base_dir or target.is_relative_to(base_dir):
-            return True
-    return False
+            if target == base_dir:
+                return None
+            rel_parts = target.relative_to(base_dir).parts
+            if len(rel_parts) >= 2 and rel_parts[1].startswith(prefix):
+                return f"{folder}/{rel_parts[0]}/{rel_parts[1]}"
+    return None
+
+
+def _flag_smith_target(conv: dict[str, Any], entity_rel: str | None, trigger: str) -> None:
+    if entity_rel:
+        conv["smithPendingTarget"] = entity_rel
+    triggers = list(conv.get("smithTriggers") or [])
+    if trigger not in triggers:
+        triggers.append(trigger)
+    conv["smithTriggers"] = triggers
 
 
 PATCH_TARGET_RE = re.compile(
@@ -2434,6 +2451,8 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
     if uni_hit:
         conv["neoOrTrinityAlert"] = True
         conv["neoIncidentPendingMorpheus"] = True
+        for cp in extract_candidate_paths(args):
+            _flag_smith_target(conv, _extract_entity_rel_path(cp, matrix_root, cwd), "neo")
         write_json_safe(data_dir / "tank_state.json", all_state)
         record_neo_incident(data_dir, conv_id, "entry-tool", "unicode_obfuscation", uni_hit[0], uni_hit[1])
         return {
@@ -2445,6 +2464,8 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
     if sec_hit:
         conv["neoOrTrinityAlert"] = True
         conv["neoIncidentPendingMorpheus"] = True
+        for cp in extract_candidate_paths(args):
+            _flag_smith_target(conv, _extract_entity_rel_path(cp, matrix_root, cwd), "neo")
         write_json_safe(data_dir / "tank_state.json", all_state)
         record_neo_incident(data_dir, conv_id, "entry-tool", "secret", sec_hit[0], sec_hit[1])
         append_jsonl_safe(
@@ -2481,6 +2502,7 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
         if dest_hit:
             conv["neoOrTrinityAlert"] = True
             conv["neoIncidentPendingMorpheus"] = True
+            _flag_smith_target(conv, conv.get("lastTouchedEntity"), "keymaster")
             write_json_safe(data_dir / "tank_state.json", all_state)
             record_neo_incident(data_dir, conv_id, "entry-tool", "destructive_command", dest_hit[0], dest_hit[1])
             return {
@@ -2595,7 +2617,14 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
     touched_entity = False
     if is_write_edit_tool(tool_name):
         for cand_path in extract_candidate_paths(args):
-            if is_in_matrix_entities(cand_path, matrix_root, cwd):
+            ent_rel = _extract_entity_rel_path(cand_path, matrix_root, cwd)
+            if ent_rel is not None:
+                touched_matrix = True
+                touched_entity = True
+                conv["lastTouchedEntity"] = ent_rel
+                conv["matrixModifiedPendingValidation"] = True
+                conv["touchedMatrixEntity"] = True
+            elif is_in_matrix_entities(cand_path, matrix_root, cwd):
                 touched_matrix = True
                 touched_entity = True
                 conv["matrixModifiedPendingValidation"] = True
@@ -2617,6 +2646,7 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
             if err or "[ARCHMATRIX VERDICT] BLOCK" in out_text or "[MATRIX VERDICT] BLOCK" in out_text:
                 conv["lastValidationVerdict"] = "BLOCK"
                 conv["matrixModifiedPendingValidation"] = True
+                _flag_smith_target(conv, conv.get("lastTouchedEntity"), "bugs")
             elif "[ARCHMATRIX VERDICT] WARN" in out_text or "[MATRIX VERDICT] WARN" in out_text:
                 conv["lastValidationVerdict"] = "WARN"
                 conv["matrixModifiedPendingValidation"] = False
@@ -2628,6 +2658,7 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
 
     if err:
         conv["errorCount"] = int(conv.get("errorCount", 0)) + 1
+        _flag_smith_target(conv, conv.get("lastTouchedEntity"), "bugs")
         append_jsonl_safe(
             data_dir / "bugs_feedback_queue.jsonl",
             {
@@ -2644,6 +2675,7 @@ def handle_post_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: P
     if output_findings:
         conv["neoOrTrinityAlert"] = True
         conv["neoIncidentPendingMorpheus"] = True
+        _flag_smith_target(conv, conv.get("lastTouchedEntity"), "neo")
         for kind, sig_id, match_text in output_findings:
             record_neo_incident(data_dir, conv_id, "tool-output", kind, sig_id, match_text)
         append_jsonl_safe(
@@ -2762,6 +2794,8 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
         conv["neoOrTrinityAlert"] = False
         conv["neoIncidentPendingMorpheus"] = False
         conv["errorCount"] = 0
+        conv["smithPendingTarget"] = ""
+        conv["smithTriggers"] = []
         write_json_safe(data_dir / "tank_state.json", all_state)
         return {}
 
@@ -2829,7 +2863,19 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
             ),
         }
 
-    if conv.get("neoOrTrinityAlert"):
+    smith_target = str(conv.get("smithPendingTarget") or "")
+    smith_triggers = [str(t) for t in (conv.get("smithTriggers") or []) if t]
+    smith_cmd = ""
+    if smith_target:
+        trig_flags = " ".join(f"--trigger {t}" for t in (smith_triggers or ["neo"]))
+        smith_script = (
+            f'"{matrix_root / "scripts" / "smith_containment.py"}"'
+            if matrix_root
+            else "scripts/smith_containment.py"
+        )
+        smith_cmd = f"python {smith_script} reset --target {smith_target} {trig_flags}"
+
+    if conv.get("neoOrTrinityAlert") or (int(conv.get("errorCount", 0)) >= 3 and smith_target):
         append_jsonl_safe(
             data_dir / "tank_audit.jsonl",
             {
@@ -2837,14 +2883,21 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
                 "event": "StopAlert",
                 "agent": "smith",
                 "conversationId": conv_id,
-                "reason": "neoOrTrinityAlert",
+                "target": smith_target,
+                "triggers": smith_triggers,
+                "reason": "neoOrTrinityAlert" if conv.get("neoOrTrinityAlert") else "repeatedEntityFailures",
             },
+        )
+        reset_hint = (
+            f" Para resetar para a última versão estável/segura via Smith, execute: `{smith_cmd}`."
+            if smith_cmd
+            else " Revise os achados e aplique quarentena ou rollback via `scripts/smith_containment.py` antes de encerrar."
         )
         return {
             "decision": "continue",
             "reason": _append_morpheus_neo_hint(
-                "[SMITH + NEO/TRINITY] Uma violação de segurança ou escopo foi sinalizada neste turno. "
-                "Revise os achados e aplique quarentena ou correção antes de encerrar.",
+                "[SMITH + NEO/BUGS/KEYMASTER] Uma violação de segurança, permissão ou falha recorrente foi sinalizada neste turno."
+                + reset_hint,
                 conv,
                 matrix_root,
             ),
