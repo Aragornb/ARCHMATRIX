@@ -10,6 +10,7 @@
 *.kdbx
 credentials.json
 .archmatrix/
+.autopatch/
 __pycache__/
 *.py[cod]
 .venv/
