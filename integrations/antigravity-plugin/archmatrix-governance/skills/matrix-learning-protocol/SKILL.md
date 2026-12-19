@@ -34,15 +34,23 @@ Use este protocolo ao concluir uma tarefa com aprendizado relevante, após corri
      - **Contexto / Erro:** O que falhou ou foi corrigido.
      - **Causa Raiz:** Por que ocorreu.
      - **Regra Aplicada:** O que passa a ser feito diferente daqui em diante.
-     - **Evidência / Arquivos:** Caminhos ou comandos validados.
+     - **Evidência (Contraste):** Resultado observado antes vs. depois (comando, saída, arquivo:linha). Sem contraste observável, a lição NÃO é registrada.
+     - **Arquivos/Referências:** Caminhos ou comandos validados.
      ```
    - Se `evolution.upstream_sync_mode` for `"direct-and-overlay"` e a regra for estrutural/recorrente, refine também `SKILL.md` ou `AGENT.md` de forma enxuta (sem inflar `token_profile`). Se for `"overlay"`, mantenha a lição em `knowledge/lessons-learned.md`.
 
-4. **Atualizar `manifest.json` da entidade:**
+4. **Registrar reflection note da execução (`knowledge/runs.jsonl`):**
+   - Anexe uma linha JSONL com o contraste observado na execução (recursão de tarefa):
+     ```json
+     {"date": "YYYY-MM-DD", "task": "resumo curto", "before": "comportamento/resultado antes", "after": "comportamento/resultado depois", "adopted": true, "evidence": "comando/teste/arquivo:linha"}
+     ```
+   - `adopted: true` apenas quando o contraste demonstrou melhora; lições adotadas de `runs.jsonl` podem ser promovidas a `lessons-learned.md` pelo `Morpheus` (recursão de harness).
+
+5. **Atualizar `manifest.json` da entidade:**
    - Atualize `evolution.last_evolved_at` com o timestamp ISO-8601 atual.
    - Incremente `evolution.lessons_count` em `+1`.
 
-5. **Validar e versionar:**
+6. **Validar e versionar:**
    - Execute `python scripts/validate_matrix.py`.
    - Verifique que não há segredos expostos (`Neo`) e registre o commit (`feat(evolution): ...`).
 
@@ -50,6 +58,7 @@ Use este protocolo ao concluir uma tarefa com aprendizado relevante, após corri
 - **Como fazer / arquitetura / processo recorrente:** `docs/ARCHITECTURE.md` ou `SKILL.md`/`AGENT.md` (se `direct-and-overlay`).
 - **Por que foi decidido assim (decisão arquitetural):** `SECTION_CONTEXT.md` ou registro de decisão (não duplicar em `lessons-learned.md`).
 - **Particularidade de ambiente / IDE / SO:** `integrations/` ou `docs/MIGRATION_GUIDE.md`.
+- **Contraste por execução (reflection note):** `<entity_path>/knowledge/runs.jsonl` (JSONL append-only; não duplicar em `lessons-learned.md`).
 - **Erro corrigido / feedback `Bugs`:** `<entity_path>/knowledge/lessons-learned.md` + `manifest.json`.
 
 ## Caso Especial: `Neo` (Nível 0 — Aprendizado Seguro)

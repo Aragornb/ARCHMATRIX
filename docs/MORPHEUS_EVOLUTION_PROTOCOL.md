@@ -42,14 +42,24 @@ flowchart LR
 - **Contexto / Erro:** O que ocorreu e qual foi o comportamento inadequado.
 - **Causa Raiz:** Por que a instrução ou script falhou.
 - **Regra Aplicada:** O que passa a ser feito diferente daqui em diante.
+- **Evidência (Contraste):** Resultado observado antes vs. depois (comando, saída, arquivo:linha) que sustenta a lição. Sem contraste observável, a lição NÃO é registrada.
 - **Arquivos/Referências:** Caminhos alterados ou consultados.
 ```
+
+> **Regra de Evidência (alinhada ao *recursive agent harnessing*):** toda lição exige um contraste observável — o comportamento/resultado **antes** vs. **depois** da regra aplicada, verificável por comando, teste ou referência concreta. Lições sem evidência de contraste são rejeitadas pelo `Bugs` na validação do ciclo.
+
 
 4. **Estratégia `overlay` vs `direct-and-overlay`:**
    - Para plugins de terceiros/marketplace (`upstream_sync_mode: "overlay"`), concentre o aprendizado em `knowledge/lessons-learned.md` para preservar customizações em atualizações futuras.
    - Para agentes/plugins próprios (`upstream_sync_mode: "direct-and-overlay"`), registre em `knowledge/lessons-learned.md` e promova regras estruturais recorrentes para `SKILL.md`/`AGENT.md` ou `SECTION_CONTEXT.md` mantendo o orçamento de tokens da `Oracle`.
-5. **Atualizar `manifest.json`:** atualizar `evolution.last_evolved_at` e incrementar `evolution.lessons_count`.
-6. **Validar:** rodar `python scripts/validate_matrix.py` (exigindo `[ARCHMATRIX VERDICT] PASS`).
+5. **Registrar reflection note da execução (`knowledge/runs.jsonl`):** ao concluir qualquer tarefa com aprendizado relevante, anexe uma linha JSONL na própria entidade com o contraste observado (recursão de tarefa):
+   ```json
+   {"date": "YYYY-MM-DD", "task": "resumo curto", "before": "comportamento/resultado antes", "after": "comportamento/resultado depois", "adopted": true, "evidence": "comando/teste/arquivo:linha"}
+   ```
+   - `adopted: true` só quando o contraste demonstrou melhora; caso contrário `false` (candidata rejeitada).
+   - Este registro alimenta a recursão de harness: lições adotadas de `runs.jsonl` podem ser promovidas a `lessons-learned.md` pelo `Morpheus`.
+6. **Atualizar `manifest.json`:** atualizar `evolution.last_evolved_at` e incrementar `evolution.lessons_count`.
+7. **Validar:** rodar `python scripts/validate_matrix.py` (exigindo `[ARCHMATRIX VERDICT] PASS`).
 
 ### Destino da Lição pelo Tipo (Fonte Única — Sem Duplicação)
 
@@ -59,6 +69,7 @@ flowchart LR
 | **Por que foi decidido assim (decisão)** | `SECTION_CONTEXT.md` ou documento da decisão | Não misturar decisões gerais com logs de erro em `lessons-learned.md` |
 | **Particularidade de ambiente / IDE / SO** | `integrations/` ou `docs/MIGRATION_GUIDE.md` | Não gravar paths pessoais ou regras de uma IDE dentro de skills |
 | **Erro corrigido / feedback `Bugs`** | `<entity>/knowledge/lessons-learned.md` + `manifest.json` | Não deixar lições sem atualizar `lessons_count` |
+| **Contraste por execução (reflection note)** | `<entity>/knowledge/runs.jsonl` (JSONL append-only) | Não duplicar runs.jsonl em lessons-learned.md; promover apenas as adotadas |
 | **Lacuna de segurança / detecção (`Neo`)** | `core/level-0-security/neo-knowledge/` via `scripts/neo_learning.py` | Não editar `learned_signatures.json` à mão sem hash SHA-256 |
 
 ---
@@ -92,3 +103,14 @@ flowchart LR
   python scripts/neo_learning.py approve neo-sig-005 --by morpheus --by bugs --by trinity
   python scripts/neo_learning.py verify
   ```
+
+---
+
+## 5. Medição de Eficácia do Aprendizado (Recursão de Harness)
+
+Toda lição adotada (em `<entity>/knowledge/lessons-learned.md` ou `core-agents-lessons-learned.md`) deve ter sua eficácia verificada pelo `Bugs` na primeira execução seguinte que exercitar a regra:
+
+1. **Critério objetivo:** re-executar o cenário que originou a lição (comando, teste ou fluxo) e confirmar que o resultado **depois** é o esperado pela **Regra Aplicada** — o contraste registrado na *reflection note* (`runs.jsonl`) deve se reproduzir.
+2. **Registro do resultado:** anexar ao final da entrada da lição `**Eficácia:** confirmada AAAA-MM-DD via <comando>` quando reproduzida, ou `**Eficácia:** não reproduzida AAAA-MM-DD — causa: <motivo>` quando falhar.
+3. **Lição ineficaz:** se a regra não se reproduzir, o `Bugs` reabre o ciclo (nova causa raiz via 5 Porquês) — a lição só permanece registrada com o motivo da não reprodução explícito.
+4. **Métricas de evolução:** o `Morpheus` pode auditar a razão `adopted / total` de `runs.jsonl` por entidade para calibrar agressividade de propostas (taxa de adoção saudável: > 50%).
