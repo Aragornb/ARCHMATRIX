@@ -12,6 +12,7 @@ Reads `integrations/universal-adapters/SOURCE.md` and renders:
 from __future__ import annotations
 
 import argparse
+import html
 import re
 import sys
 from pathlib import Path
@@ -36,7 +37,7 @@ GENERATED_HEADER = (
 def render_adapter(source_text: str, target_tag: str) -> str:
     def _replace(match: re.Match[str]) -> str:
         if match.group("tag") == target_tag:
-            body = match.group("body").rstrip("\r\n")
+            body = html.escape(match.group("body").rstrip("\r\n"))
             return body + "\n"
         return ""
 

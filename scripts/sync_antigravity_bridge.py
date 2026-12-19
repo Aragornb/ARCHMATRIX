@@ -120,7 +120,7 @@ def sync_lumen_monitor(
             else:
                 subcmd = "ci" if (resolved_dst / "package-lock.json").is_file() else "install"
                 proc = subprocess.run(
-                    [npm_exe, subcmd, "--omit=dev", "--no-audit", "--no-fund"],
+                    [npm_exe, subcmd, "--omit=dev", "--no-fund"],  # audit enabled: scan for vulnerabilities on install
                     cwd=str(resolved_dst),
                     capture_output=True,
                     text=True,

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -465,10 +466,27 @@ def scan_candidate_for_secrets(cand: CandidateEntity) -> str | None:
     return None
 
 
-def load_custom_rules(rules_path: Path | None) -> tuple[SectionRule, ...]:
+
+def _validate_path_safe(path: Path, allowed_root: Path) -> bool:
+    """Return True if *path* resolves within *allowed_root*."""
+    resolved = Path(os.path.realpath(path))
+    try:
+        resolved.relative_to(allowed_root)
+        return True
+    except ValueError:
+        return False
+
+
+def load_custom_rules(rules_path: Path | None, allowed_root: Path) -> tuple[SectionRule, ...]:
     if rules_path is None:
         return ()
-    raw = json.loads(rules_path.read_text(encoding="utf-8"))
+    # Resolve against cwd so relative CLI paths work, then check containment.
+    resolved = Path(os.path.realpath(rules_path))
+    if not _validate_path_safe(resolved, allowed_root):
+        raise ValueError(
+            f"Path traversal blocked: {rules_path} is outside the allowed root {allowed_root}"
+        )
+    raw = json.loads(resolved.read_text(encoding="utf-8"))
     if not isinstance(raw, list):
         raise ValueError(f"Custom rules file must contain a JSON list: {rules_path}")
     custom: list[SectionRule] = []
@@ -1172,7 +1190,7 @@ def organize(
     dry_run: bool = False,
 ) -> dict[str, Any]:
     root = root.resolve()
-    custom_rules = load_custom_rules(rules_path)
+    custom_rules = load_custom_rules(rules_path, root)
 
     scan_dirs: list[tuple[Path, str]] = []
     if sources:

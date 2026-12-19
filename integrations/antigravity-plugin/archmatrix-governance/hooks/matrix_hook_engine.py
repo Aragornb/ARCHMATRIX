@@ -17,7 +17,9 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import sqlite3
+import subprocess
 import sys
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -120,6 +122,29 @@ def _shell_cmd_references_core(cmd: str) -> bool:
     """Return True if a shell command references a `core` path segment (ignoring @scope/core packages)."""
     cleaned = SCOPED_PKG_RE.sub("", cmd)
     return bool(CORE_SHELL_WRITE_RE.search(cleaned))
+
+_DANGEROUS_SYSTEM_RE = re.compile(
+    r'(?:'
+    r'\brm\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\s+(/\s*$|/\S|[*])'
+    r'|\bformat\b\s+(?:/Q|/FS|[A-Z]:|/S)'
+    r'|\bdiskpart\b'
+    r'|\bRemove-Item\b.*\b-Recurse\b.*\b-Force\b'
+    r'|\bdel\s+/[a-zA-Z]*f[a-zA-Z]*s[a-zA-Z]*q[a-zA-Z]*\s'
+    r'\|\s*(?:ba)?sh\b'
+    r'|\b(?:curl|wget)\b.*\|'
+    r'(?:&&|;)\s*(?:rm\s+-|format\s|diskpart\b|Remove-Item\b|del\s+/|sh\b|bash\b)'
+    r')',
+    re.IGNORECASE,
+)
+
+
+def _is_dangerous_system_cmd(cmd: str) -> bool:
+    """Return True if the command targets dangerous system-level operations."""
+    return bool(_DANGEROUS_SYSTEM_RE.search(cmd))
+
+
+
+
 NEO_EVOLUTION_CMD_RE = re.compile(r"neo_learning\.py\s+(?:approve|deprecate)\b", re.IGNORECASE)
 L4_ENTITY_PATH_RE = re.compile(
     r"(?:^|[\\/])(?:\.agents|\.agent|_agents|_agent)[\\/](?:skills|agents)[\\/]"
@@ -627,12 +652,36 @@ def append_jsonl_safe(path: Path, record: dict[str, Any]) -> None:
         print(f"[ARCHMATRIX NEO WARN] JSONL write failed at {path}: {exc}", file=sys.stderr, flush=True)
 
 
+def _validate_git_root(candidate_path: Path) -> bool:
+    """Validate that candidate_path is a git repository root.
+
+    Runs ``git rev-parse --show-toplevel`` inside the candidate directory
+    and compares the result (case-insensitive on Windows).  Returns True
+    only when the candidate is the actual git top-level directory.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            cwd=str(candidate_path),
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if result.returncode != 0:
+            return False
+        actual_root = Path(result.stdout.strip())
+        # Case-insensitive comparison for Windows
+        return actual_root.resolve() == candidate_path.resolve()
+    except Exception:
+        return False
+
+
 def resolve_matrix_root(payload: dict[str, Any]) -> Path | None:
     for env_key in ("ARCHMATRIX_ROOT", "MATRIX_ROOT"):
         val = os.environ.get(env_key, "").strip()
         if val:
             p = Path(val)
-            if (p / "plugins" / "_registry.json").is_file():
+            if (p / "plugins" / "_registry.json").is_file() and _validate_git_root(p):
                 return p
 
     cfg_path = Path(
@@ -642,7 +691,7 @@ def resolve_matrix_root(payload: dict[str, Any]) -> Path | None:
     cfg = read_json_safe(cfg_path, {})
     if isinstance(cfg, dict) and isinstance(cfg.get("archmatrix_root"), str):
         p = Path(cfg["archmatrix_root"])
-        if (p / "plugins" / "_registry.json").is_file():
+        if (p / "plugins" / "_registry.json").is_file() and _validate_git_root(p):
             return p
 
     candidates: list[str] = []
@@ -652,12 +701,12 @@ def resolve_matrix_root(payload: dict[str, Any]) -> Path | None:
         candidates.extend(str(w) for w in payload["workspacePaths"] if w)
     for raw in candidates:
         p = Path(raw)
-        if (p / "plugins" / "_registry.json").is_file():
+        if (p / "plugins" / "_registry.json").is_file() and _validate_git_root(p):
             return p
 
     # Fallback when running from integrations/antigravity-plugin/archmatrix-governance/hooks/
     rel_root = Path(__file__).resolve().parents[4]
-    if (rel_root / "plugins" / "_registry.json").is_file():
+    if (rel_root / "plugins" / "_registry.json").is_file() and _validate_git_root(rel_root):
         return rel_root
     return None
 
@@ -2545,6 +2594,15 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
                 "decision": "ask",
                 "reason": "[NÍVEL 3 — AUTORIZAÇÃO L4] Exclusão de skill ou agente de Nível 4 detectada. Informe ao usuário o motivo da exclusão e aguarde autorização explícita.",
             }
+        if _is_dangerous_system_cmd(cmd):
+            conv["neoOrTrinityAlert"] = True
+            conv["neoIncidentPendingMorpheus"] = True
+            write_json_safe(data_dir / "tank_state.json", all_state)
+            record_neo_incident(data_dir, conv_id, "entry-tool", "dangerous_system_command", "dangerous_system_command", cmd)
+            return {
+                "decision": "deny",
+                "reason": "[NEO LEVEL 0 BLOCK] Comando perigoso contra o sistema operacional bloqueado.",
+            }
 
     if is_write_edit_tool(tool_name):
         for cand_path in extract_candidate_paths(args):
@@ -2842,7 +2900,7 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
             },
         )
         return {
-            "decision": "continue",
+            "decision": "deny",
             "reason": _append_morpheus_neo_hint(
                 "[NEO NÍVEL 0 — PORTÃO DE SAÍDA] Possível segredo/credencial detectado na saída de resultados. "
                 "Remova ou mascare imediatamente e acione o Smith se necessário antes de entregar ao usuário.",
@@ -2894,7 +2952,7 @@ def handle_stop(payload: dict[str, Any], data_dir: Path, matrix_root: Path | Non
             if matrix_root
             else "scripts/smith_containment.py"
         )
-        smith_cmd = f"python {smith_script} reset --target {smith_target} {trig_flags}"
+        smith_cmd = f"python {smith_script} reset --target {shlex.quote(smith_target)} {trig_flags}"
 
     if conv.get("neoOrTrinityAlert") or (int(conv.get("errorCount", 0)) >= 3 and smith_target):
         append_jsonl_safe(

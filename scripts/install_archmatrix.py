@@ -222,6 +222,23 @@ def build_git_hook_script(hook_name: str, root: Path) -> str:
             '    echo "$CORE_STAGED" >&2\n'
             "    exit 1\n"
             "  fi\n"
+            "else\n"
+            '  LOG_DIR="$(git rev-parse --show-toplevel)/core/audit"\n'
+            '  LOG_FILE="$LOG_DIR/core-bypass-log.jsonl"\n'
+            '  mkdir -p "$LOG_DIR"\n'
+            '  if [ ! -f "$LOG_FILE" ]; then\n'
+            '    printf "%-7s  %-12s  %-12s  %s\\n" "ts" "user" "commit-msg" "notes" > "$LOG_FILE"\n'
+            "  fi\n"
+            '  TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)\n'
+            '  USER=${USERNAME:-$(whoami)}\n'
+            '  MSG=$(git log -1 --format=%s 2>/dev/null || echo unknown)\n'
+            '  $PY -c "\n'
+            'import json, sys\n'
+            'entry = {\"ts\": sys.argv[1], \"user\": sys.argv[2], \"commit_msg\": sys.argv[3]}\n'
+            'with open(sys.argv[4], \"a\") as f:\n'
+            '    f.write(json.dumps(entry) + \"\\n\")\n'
+            '" "$TS" "$USER" "$MSG" "$LOG_FILE"\n'
+            '  echo "[KEYMASTER PRE-COMMIT LOG] Bypass core/ registrado para: $MSG (usuario=$USER)" >&2\n'
             "fi\n"
             f"{py_block}"
             '"$PY" scripts/validate_matrix.py\n'
