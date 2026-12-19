@@ -1,4 +1,4 @@
-# Graph Report - ARCHMATRIX (2026-12-17)
+# Graph Report - ARCHMATRIX (2026-12-19)
 
 ## Summary
 - 66 nodes · 315 edges · 10 end-to-end demand paths
@@ -6,7 +6,7 @@
 - Telemetry: 0 node activations · 0 edge activations
 
 ## Graph Freshness
-- Built from commit: `0583101`
+- Built from commit: `68e5cfd`
 - Run `python scripts/build_archmatrix_graph.py` after catalog or agent changes.
 
 ## God Nodes (most connected abstractions)

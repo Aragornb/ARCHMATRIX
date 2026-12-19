@@ -235,7 +235,7 @@ def main() -> int:
         assert (data_dir / "tank_audit.jsonl").exists()
         assert (data_dir / "bugs_feedback_queue.jsonl").exists()
 
-        # 11. Stop Exit Gate (Neo Level 0): secret leaked in transcriptPath triggers block
+        # 11. Stop Exit Gate (Neo Level 0): secret leaked in transcriptPath triggers deny (HF-001)
         transcript_file = data_dir / "transcript.jsonl"
         synthetic_gh_token = "ghp_" + ("Z" * 36)
         transcript_file.write_text(
@@ -255,7 +255,7 @@ def main() -> int:
             },
             data_dir,
         )
-        assert s_exit_block.get("decision") == "continue", f"Expected Neo exit gate continue, got: {s_exit_block}"
+        assert s_exit_block.get("decision") == "deny", f"Expected Neo exit gate deny (HF-001), got: {s_exit_block}"
         assert "[NEO NÍVEL 0 — PORTÃO DE SAÍDA]" in s_exit_block.get("reason", ""), (
             f"Expected Neo exit gate reason, got: {s_exit_block}"
         )
@@ -717,10 +717,7 @@ def main() -> int:
         gov_dir = MATRIX_ROOT / "core" / "governance-knowledge"
         expected_gov_docs = (
             "UNIVERSAL_CHARTER.md",
-            "projects-and-processes-master.md",
-            "contracts-risks-orchestration.md",
-            "interface-management-manual.md",
-            "scope-and-change-management-manual.md",
+            "process-governance.md",
         )
         for doc_name in expected_gov_docs:
             assert (gov_dir / doc_name).is_file(), f"Missing governance doc: {gov_dir / doc_name}"
@@ -1229,6 +1226,8 @@ def main() -> int:
         sim_root = data_dir / "sim_archmatrix"
         (sim_root / "plugins").mkdir(parents=True, exist_ok=True)
         (sim_root / "agents").mkdir(parents=True, exist_ok=True)
+        # HF-002: resolve_matrix_root requires a git root; make the fixture one.
+        subprocess.run(["git", "init", "-q", str(sim_root)], check=True, capture_output=True)
         (sim_root / "plugins" / "_registry.json").write_text(
             json.dumps({"schema_version": "2.0.0", "sections": [], "plugins": []}), encoding="utf-8"
         )

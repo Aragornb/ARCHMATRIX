@@ -2,10 +2,10 @@
   "schema_version": "1.0.0",
   "universal_charter": "UNIVERSAL_CHARTER.md",
   "manuals": [
-    "projects-and-processes-master.md",
-    "contracts-risks-orchestration.md",
-    "interface-management-manual.md",
-    "scope-and-change-management-manual.md"
+    "process-governance.md",
+    "process-governance.md",
+    "process-governance.md",
+    "process-governance.md"
   ],
   "universal_rules": [
     "zero-verbal-change",

@@ -39,6 +39,9 @@ jobs:
       - name: Bugs, Architect, Trinity & Neo - Full Integrity & Secret Scan
         run: python scripts/validate_matrix.py
 
+      - name: Governance Health Check
+        run: python scripts/check_governance_health.py
+
       - name: Level 0-3 Lifecycle Hook Engine Test Suite
         run: python scripts/test_matrix_hooks.py
 

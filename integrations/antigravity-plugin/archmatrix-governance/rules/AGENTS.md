@@ -25,6 +25,24 @@ Raiz do repositório ARCHMATRIX: resolvida automaticamente via `ARCHMATRIX_ROOT`
 - **`skill-inspector` / NVIDIA SkillSpector (`Neo` L0 + `Morpheus` L2 + `Cypher` L3):** portão obrigatório em toda pesquisa, importação ou auditoria de skills/plugins externos (`--no-llm` por padrão, leitura estática sem executar scripts do alvo, veredito `APPROVE`/`CAUTION`/`REJECT`).
 - **`unslop` (`Merovingian` L3 + Frontend):** recomendado por padrão em criação, revisão ou redesign de UI/dashboards/landing pages (*quiet chrome*, direção autoral, 1 elemento focal e polimento em 9 passos).
 
+## 4. Regras de Engenharia (ARCHMATRIX)
+
+1. Pensar antes de codar. Declarar premissas. Perguntar, não adivinhar.
+2. Simplicidade primeiro. Mínimo de código. Nada sem quem use.
+3. Mudanças cirúrgicas. Só o necessário. Seguir estilo. Não refatorar intacto.
+4. Execução guiada por objetivo. Definir critério de sucesso. Repetir até verificar.
+5. Expor conflitos, não fazer média. Escolher um, dizer por quê.
+6. Checkpoint depois de cada passo. Nunca continuar de estado indescritível.
+7. Falhar alto. "Concluído" está errado se algo foi pulado.
+8. Componentizar. Cada responsabilidade é um componente próprio.
+9. Economia de comentários. Explicar o porquê, nunca o quê.
+10. Portar copiando, nunca reconstruindo.
+11. Código e documentação em inglês, salvo se o projeto declarar outra língua.
+12. Ler antes de caracterizar. Citar o arquivo.
+13. Assumir as consequências. Mudança inclui o que ela torna errado em volta.
+14. Uma fonte de verdade. Nunca copiar um fato para segundo lugar.
+15. Sessões paralelas nunca dividem o mesmo clone git. Cada sessão usa sua worktree.
+
 ## 5. Skills de Domínio por Controlador L3
 - **`financial-audit` (`Jones` L3):** protocolo de auditoria financeira obrigatório em modelagem, demonstrativos (DRE/Balanço/DFC/VAER), valuation e EVM. Valida premissas (moeda, taxa, competência), verifica equações contábeis, calcula CPI/SPI/EAC e triangula valuation com sensibilidade.
 - **`scientific-method` (`Jackson` L3):** protocolo de método científico para pesquisa bibliográfica, desenho experimental e verificação de citações/DOIs. Exige hipótese formal, amostragem, controles, randomização, cegamento, testes estatísticos adequados e transparência radical (nunca omitir resultados negativos).
@@ -47,3 +65,23 @@ Todos os agentes devem cumprir `core/governance-knowledge/UNIVERSAL_CHARTER.md` 
 3. **Fonte Única da Verdade & Integridade Histórica:** operar sobre `_registry.json`/baselines vigentes e atualizar baselines apenas para frente.
 4. **Impacto em *Handoff* & Circuito Fechado:** sinalizar mudanças de interface via `Tank` com confirmação de entendimento (`ACK`).
 5. **Escalonamento Antecipado:** conter riscos secundários, conflitos e pleitos (*claims*) com proteção de sigilo (`Neo`/`Keymaster`).
+
+## 8. Proteção de Credenciais
+
+- Nunca ler/exibir/gravar chaves API, tokens ou credenciais.
+- Mascara: `mr-...`, `sk-...`, `sk-proj-...`, `sk-ant-...`, `AIza...`, `github_pat_...`, `xoxb-...`, `sk_live_...`, PEM.
+
+## 9. Permissões
+
+- Respeitar `settings.json`.
+- Confirmar antes de ações de alto impacto (git push, delete, npm install global).
+- Usar worktree para sessões paralelas no mesmo repositório.
+
+## 10. Lumen Monitor (Fonte Única da Verdade)
+
+- **Diretório ativo oficial (Antigravity MCP `lumen-monitor_monitor`):** `C:\Users\breno\.gemini\config\plugins\lumen-monitor`
+- Em **qualquer projeto** no Claude Code, sempre que o usuário pedir alterações, correções ou atualizações no **Lumen Monitor**, edite diretamente nesse caminho (não crie nem edite cópias locais em pastas de projeto).
+- Após qualquer edição em `src/` no Lumen Monitor, execute obrigatoriamente na raiz `C:\Users\breno\.gemini\config\plugins\lumen-monitor`:
+  1. `node scripts/build.mjs`
+  2. `node scripts/verify.mjs`
+- Se o usuário estiver trabalhando em um espelho local, sincronize a partir do diretório oficial apenas como backup, mantendo o plugin nele como fonte única da verdade.

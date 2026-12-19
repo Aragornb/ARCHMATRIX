@@ -41,10 +41,8 @@ Todo trabalho opera sob seis restrições interdependentes:
 ---
 
 ## 5. Índice dos Manuais Mestres (`core/governance-knowledge/`)
-- [`projects-and-processes-master.md`](projects-and-processes-master.md) — Ontologia PMBOK + BPM CBOK V3.0, princípios, FAEs/APOs, ciclos de vida, *Tailoring*/*Shu-Ha-Ri*, Restrição Tripla Expandida, EVM, EAP Regra dos 100%, Ishikawa/5 Porquês e artefatos mestres.
-- [`contracts-risks-orchestration.md`](contracts-risks-orchestration.md) — Contratos (5 etapas, *Fixed Price*, *Cost-Reimbursable*, *T&M* com **NTE** obrigatório, *DBB/CMAR/IPD*), prevenção de pleitos (*Claims*), riscos **EAR/RBS**, análise qualitativa/quantitativa, resposta a ameaças/oportunidades, riscos secundários e circuito fechado.
-- [`interface-management-manual.md`](interface-management-manual.md) — Sistema IMS (Estágio 4), Pontos/Acordos de Interface (*IP*/*IA*), atributos de **IDR/IAF/ICD**, fluxo de 7 etapas, priorização quantitativa **ICAT (15 IIFs → ICF 0,00–2,00)**, **Matriz PIRI**, arquitetura **BPMS/iBPMS/EAI/ESB/SOA** e auditoria em 4 parâmetros.
-- [`scope-and-change-management-manual.md`](scope-and-change-management-manual.md) — Governança de escopo vs. *Scope Creep*, Matriz de Rastreabilidade (6 atributos), **PDRI**, **Engenharia de Valor (VE)**, **TVD**, **EVM ($IDP, IDC, IDPT$)**, BPM (`AS-IS → TO-BE`), Scrum 2020 (Meta da Sprint / DoD), Controle Integrado de Mudanças (CCB), fluxo **PCO → CO / CCD**, fluxo de mudança em 8 passos e regras anti-retrabalho.
+- [`process-governance.md`](process-governance.md) — Governança de processos consolidada: gates de mudança, gestão de riscos, interfaces/handoff, escopo, contratos e orquestração comunicacional (F5, 2026-12-19).
+- *Aposentados em 2026-12-19 (avaliação Mouse L3 — conteúdo de teatro sem enforcement):* `projects-and-processes-master.md`, `contracts-risks-orchestration.md`, `interface-management-manual.md`, `scope-and-change-management-manual.md` (PMBOK/BPM CBOK: PIRI, PDRI, ICAT, PCO→CO→CCD — não executados por nenhum agente).
 
 ---
 
