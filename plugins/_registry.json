@@ -2,11 +2,11 @@
   "schema_version": "1.1.0",
   "last_updated_by": "architect",
   "total_sections": 3,
-  "total_plugins": 3,
+  "total_plugins": 5,
   "domain_summary": {
     "niobe": 1,
     "cypher": 1,
-    "merovingian": 1,
+    "merovingian": 3,
     "brown": 0,
     "jones": 0,
     "jackson": 0,
@@ -35,7 +35,7 @@
       "title": "Design Visual, UI Craft e Narrativa (Modelo)",
       "domain_controller": "merovingian",
       "process_family": "creative-design-and-ux",
-      "entity_count": 1,
+      "entity_count": 3,
       "path": "plugins/example-creative-design"
     }
   ],
@@ -111,6 +111,58 @@
         "creative"
       ],
       "path": "plugins/example-creative-design/skill-003"
+    },
+    {
+      "id": "skill-004",
+      "alias": "design-delivery-gate",
+      "source_plugin": "merovingian",
+      "section": "example-creative-design",
+      "domain_controller": "merovingian",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 400,
+        "avg_execution_cost": "medium"
+      },
+      "triggers": [
+        "design",
+        "ui",
+        "ux",
+        "accessibility",
+        "wcag",
+        "contrast",
+        "visual",
+        "layout",
+        "delivery",
+        "ship"
+      ],
+      "path": "plugins/example-creative-design/skill-004"
+    },
+    {
+      "id": "skill-005",
+      "alias": "text-humanization",
+      "source_plugin": "merovingian",
+      "section": "example-creative-design",
+      "domain_controller": "merovingian",
+      "status": "active",
+      "version": "1.0.0",
+      "token_profile": {
+        "base_prompt_tokens": 200,
+        "avg_execution_cost": "low"
+      },
+      "triggers": [
+        "write",
+        "text",
+        "copy",
+        "humanize",
+        "anti-ai",
+        "writing",
+        "content",
+        "prose",
+        "style",
+        "tone"
+      ],
+      "path": "plugins/example-creative-design/skill-005"
     }
   ]
 }

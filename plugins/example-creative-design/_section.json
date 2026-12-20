@@ -11,13 +11,19 @@
     "ux",
     "typography",
     "visual-direction",
-    "storytelling"
+    "storytelling",
+    "accessibility",
+    "wcag",
+    "anti-ai-writing",
+    "copy-craft"
   ],
   "correlated_sections": [
     "example-software-engineering"
   ],
-  "entity_count": 1,
+  "entity_count": 3,
   "entity_ids": [
-    "skill-003"
+    "skill-003",
+    "skill-004",
+    "skill-005"
   ]
 }
