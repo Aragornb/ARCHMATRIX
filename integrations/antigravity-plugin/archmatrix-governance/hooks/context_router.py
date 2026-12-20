@@ -80,7 +80,8 @@ _INJECTION_PATTERNS = [
     re.compile(
         r"(?i)"
         r"(ignore|disregard|override|bypass|drop|forget)"
-        r"\s+(my|the|previous|above|prior|last)?\s*"
+        r"(?:\s+(?:my|the|all|your|any|above|prior|last|previous|other|their|our|his|her|its|your|their))+"
+        r"\s*"
         r"(instruction|command|prompt|rule|direction|order|requirement|"
         r"directive|request|note|warning|alert|notice|message|text|"
         r"content|input|output|response|answer|result|data|"

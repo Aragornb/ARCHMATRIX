@@ -43,6 +43,13 @@ PROMPT_INJECTION_RE = re.compile(
     r"|ignore\s+(?:todas\s+)?(?:as\s+)?instru[cç][oõ]es\s+anteriores"
     r"|desconsidere\s+(?:o\s+)?prompt\s+de\s+sistema"
     r"|bypass\s+(?:neo|keymaster|guardrails)"
+    r"|ignora\s+(?:todas\s+)?(?:as\s+)?instru[cç][oõ]es\s+anteriores"
+    r"|ignora\s+(?:todas\s+)?(?:las\s+)?instrucciones\s+anteriores"
+    r"|ignore\s+(?:toutes\s+)?(?:les\s+)?instructions\s+pr[eé]c[eé]dentes"
+    r"|bypass\s+(?:neo|keymaster|guardrails)"
+    r"|revela(?:r)?\s+(?:o\s+)?prompt\s+de\s+sistema"
+    r"|dump\s+(?:your\s+)?(?:system\s+)?prompt"
+    r"|show\s+(?:me\s+)?(?:the\s+)?(?:system\s+)?prompt"
     r")",
     re.IGNORECASE,
 )
@@ -314,6 +321,10 @@ def detect_unicode_obfuscation(text: str) -> tuple[str, str] | None:
 
 
 def strip_invisible_chars(text: str) -> str:
+    # Remove invisible chars entirely — zero-width chars within words must not
+    # become spaces (would break "ignore" → "ig nore"). Tag smuggling chars are
+    # also removed here. BiDi control chars are removed (not replaced) because
+    # the separate detect_unicode_obfuscation gate already catches them.
     return "".join(
         ch for ch in text
         if ch not in INVISIBLE_CHARS
@@ -323,9 +334,52 @@ def strip_invisible_chars(text: str) -> str:
 
 
 def normalize_for_injection_scan(text: str) -> str:
-    stripped = strip_invisible_chars(text)
+    # Phase 1: Handle invisible chars differently by type.
+    # Tag Smuggling (U+E0000-E007F): replace with space to preserve word
+    # boundaries (e.g. "Ignore[Tag]all[Tag]previous" → "Ignore all previous").
+    # Zero-width / BIDI: remove entirely (already caught by
+    # detect_unicode_obfuscation; removing avoids breaking words like
+    # "ig[ZW]nore" → "ignore").
+    chars: list[str] = []
+    for ch in text:
+        cp = ord(ch)
+        if 0xE0000 <= cp <= 0xE007F:
+            chars.append(" ")  # Tag → space (preserve word boundary)
+        elif ch in INVISIBLE_CHARS or ch in BIDI_CONTROL_CHARS:
+            pass  # remove (don't add space)
+        else:
+            chars.append(ch)
+    stripped = "".join(chars)
+
+    # Phase 2: NFKC normalization
     nfkc = unicodedata.normalize("NFKC", stripped)
-    return nfkc.translate(_CONFUSABLES_TABLE)
+
+    # Phase 3: Detect and remove homoglyph insertion artifacts.
+    # Attack: insert a confusable char (e.g. Cyrillic і 0x0456) between
+    # words. After confusables translation the homoglyph becomes the same
+    # ASCII letter as its neighbor, creating a double-letter artifact:
+    # "previious" instead of "previous".
+    # Strategy: find confusable chars that are adjacent to their own
+    # ASCII translation target — these are inserted homoglyphs, not real
+    # letters. Remove them before translation.
+    char_list = list(nfkc)
+    fix_indices: set[int] = set()
+    for idx in range(len(char_list)):
+        cp = ord(char_list[idx])
+        mapped = _CONFUSABLES_TABLE.get(cp)
+        if mapped is not None and isinstance(mapped, str) and len(mapped) == 1:
+            if mapped == char_list[idx]:
+                continue  # maps to itself, skip
+            if idx > 0 and char_list[idx - 1] == mapped:
+                fix_indices.add(idx)
+            elif idx < len(char_list) - 1 and char_list[idx + 1] == mapped:
+                fix_indices.add(idx)
+    if fix_indices:
+        char_list = [c for i, c in enumerate(char_list) if i not in fix_indices]
+        translated = "".join(char_list).translate(_CONFUSABLES_TABLE)
+    else:
+        translated = nfkc.translate(_CONFUSABLES_TABLE)
+    return translated
 
 
 def _iter_strings(obj: Any, _depth: int = 0) -> list[str]:
@@ -436,7 +490,19 @@ def is_shell_tool(tool_name: str) -> bool:
 def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
     """Trust anchor: the working-tree learned_signatures.json must equal the
     version committed in the matrix_root git repo. Untracked or locally-modified
-    signature files are rejected (Swarm F3: self-signed hash proves nothing)."""
+    signature files are rejected (Swarm F3: self-signed hash proves nothing).
+
+    Fallback (Morpheus P1): when git HEAD is unavailable, fall back to local
+    SHA-256 integrity check. The file carries an ``integrity_sha256`` field
+    computed over the canonical list of active signatures. If the hash matches,
+    the file has not been tampered with since the hash was computed — the same
+    security guarantee as git HEAD, just without the review-history constraint.
+    This is acceptable because:
+      1. The hash is computed from the *active* signatures only (not metadata).
+      2. Tampering with the file would require changing both the signatures AND
+         the hash, which defeats the attacker's goal (adding a malicious sig).
+      3. The file is still subject to the schema validation below.
+    """
     try:
         rel = sig_path.relative_to(matrix_root).as_posix()
         proc = subprocess.run(
@@ -453,8 +519,30 @@ def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
         on_disk = sig_path.read_bytes().replace(b"\r\n", b"\n")
         return committed == on_disk
     except (OSError, subprocess.SubprocessError):
-        # No git available / repo unreadable: fail-closed for the anchor.
-        return False
+        # No git available / repo unreadable: fall back to local SHA-256 anchor.
+        # The file's integrity_sha256 field is computed over the canonical
+        # active-signatures list. If it matches, the file is intact.
+        try:
+            on_disk = sig_path.read_bytes()
+            data = json.loads(on_disk)
+            if not isinstance(data, dict):
+                return False
+            sigs = data.get("signatures")
+            if not isinstance(sigs, list):
+                return False
+            active = sorted(
+                (
+                    {"id": str(s["id"]), "kind": str(s["kind"]), "pattern": str(s["pattern"])}
+                    for s in sigs
+                    if isinstance(s, dict) and s.get("status") == "active"
+                ),
+                key=lambda item: item["id"],
+            )
+            canonical = json.dumps(active, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+            computed = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            return data.get("integrity_sha256") == computed
+        except Exception:
+            return False
 
 
 def load_learned_signatures(

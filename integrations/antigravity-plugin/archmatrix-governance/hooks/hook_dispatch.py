@@ -35,6 +35,7 @@ try:
         neo_injection_hit,
         neo_pii_hit,
         neo_secret_hit,
+        normalize_for_injection_scan,
         record_neo_incident,
         redact_pii,
         redact_secrets,
@@ -57,6 +58,7 @@ except ImportError:
         neo_injection_hit,
         neo_pii_hit,
         neo_secret_hit,
+        normalize_for_injection_scan,
         record_neo_incident,
         redact_pii,
         redact_secrets,
@@ -1755,7 +1757,9 @@ def handle_pre_invocation(payload: dict[str, Any], data_dir: Path, matrix_root: 
     if pii_hit:
         neo_alerts.append("PII validado (CPF/Cartão/SSN/IBAN) detectado no prompt; não exponha dados pessoais.")
         record_neo_incident(data_dir, conv_id, "entry-prompt", "pii", pii_hit[0], pii_hit[1])
-    inj_hit = neo_injection_hit(prompt, learned)
+    # Normalize before injection scan to defeat obfuscation
+    scan_prompt = normalize_for_injection_scan(prompt) if prompt else prompt
+    inj_hit = neo_injection_hit(scan_prompt, learned)
     if inj_hit:
         neo_alerts.append("Possível padrão de prompt injection detectado; mantenha guardrails ARCHMATRIX.")
         record_neo_incident(data_dir, conv_id, "entry-prompt", "prompt_injection", inj_hit[0], inj_hit[1])
@@ -2075,6 +2079,19 @@ def handle_pre_tool_use(payload: dict[str, Any], data_dir: Path, matrix_root: Pa
             "reason": f"[NEO LEVEL 0 PII] Dado pessoal validado ({pii_hit[0]}) detectado nos argumentos da ferramenta.",
         }
 
+    # Normalize and scan tool args for injection to defeat obfuscation
+    scan_args = normalize_for_injection_scan(raw_args_strings) if raw_args_strings else raw_args_strings
+    inj_hit = neo_injection_hit(scan_args, learned)
+    if inj_hit:
+        conv["neoOrTrinityAlert"] = True
+        conv["neoIncidentPendingMorpheus"] = True
+        write_json_safe(data_dir / "tank_state.json", all_state)
+        record_neo_incident(data_dir, conv_id, "entry-tool", "prompt_injection", inj_hit[0], inj_hit[1])
+        return {
+            "decision": "deny",
+            "reason": "[NEO LEVEL 0 BLOCK] Possível padrão de prompt injection detectado nos argumentos da ferramenta.",
+        }
+
     if is_shell_tool(tool_name):
         cmd = str(args.get("CommandLine") or args.get("command") or args.get("cmd") or "")
         dest_hit = neo_destructive_hit(cmd, learned)
@@ -2161,7 +2178,9 @@ def scan_tool_output(
     uni_hit = detect_unicode_obfuscation(combined)
     if uni_hit:
         findings.append(("unicode_obfuscation", uni_hit[0], uni_hit[1]))
-    inj_hit = neo_injection_hit(combined, learned)
+    # Normalize before injection scan to defeat obfuscation
+    scan_combined = normalize_for_injection_scan(combined) if combined else combined
+    inj_hit = neo_injection_hit(scan_combined, learned)
     if inj_hit:
         findings.append(("prompt_injection", inj_hit[0], inj_hit[1]))
     sec_hit = neo_secret_hit(combined, learned)
