@@ -48,7 +48,12 @@ def sync_bridge(dst_plugin: Path, config_path: Path) -> None:
     resolved_dst.parent.mkdir(parents=True, exist_ok=True)
     if resolved_dst.exists():
         shutil.rmtree(resolved_dst)
-    shutil.copytree(SRC_PLUGIN, resolved_dst, symlinks=False)
+    shutil.copytree(
+        SRC_PLUGIN,
+        resolved_dst,
+        symlinks=False,
+        ignore=shutil.ignore_patterns("__pycache__", "*.bak", "*.pyc"),
+    )
 
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(

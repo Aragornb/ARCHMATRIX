@@ -19,3 +19,4 @@ __pycache__/
 .idea/
 node_modules/
 tmp/
+.tmp_audit/

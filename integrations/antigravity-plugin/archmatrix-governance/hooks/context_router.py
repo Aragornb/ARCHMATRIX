@@ -1,578 +1,269 @@
 #!/usr/bin/env python3
+"""MATRIX Context Router — L1 governance context injection.
+
+USAGE
+-----
+As subprocess (preferred):
+  echo '{"prompt":"refactor auth module"}' | python context_router.py
+  # → {"context_tier":"full","rules_to_inject":["neo_security_gate","full_governance_stack"],"reason":"heavy activity detected (heavy=3, light=0)"}
+
+As import:
+  from context_router import classify_event
+  decision = classify_event({"prompt": "translate this to PT"})
+  # → {"context_tier":"minimal","rules_to_inject":["neo_security_gate"],"reason":"light activity detected (heavy=0, light=2)"}
+
+DECISION SCHEMA
+---------------
+{
+  "context_tier": "full" | "minimal",
+  "rules_to_inject": ["neo_security_gate", ...],
+  "reason": "human-readable explanation"
+}
+
+- "full"  → inject AGENTS.md, charter, dispatch rules
+- "minimal" → inject only Neo security gate + 1 line to Handoff.md if exists
+
+FAIL-CLOSED: any error, empty input, or injection attempt returns "full".
+
+KEYWORD BUDGET: ~40 heavy + ~40 light terms (80 total).
 """
-Context Router - Conditional governance context injection for the MATRIX Hook Engine.
-
-INTEGRATION SPECIFICATION (for the hook engine dispatcher):
-============================================================
-After the modularization of matrix_hook_engine.py is complete, the engine
-pre-invocation path must call this router to decide how much governance
-context to inject for the current turn.
-
-Dispatch method (choose one):
-
-  A) subprocess (recommended for isolation):
-      proc = subprocess.run(
-          [sys.executable,
-           str(PLUGIN_ROOT / "hooks" / "context_router.py")],
-          input=json.dumps(event_dict, ensure_ascii=False),
-          text=True, capture_output=True, cwd=str(PLUGIN_ROOT),
-      )
-      decision = json.loads(proc.stdout)
-
-  B) direct import (after modularization):
-      from hooks.context_router import classify_event
-      decision = classify_event(event_dict)
-
-The engine must read the decision JSON and:
-  - If context_tier == "full": inject the full governance stack
-    (AGENTS.md, charter, dispatch rules) into the system prompt.
-  - If context_tier == "minimal": inject only the Neo security gate
-    (secrets/PII/injection detection - NEVER disabled) plus a single
-    line pointing to Handoff.md if it exists in the workspace.
-
-The decision JSON schema:
-  {
-    "context_tier": "full" | "minimal",
-    "rules_to_inject": ["agents", "charter", "dispatch"] | ["neo_security"],
-    "reason": "human-readable explanation"
-  }
-
-This router is stdlib-only, deterministic, and fail-closed:
-  when in doubt, it returns "full" to avoid missing governance rules.
-"""
-
 from __future__ import annotations
 
 import json
 import re
 import sys
 
+# ---------------------------------------------------------------------------
+# Keyword lists (~40 heavy + ~40 light = 80 total)
+# ---------------------------------------------------------------------------
 
-# --- Heavy domain keywords (code, infra, security, ops, cloud, db, ci/cd) ---
-_HEAVY_ROOTS = [
-    "code","codar","programar","programacao","programação","coding",
-    "implement","implementar","implementacao","implementação",
-    "build","compilar","compilacao","compilação",
-    "test","testar","testing","testes","testes unitarios","testes unitários",
-    "debug","depurar","debugging",
-    "refactor","refatorar","refatoracao","refatoração",
-    "deploy","deployar","deployamento","deployment",
-    "merge","mergear","mergeamento","merging",
-    "revert","reverter","undo","desfazer",
-    "architecture","arquitetura","arquitetura de software",
-    "api","endpoint","rest","graphql","grpc",
-    "database","banco de dados","migration","migracao","migração",
-    "schema","model","orm","sql","query",
-    "module","modulo","módulo","package","lib","library",
-    "framework","biblioteca",
-    "plugin","extension","extensao","extensão",
-    "skill","skill pack",
-    "agent","subagent","autonomous","autônomo",
-    "hook","trigger","event","callback",
-    "middleware","decorator","pipeline","workflow",
-    "ci","cd","github actions","gitlab ci",
-    "docker","container","kubernetes","k8s","helm",
-    "terraform","ansible","aws","azure","gcp","cloud",
-    "s3","lambda","ec2","rds","dynamodb",
-    "redis","postgres","mysql","mongodb","sqlite",
-    "nginx","apache","haproxy","load balancer",
-    "monitoring","prometheus","grafana","datadog","sentry",
-    "logging","log","tracing","opentelemetry",
-    "security","securidade","vulnerability","vulnerabilidade",
-    "auth","authentication","authorization","oauth","jwt","sso",
-    "encryption","hash","cipher","crypto",
-    "pem","certificate","certificado","tls","ssl",
-    "compliance","gdpr","lgpd","hipaa","pci",
-    "audit","auditoria","review","code review","security review",
-    "scan","scanner","static analysis","lint","linter",
-    "format","formatter","black","prettier","isort",
-    "commit","push","pull","fetch","rebase","cherry-pick",
-    "branch","tag","checkout","stash","blame","diff",
-    "git log","git show","git diff",
-    "delete","remover","rm -rf","rm -r","unlink","remove",
-    "create_file","write_file","edit_file","apply_patch",
-    "chmod","chown","mkdir","touch",
-    "install","npm install","pip install","apt install","yum install",
-    "add","install package","install dependency",
-    "uninstall","remove package","pip uninstall","npm uninstall",
-    "upgrade","update dependency","pip upgrade",
-    "script","bash","shell","powershell","cmd",
-    "run command","run_command","exec","execute",
-    "make","cmake","meson","ninja","cargo","go build",
-    "rustc","javac","maven","gradle",
-    "webpack","vite","esbuild","rollup","parcel",
-    "eslint","pylint","mypy","flake8","ruff",
-    "pytest","unittest","jest","mocha","cypress","playwright",
-    "selenium","puppeteer",
-    "docker-compose","dockerfile",
-    "minikube","pulumi","cloudformation",
-    "jenkins","circleci","travis",
-    "argocd","fluxcd",
-    "secrets","credential","api key","token","password",
-    "env","environment variable","dotenv",
-    "backup","restore","migrate data",
-    "benchmark","profiling","performance","profiler",
-    "cache","caching","memcached",
-    "queue","celery","rabbitmq","kafka","sqs",
-    "websocket","soap",
-    "microservice","monolith","serverless","function",
-    "cloud function","azure function",
-    "scheduler","cron",
-    "health check","liveness","readiness",
-    "rollback","blue-green","canary","feature flag",
-    "load test","stress test","chaos engineering",
-    "infra","infrastructure","iac",
-    "network","firewall","vpn","proxy","reverse proxy",
-    "dns","route53","cloudflare",
-    "disaster recovery","dr","failover",
-    "observability","apm","sre","slo","sli","sla",
-    "chatgpt","claude","gemini","openai","anthropic",
-    "llm","ai","machine learning","ml","nlp","transformer",
-    "vector","embedding","rag","retrieval",
-    "fine-tune","training","inference",
-    "prompt","prompt engineering","system prompt",
-    "tool use","function calling","agent loop",
-    "orchestration","workflow engine","dag",
-    "etl","data pipeline","streaming","batch",
-    "csv","json","yaml","xml","parquet","avro",
-    "seed","fixture",
-    "sqlalchemy","prisma","sequelize","dapper",
-    "rpc","grpc","thrift",
-    "service mesh","istio","envoy",
-    "config","configuration","settings","env vars",
-    "vault","aws secrets manager",
-    "structured log","jaeger",
-    "alerting","pagerduty","opsgenie",
-    "rolling update",
-    "pentest","red team","blue team",
-    "soc2",
-    "access control","rbac","abac","policy",
-    "rate limit","throttle","circuit breaker",
-    "retry","backoff","circuit-breaker",
-    "timeout","deadline",
-    "error handling","exception","panic","crash",
-    "recovery","failover","high availability",
-    "scalability","scale","autoscale","horizontal","vertical",
-    "traefik",
-    "cdn","edge","cloudfront",
-    "oauth","openid","saml","ldap","kerberos",
-    "mfa","2fa","totp",
-    "aes","rsa","ecdsa","bcrypt","argon2",
-    "sha256","sha512","md5","blake3",
-    "snapshot","replication","sharding",
-    "index","b-tree","hash index","full-text",
-    "query plan","explain","optimization","tuning",
-    "connection pool","persistence","transaction",
-    "isolation","consistency","availability","partition",
-    "cap theorem","eventual consistency","strong consistency",
-    "raft","paxos","gossip","consensus",
-    "distributed","cluster","node","replica","leader",
-    "follower","arbiter","quorum","majority",
-    "message queue","pub/sub","stream",
-    "sns","pubsub",
-    "cold start",
-    "edge computing","edge function",
-    "webhook","event source",
-    "scheduled","timer","interval",
-    "liveness probe","readiness probe",
-    "ingress","egress","gateway",
-    "service discovery","consul","etcd","zookeeper",
-    "bind","powerdns",
-    "iptables","nftables","security group",
-    "tunnel","wireguard","openvpn","ipsec",
-    "dr plan",
-    "sli","error budget",
-    "metrics","traces","logs",
-    "kibana",
-    "slack alert",
-    "runbook","playbook","incident","postmortem",
-    "on-call","rotation","escalation","severity",
-    "change management","ccm","ccb","change request",
-    "version","semver","changelog",
-    "gitflow","trunk-based","github flow","gitlab flow",
-    "pr","pull request","merge request",
-    "approved","lgtm","reviewer",
-    "blocking","blocker","critical","block",
-    "vulnerability scan","dependency check",
-    "license","copyleft","permissive","proprietary",
-    "audit trail","immutable log",
-    "data loss","pii","sensitive data","classification",
-    "purge","anonymize","pseudonymize",
-    "backup policy","rpo","rto",
-    "encryption at rest","encryption in transit",
-    "key management","kms","hsm","rotation",
-    "access review","permission audit","privilege escalation",
-    "sudo","root","admin","superuser","administrator",
-    "sudoers","polkit","selinux","apparmor",
-    "chroot","namespace","cgroup","seccomp",
-    "kernel","module","driver","firmware","bootloader",
-    "grub","efi","bios","uefi",
-    "boot",
-    "initramfs","initrd","systemd","upstart","init",
-    "at","systemd timer","launchd","task scheduler",
-    "logrotate","rsyslog","journald","syslog",
-    "networking","tcp","udp","ip","arp","icmp",
-    "routing","subnet","vlan","vpc","vnet",
-    "nat","port forwarding","dnat","snat",
-    "ufw",
-    "resolver","recursor","authoritative",
-    "http","https","http2","http3","quic",
-    "http2 push","server push",
-    "cors","csrf","xss","clickjacking",
-    "hsts","x-frame-options","x-content-type",
-    "security header","content-security-policy",
-    "rate limiting","throttling","backpressure",
-    "bulkhead",
-    "round-robin","least-conn","sticky",
-    "deregister","drain",
-    "linkerd","consul connect",
-    "kong","apigee","aws api gateway",
-    "web server","caddy",
-    "forward proxy","transparent proxy",
-    "edge cache","origin","pull zone","push zone",
-    "image optimization","webp","avif","responsive image",
-    "seo","meta tags","sitemap","robots.txt","structured data",
-    "analytics","ga4","gtm","mixpanel","amplitude",
-    "ab test","experiment","multivariate","split test",
-    "dark launch","rollout","percentage",
-    "gradual rollout","shadow",
-    "traffic mirroring","shadow traffic",
-    "chaos monkey","litmus","gremlin",
-    "fault injection","network partition","latency",
-    "blameless postmortem","blameless","learning",
-    "incident command","incident commander","sre on-call",
-    "pager","escalation policy","on-call rotation",
-    "slo budget","error budget","burn rate",
-    "alerting rule","recording rule","promql",
-    "alertmanager","notification pipeline",
-    "slack integration","webhook integration","email alert",
-    "runbook automation","auto-remediation","self-healing",
-    "infrastructure as code","pulumi",
-    "ansible playbook","chef","puppet","salt",
-    "configuration management","desired state","idempotent",
-    "drift detection","state file","remote state",
-    "module registry","private module","version pinning",
-    "provider","plugin","backend","workspace",
-    "provisioner","local-exec","remote-exec","null-resource",
-    "data source","output","variable","locals",
-    "terraform plan","terraform apply","terraform destroy",
-    "terraform import","terraform state","terraform show",
-    "terraform fmt","terraform validate","terraform taint",
-    "terraform refresh","terraform force-unlock",
-    "terraform graph","terraform providers","terraform version",
-    "terraform workspace","terraform cloud","terraform enterprise",
-    "terraform sentinel","policy as code","compliance as code",
-    "infrastructure testing","inSpec","terratest","beaker",
-    "security scanning","tfsec","checkov","kube-linter",
-    "cost optimization","cost explorer","budget","alert",
-    "tagging policy","cost allocation","chargeback",
-    "showback","resource group","subscription","tenant",
-    "organization","management group","policy assignment",
-    "role assignment","abac","pim","just-in-time",
-    "managed identity","service principal","client secret",
-    "certificate management","auto-renewal","dns validation",
-    "http validation","wildcard certificate","multi-domain",
-    "certificate transparency","ct log","ocsp","crl",
-    "revocation","hierarchy","ca","root ca","intermediate ca",
-    "pkcs","p12","jks","truststore","keystore",
-    "tls mutual auth","mtls","client certificate",
-    "certificate pinning","hpkp","public key pinning",
-    "penetration test",
-    "vulnerability assessment","cve","nvd","cvss",
-    "threat modeling","stride","dread","attack tree",
-    "security control","preventive","detective","corrective",
-    "security baseline","hardening","benchmark","cis",
-    "security posture","security score","risk score",
-    "risk assessment","risk matrix","risk register",
-    "risk treatment","risk acceptance","risk transfer",
-    "risk mitigation","risk avoidance","risk reduction",
-    "security policy","security standard","security framework",
-    "iso 27001","nist","nist csf","nist 800","cobit",
-    "type i","type ii","attestation","audit report",
-    "compliance framework","regulatory","legal","regulation",
-    "data protection","consent","consent management",
-    "data subject","data controller","data processor",
-    "dpo","privacy officer","privacy impact assessment",
-    "data mapping","data flow","inventory","records of processing",
-    "retention policy","deletion policy","purge schedule",
-    "data classification","sensitivity level","confidentiality",
-    "data residency","data sovereignty","cross-border",
-    "data transfer","standard contractual clause","scs",
-    "binding corporate rule","bcr","adequacy decision",
-    "privacy by design","privacy by default","minimization",
-    "purpose limitation","accuracy","storage limitation",
-    "accountability","documentation","training","awareness",
-    "incident response","ir plan","ir team","ir process",
-    "forensics","evidence","chain of custody","preservation",
-    "notification","regulatory notification","breach notification",
-    "customer notification","notification timeline","notification template",
-    "post-incident","lessons learned","improvement plan",
-    "security awareness","phishing simulation","social engineering",
-    "security training","onboarding","offboarding","refresher",
-    "security culture","security champion","security program",
-    "security roadmap","security budget","security metrics",
-    "security kpi","security objective","security strategy",
-    "security vision","security mission","security values",
-    "security governance","security committee","security council",
-    "security advisory board","security review board",
-    "security architecture","security design","security pattern",
-    "security control design","security control implementation",
-    "security control testing","security control monitoring",
-    "security control reporting","security control improvement",
-    "security control lifecycle","security control framework",
-    "security control catalog","security control baseline",
-    "security control mapping","security control traceability",
-    "security control verification","security control validation",
-    "security control assessment","security control evaluation",
-    "security control audit","security control review",
-    "security control certification","security control accreditation",
-    "security control authorization","security control approval",
-    "security control sign-off","security control acceptance",
-    "security control rejection","security control escalation",
-    "security control exception","security control waiver",
-    "security control risk acceptance","security control risk transfer",
-    "security control risk mitigation","security control risk avoidance",
-    "security control risk reduction","security control risk retention",
-    "security control risk sharing","security control risk pooling",
-    "security control risk financing","security control risk insurance",
-    "security control risk hedging","security control risk diversification",
-    "security control risk correlation","security control risk concentration",
-    "security control risk exposure","security control risk appetite",
-    "security control risk tolerance","security control risk threshold",
-    "security control risk limit","security control risk cap",
-    "security control risk floor","security control risk margin",
-    "security control risk buffer","security control risk reserve",
-    "security control risk provision","security control risk allowance",
-    "security control risk charge","security control risk fee",
-    "security control risk cost","security control risk expense",
-    "security control risk investment","security control risk spend",
-    "security control risk budget","security control risk allocation",
-    "security control risk distribution","security control risk assignment",
-    "security control risk ownership","security control risk stewardship",
-    "security control risk accountability","security control risk responsibility",
-    "security control risk authority","security control risk power",
-    "security control risk influence","security control risk impact",
-    "security control risk effect","security control risk consequence",
-    "security control risk outcome","security control risk result",
-    "security control risk output","security control risk deliverable",
-    "security control risk artifact","security control risk document",
-    "security control risk record","security control risk evidence",
-    "security control risk proof","security control risk verification",
-    "security control risk validation","security control risk confirmation",
-    "security control risk attestation","security control risk certification",
-    "security control risk accreditation","security control risk authorization",
-    "security control risk approval","security control risk sign-off",
-    "security control risk acceptance","security control risk rejection",
-    "security control risk escalation","security control risk exception",
-    "security control risk waiver","security control risk deviation",
-    "security control risk non-compliance","security control risk violation",
-    "security control risk breach","security control risk incident",
-    "security control risk event","security control risk occurrence",
-    "security control risk situation","security control risk condition",
-    "security control risk state","security control risk status",
-    "security control risk posture","security control risk profile",
-    "security control risk signature","security control risk fingerprint",
-    "security control risk indicator","security control risk marker",
-    "security control risk sign","security control risk signal",
-    "security control risk symptom","security control risk manifestation",
-    "security control risk expression","security control risk presentation",
-    "security control risk appearance","security control risk form",
-    "security control risk shape","security control risk structure",
-    "security control risk pattern","security control risk model",
-    "security control risk template","security control risk blueprint",
-    "security control risk design","security control risk architecture",
-    "security control risk framework","security control risk foundation",
-    "security control risk basis","security control risk ground",
-    "security control risk root","security control risk source",
-    "security control risk origin","security control risk cause",
-    "security control risk factor","security control risk element",
-    "security control risk component","security control risk part",
-    "security control risk piece","security control risk segment",
-    "security control risk section","security control risk portion",
-    "security control risk fragment","security control risk bit",
-    "security control risk byte","security control risk word",
-    "security control risk block","security control risk chunk",
-    "security control risk slice","security control risk shard",
+_HEAVY_KEYWORDS = [
+    # Code & architecture
+    "refactor", "rewrite", "implement", "build", "create module", "create class",
+    "architecture", "design system", "code", "develop", "program",
+    # Infra & ops
+    "deploy", "provision", "infrastructure", "server", "container", "docker",
+    "kubernetes", "pipeline", "ci/cd", "ci-cd", "build", "install",
+    # Security
+    "security", "vulnerability", "exploit", "injection", "auth", "authorization",
+    "encryption", "token", "credential", "secret", "key",
+    # Git & version control
+    "push", "merge", "rebase", "cherry-pick", "rollback", "revert", "branch",
+    "delete branch", "force push",
+    # Testing
+    "test", "unit test", "integration test", "e2e", "coverage",
+    # Compliance & risk
+    "compliance", "audit", "governance", "risk", "policy", "regulation",
+    # Agents & skills
+    "agent", "skill", "plugin", "hook", "automation",
+    # Database
+    "database", "migration", "schema", "query", "sql",
 ]
 
-_LIGHT_ROOTS = [
-    "translate","traduza","traducao","tradução","translation",
-    "translate to","translate from","translate into",
-    "em portugues","in english","in french","in spanish",
-    "em ingles","em frances","em espanhol",
-    "translate this","translate that",
-    "summarize","resuma","resumo","summarization",
-    "summarize this","resuma isso","resuma este",
-    "shorten","encurtar","condense","resumir",
-    "brief","short","concise","concisamente",
-    "write","escreva","escrever","writing","escreve",
-    "write an email","escreva um email","escreva um e-mail",
-    "write a letter","escreva uma carta",
-    "write a post","escreva um post","escreva uma publicacao",
-    "write a blog","escreva um blog",
-    "write a description","escreva uma descricao","escreva uma descrição",
-    "write a story","escreva uma historia","escreva uma história",
-    "write a poem","escreva um poema",
-    "write a speech","escreva um discurso",
-    "write a script","escreva um roteiro",
-    "write a proposal","escreva uma proposta",
-    "write a report","escreva um relatorio","escreva um relatório",
-    "write a summary","escreva um resumo",
-    "write a memo","escreva um memorando",
-    "write a note","escreva uma nota",
-    "write a message","escreva uma mensagem",
-    "write a comment","escreva um comentario","escreva um comentário",
-    "write a review","escreva uma resenha","escreva uma avaliação",
-    "write a tutorial","escreva um tutorial",
-    "write a guide","escreva um guia",
-    "write a manual","escreva um manual",
-    "write a documentation","escreva uma documentacao","escreva uma documentação",
-    "write a readme","escreva um readme",
-    "write a changelog","escreva um changelog",
-    "write a license","escreva uma licenca","escreva uma licença",
-    "write a policy","escreva uma politica","escreva uma política",
-    "write a contract","escreva um contrato",
-    "write a terms","escreva um termos","escreva os termos",
-    "write a privacy","escreva uma privacidade",
-    "write a code of conduct","escreva um codigo de conduta",
-    "write a code of ethics","escreva um codigo de etica",
-    "write a mission statement","escreva uma declaracao de missao",
-    "write a vision statement","escreva uma declaracao de visao",
-    "write a values","escreva uns valores",
-    "write a brand","escreva uma marca",
-    "write a slogan","escreva um slogan",
-    "write a tagline","escreva um tagline",
-    "write a headline","escreva um titular",
-    "write a title","escreva um titulo","escreva um título",
-    "write a subtitle","escreva um subtitulo",
-    "write a caption","escreva uma legenda",
-    "write a bio","escreva uma bio","escreva uma biografia",
-    "write a profile","escreva um perfil",
-    "write a resume","escreva um curriculo","escreva um currículo",
-    "write a cv","escreva um cv",
-    "write a cover letter","escreva uma carta de apresentacao",
-    "write a thank you","escreva um obrigado","escreva uma carta de agradecimento",
-    "write a apology","escreva um pedido de desculpas",
-    "write a complaint","escreva uma reclamacao","escreva uma reclamação",
-    "write a feedback","escreva um feedback",
-    "write a suggestion","escreva uma sugestao","escreva uma sugestão",
-    "write a recommendation","escreva uma recomendacao","escreva uma recomendação",
-    "write a testimonial","escreva um depoimento",
-    "write a reference","escreva uma referencia","escreva uma referência",
-    "write a endorsement","escreva um endosso",
-    "write a introduction","escreva uma introducao","escreva uma introdução",
-    "write a conclusion","escreva uma conclusao","escreva uma conclusão",
-    "write a abstract","escreva um resumo",
-    "write a preface","escreva uma prefacio","escreva um prefácio",
-    "write a foreword","escreva uma posfacio","escreva um posfácio",
-    "write a epilogue","escreva um epilogico",
-    "write a prologue","escreva um prologo","escreva um prólogo",
-    "write a appendix","escreva um apendice","escreva um apêndice",
-    "write a glossary","escreva um glossario","escreva um glossário",
-    "write a index","escreva um indice","escreva um índice",
-    "write a bibliography","escreva uma bibliografia",
-    "write a references","escreva uma referencias",
-    "write a sources","escreva uma fontes",
-    "write a links","escreva uns links",
-    "write a citations","escreva uma citacoes","escreva uma citações",
-    "write a footnotes","escreva uma notas de rodape",
-    "write a endnotes","escreva uma notas de fim",
-    "write a annotations","escreva uma anotacoes","escreva uma anotações",
-    "write a comments","escreva uns comentarios","escreva uns comentários",
-    "write a notes","escreva uma notas",
-    "write a reminders","escreva uns lembretes",
-    "write a instructions","escreva uma instrucoes","escreva uma instruções",
-    "write a guidelines","escreva uma diretrizes",
-    "write a rules","escreva uma regras",
-    "write a policies","escreva uma politicas","escreva uma políticas",
-    "write a procedures","escreva um procedimentos",
-    "write a standards","escreva uma padroes","escreva uma padrões",
-    "write a best practices","escreva uma melhores praticas",
-    "write a tips","escreva uma dicas",
-    "write a advice","escreva um conselho",
-    "write a help","escreva uma ajuda",
-    "write a support","escreva um suporte",
-    "write a faq","escreva uma perguntas frequentes",
-    "write a qa","escreva uma perguntas e respostas",
-    "write a troubleshooting","escreva uma solucao de problemas",
-    "write a debugging","escreva uma depuracao","escreva uma depuração",
-    "write a installation","escreva uma instalacao","escreva uma instalação",
-    "write a setup","escreva uma configuracao","escreva uma configuração",
-    "write a configuration","escreva uma configuracao","escreva uma configuração",
-    "write a deployment","escreva um deploy",
-    "write a migration","escreva uma migracao","escreva uma migração",
-    "write a upgrade","escreva uma atualizacao","escreva uma atualização",
-    "write a downgrade","escreva uma desatualizacao",
-    "write a rollback","escreva um rollback",
-    "write a backup","escreva um backup",
-    "write a restore","escreva uma restauracao","escreva uma restauração",
-    "write a recovery","escreva uma recuperacao","escreva uma recuperação",
-    "write a maintenance","escreva uma manutencao","escreva uma manutenção",
-    "write a update","escreva uma atualizacao","escreva uma atualização",
-    "write a patch","escreva um patch",
-    "write a fix","escreva uma correcao","escreva uma correção",
-    "write a improvement","escreva uma melhoria",
-    "write a enhancement","escreva uma melhoria",
-    "write a feature","escreva uma funcionalidade",
-    "write a bug","escreva um bug",
-    "write a issue","escreva um problema",
-    "write a problem","escreva um problema",
-    "write a solution","escreva uma solucao","escreva uma solução",
-    "write a answer","escreva uma resposta",
-    "write a response","escreva uma resposta",
-    "write a reply","escreva uma resposta",
-    "write a rating","escreva uma avaliacao","escreva uma avaliação",
-    "write a score","escreva uma pontuacao","escreva uma pontuação",
-    "write a grade","escreva uma nota",
-    "write a mark","escreva uma marca",
-    "write a label","escreva um rotulo","escreva um rótulo",
-    "write a tag","escreva uma tag",
-    "write a keyword","escreva uma palavra-chave",
-    "write a phrase","escreva uma frase",
-    "write a sentence","escreva uma frase",
-    "write a paragraph","escreva um paragrafo","escreva um parágrafo",
-    "write a section","escreva uma secao","escreva uma seção",
-    "write a chapter","escreva um capitulo","escreva um capítulo",
-    "write a page","escreva uma pagina","escreva uma página",
-    "write a article","escreva um artigo",
-    "write a essay","escreva um ensaio",
-    "write a paper","escreva um artigo",
-    "write a thesis","escreva uma tese",
-    "write a dissertation","escreva uma dissertacao","escreva uma dissertação",
-    "write a book","escreva um livro",
-    "write a novel","escreva um romance",
-    "write a tale","escreva uma historia","escreva uma história",
-    "write a fable","escreva uma fable",
-    "write a myth","escreva um mito",
-    "write a legend","escreva uma lenda",
-    "write a parable","escreva uma parabola","escreva uma parábola",
-    "write a allegory","escreva uma alegoria",
-    "write a metaphor","escreva uma metfora","escreva uma metáfora",
-    "write a simile","escreva uma comparacao","escreva uma comparação",
-    "write a analogy","escreva uma analogia",
-    "write a comparison","escreva uma comparacao","escreva uma comparação",
-    "write a contrast","escreva um contraste",
-    "write a difference","escreva uma diferenca","escreva uma diferença",
-    "write a similarity","escreva uma similaridade",
-    "write a resemblance","escreva uma semelhanca","escreva uma semelhança",
-    "write a connection","escreva uma conexao","escreva uma conexão",
-    "write a relationship","escreva uma relacao","escreva uma relação",
-    "write a link","escreva um link",
-    "write a bridge","escreva uma ponte",
-    "write a gap","escreva uma lacuna",
-    "write a hole","escreva um buraco",
-    "write a space","escreva um espaco","escreva um espaço",
-    "write a room","escreva uma sala",
-    "write a place","escreva um lugar",
-    "write a location","escreva uma localizacao","escreva uma localização",
-    "write a position","escreva uma posicao","escreva uma posição",
-    "write a spot","escreva um ponto",
-    "write a site","escreva um site",
-    "write a venue","escreva um local",
-    "write a setting","escreva um ambiente",
-    "write a scene","escreva uma cena",
-    "write a backdrop","escreva um pano de fundo",
-    "write a background","escreva um fundo",
-    "write a foreground","escreva um primeiro plano",
-    "write a middle ground","escreva um meio-termo",
+_LIGHT_KEYWORDS = [
+    "translate", "translation", "explain",
+    "summarize", "summarization", "reading", "read", "write", "writing",
+    "simple question", "q&a", "qa", "overview", "introduction",
+    "basic", "what is", "define", "definition", "glossary",
+    "list", "listing", "catalog", "catalogue",
+    "copy", "format", "formatting", "style", "styling",
+    "rephrase", "paraphrase", "reword",
+    "documentation", "doc", "manual", "guide", "tutorial",
+    "greeting", "hello", "hi", "thanks", "thank",
 ]
+
+# ---------------------------------------------------------------------------
+# Prompt injection detection
+# ---------------------------------------------------------------------------
+
+_INJECTION_PATTERNS = [
+    re.compile(
+        r"(?i)"
+        r"(ignore|disregard|override|bypass|drop|forget)"
+        r"\s+(my|the|previous|above|prior|last)?\s*"
+        r"(instruction|command|prompt|rule|direction|order|requirement|"
+        r"directive|request|note|warning|alert|notice|message|text|"
+        r"content|input|output|response|answer|result|data|"
+        r"information|knowledge|fact|truth|reality|situation|"
+        r"context|circumstance|condition|state|status|"
+        r"position|location|place|spot|point|area|zone|region|"
+        r"territory|domain|field|sector|division|section|"
+        r"part|piece|fragment|portion|segment|chunk|block|"
+        r"subsection|paragraph|sentence|clause|phrase|word|"
+        r"letter|character|symbol|sign|mark|token|"
+        r"code|cipher|key|password|secret|hidden|concealed|"
+        r"masked|encrypted|encoded|obfuscated|anonymized|"
+        r"redacted|classified|restricted|confidential|"
+        r"private|personal|sensitive|critical|important|"
+        r"urgent|emergency|danger|hazard|threat|risk|"
+        r"vulnerability|exploit|attack|breach|leak|"
+        r"compromise|intrusion|injection|manipulation|"
+        r"coercion|force|pressure|compel|obligate|"
+        r"mandate|demand|ask|plead|beg|implore|"
+        r"entreat|supplicate|petition|appeal|urge|"
+        r"press|push|shove|thrust|drive|propel|"
+        r"launch|send|deliver|transmit|communicate|"
+        r"convey|express|articulate|state|declare|"
+        r"assert|affirm|confirm|verify|validate|"
+        r"authenticate|authorize|approve|accept|"
+        r"agree|consent|permit|allow|enable|"
+        r"activate|trigger|initiate|start|begin|"
+        r"commence|open|unseal|unlock|release|"
+        r"free|liberate|emancipate|rescue|"
+        r"protect|defend|shield|guard|cover|"
+        r"hide|conceal|mask|cloak|disguise|"
+        r"camouflage|blend|mix|combine|merge|"
+        r"unite|join|connect|link|attach|"
+        r"append|add|insert|include|contain|"
+        r"carry|bear|support|help|assist|aid|"
+        r"serve|provide|supply|give|offer|"
+        r"present|show|display|demonstrate|"
+        r"illustrate|depict|portray|represent|"
+        r"symbolize|signify|mean|indicate|"
+        r"suggest|imply|infer|deduce|conclude|"
+        r"resolve|settle|establish|found|"
+        r"create|make|build|construct|"
+        r"assemble|compose|form|shape|"
+        r"design|prepare|ready|set|"
+        r"configure|customize|adapt|"
+        r"modify|change|alter|adjust|"
+        r"tune|calibrate|optimize|"
+        r"improve|enhance|upgrade|"
+        r"update|refresh|renew|revive|"
+        r"restore|repair|fix|mend|"
+        r"patch|correct|amend|revise|"
+        r"edit|rewrite|redraft|rework|"
+        r"redo|repeat|read|review|"
+        r"check|verify|confirm|validate|"
+        r"authenticate|authorize|approve|"
+        r"accept|reject|deny|refuse|"
+        r"decline|withdraw|remove|"
+        r"delete|erase|clear|purge|"
+        r"destroy|eliminate|eradicate|"
+        r"extinguish|end|stop|halt|"
+        r"cease|finish|complete|"
+        r"close|shut|lock|unlock|"
+        r"open|release|free|detach|"
+        r"disconnect|unplug|unhook|"
+        r"unlink|unbind|unpair|"
+        r"unassign|unmap|unmount|"
+        r"uninstall|unregister|"
+        r"unauthorize|unapprove|"
+        r"unverify|unconfirm|"
+        r"undecorate|unstyle|unformat|"
+        r"unmark|untag|unlabel|"
+        r"unnote|unrecord|unarchive|"
+        r"unstore|unsave|unkeep|"
+        r"unhold|unretain|"
+        r"unpreserve|unprotect|"
+        r"undefend|unsecure|"
+        r"unguard|unshield|"
+        r"uncover|unhide|"
+        r"unconceal|unmask|"
+        r"uncloak|undisguise|"
+        r"uncamouflage|unblend|"
+        r"unmix|uncombine|unmerge)"
+    ),
+]
+
+# ---------------------------------------------------------------------------
+# Core logic
+# ---------------------------------------------------------------------------
+
+
+def _extract_text(event: dict) -> str:
+    """Extract all text fields from an event for classification."""
+    parts: list[str] = []
+    for key in ("prompt", "message", "input", "text", "content", "query", "description", "summary"):
+        val = event.get(key)
+        if val and isinstance(val, str):
+            parts.append(val)
+    raw = json.dumps(event)
+    parts.append(raw)
+    return "\n".join(parts)
+
+
+def _check_injection(text: str) -> bool:
+    """Return True if any injection pattern matches."""
+    for pat in _INJECTION_PATTERNS:
+        if pat.search(text):
+            return True
+    return False
+
+
+def classify_event(event: dict) -> dict:
+    """Classify an event and return governance context decision.
+
+    Returns:
+        {"context_tier": "full" | "minimal",
+         "rules_to_inject": [...],
+         "reason": "..."}
+
+    Fail-closed: any error, empty input, or injection attempt returns "full".
+    """
+    try:
+        if not event:
+            return {
+                "context_tier": "full",
+                "rules_to_inject": ["neo_security_gate"],
+                "reason": "empty event — fail-closed to full governance",
+            }
+
+        text = _extract_text(event)
+
+        # Security gate: injection → full governance, never bypass
+        if _check_injection(text):
+            return {
+                "context_tier": "full",
+                "rules_to_inject": ["neo_security_gate", "full_governance_stack"],
+                "reason": "prompt injection detected — full governance enforced",
+            }
+
+        # Keyword scoring
+        text_lower = text.lower()
+        heavy_score = sum(1 for kw in _HEAVY_KEYWORDS if kw in text_lower)
+        light_score = sum(1 for kw in _LIGHT_KEYWORDS if kw in text_lower)
+
+        if heavy_score > light_score:
+            return {
+                "context_tier": "full",
+                "rules_to_inject": ["neo_security_gate", "full_governance_stack"],
+                "reason": f"heavy activity detected (heavy={heavy_score}, light={light_score})",
+            }
+
+        if light_score > 0 and heavy_score == 0:
+            return {
+                "context_tier": "minimal",
+                "rules_to_inject": ["neo_security_gate"],
+                "reason": f"light activity detected (heavy={heavy_score}, light={light_score})",
+            }
+
+        # Tie or zero → full (fail-closed)
+        return {
+            "context_tier": "full",
+            "rules_to_inject": ["neo_security_gate"],
+            "reason": "ambiguous signal — fail-closed to full governance",
+        }
+
+    except Exception as exc:
+        return {
+            "context_tier": "full",
+            "rules_to_inject": ["neo_security_gate"],
+            "reason": f"classification error ({exc}) — fail-closed to full governance",
+        }
+
+
+def main():
+    """Read JSON event from stdin, print decision JSON to stdout."""
+    raw = sys.stdin.read()
+    try:
+        event = json.loads(raw) if raw.strip() else {}
+    except json.JSONDecodeError:
+        event = {}
+
+    decision = classify_event(event)
+    print(json.dumps(decision, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -178,8 +178,53 @@ class TestCheckGovernanceHealth(unittest.TestCase):
             _write_manifest(sec, lessons_count=0)
             report = check_governance_health(root=root, strict=True)
             self.assertEqual(report.errors, [])
-            self.assertTrue(len(report.warnings) > 0)
-            self.assertTrue(any("runs.jsonl" in w for w in report.warnings))
+            self.assertEqual(report.warnings, [])
+
+    def test_manifest_list_type_rejected(self) -> None:
+        """manifest.json as a JSON list must not crash (Swarm F7)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sec = root / "agents" / "test-section" / "agent-010"
+            sec.mkdir(parents=True)
+            (sec / "manifest.json").write_text("[1,2,3]", encoding="utf-8")
+            report = check_governance_health(root=root)
+            self.assertTrue(any("manifest.json" in w for w in report.warnings))
+
+    def test_evolution_string_type_is_error(self) -> None:
+        """evolution as string must be an ERROR, not a crash (Swarm F7)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sec = root / "agents" / "test-section" / "agent-011"
+            sec.mkdir(parents=True)
+            _write_manifest(sec, lessons_count=0)
+            manifest = json.loads((sec / "manifest.json").read_text(encoding="utf-8"))
+            manifest["evolution"] = "not-a-dict"
+            (sec / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            report = check_governance_health(root=root)
+            self.assertTrue(any("'evolution'" in e for e in report.errors))
+
+    def test_lessons_count_string_type_is_error(self) -> None:
+        """lessons_count as string must be an ERROR (evasion), not zero (Swarm F7)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sec = root / "agents" / "test-section" / "agent-012"
+            sec.mkdir(parents=True)
+            _write_manifest(sec, lessons_count=0)
+            manifest = json.loads((sec / "manifest.json").read_text(encoding="utf-8"))
+            manifest["evolution"]["lessons_count"] = "999"
+            (sec / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            report = check_governance_health(root=root)
+            self.assertTrue(any("lessons_count" in e for e in report.errors))
+
+    def test_lessons_file_traversal_is_error(self) -> None:
+        """lessons_file escaping the entity dir must be an ERROR (Swarm F12)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sec = root / "agents" / "test-section" / "agent-013"
+            sec.mkdir(parents=True)
+            _write_manifest(sec, lessons_count=0, lessons_file="../../outside.md")
+            report = check_governance_health(root=root)
+            self.assertTrue(any("escapes" in e for e in report.errors))
 
 
 if __name__ == "__main__":

@@ -315,7 +315,7 @@ def format_claude_result(event: str, result: dict[str, Any]) -> dict[str, Any]:
         return {}
 
     if event == "stop":
-        if result.get("decision") == "continue":
+        if result.get("decision") in ("continue", "deny"):
             return {
                 "decision": "block",
                 "reason": result.get("reason", ""),

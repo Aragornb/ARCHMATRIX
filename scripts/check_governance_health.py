@@ -47,9 +47,12 @@ def _load_manifest(path: Path) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None
+    if not isinstance(data, dict):
+        return None
+    return data
 
 
 def _count_lesson_entries(path: Path) -> int:
@@ -98,11 +101,35 @@ def _check_entity(
     entity_id = manifest.get("id", entity_dir.name)
     rel_path = entity_dir.relative_to(repo_root).as_posix()
 
-    lessons_file = manifest.get("evolution", {}).get("lessons_file", "")
-    lessons_path = entity_dir / lessons_file if lessons_file else entity_dir / "knowledge/lessons-learned.md"
+    evolution = manifest.get("evolution")
+    if not isinstance(evolution, dict):
+        report.add_error(
+            f"[ERROR] {rel_path}: manifest 'evolution' must be an object, got "
+            f"{type(evolution).__name__} (Swarm F7: type confusion)"
+        )
+        evolution = {}
 
-    manifest_count = manifest.get("evolution", {}).get("lessons_count", 0)
-    if not isinstance(manifest_count, int) or manifest_count < 0:
+    lessons_file = evolution.get("lessons_file", "")
+    lessons_path = entity_dir / "knowledge/lessons-learned.md"
+    if lessons_file:
+        candidate = entity_dir / lessons_file
+        try:
+            candidate.resolve().relative_to(entity_dir.resolve())
+        except (ValueError, OSError):
+            report.add_error(
+                f"[ERROR] {rel_path}: lessons_file escapes entity dir: {lessons_file!r}"
+            )
+        else:
+            lessons_path = candidate
+
+    manifest_count = evolution.get("lessons_count", 0)
+    if not isinstance(manifest_count, int) or isinstance(manifest_count, bool) or manifest_count < 0:
+        # Non-int lessons_count is an evasion attempt against the consistency
+        # check, not a zero (Swarm F7).
+        report.add_error(
+            f"[ERROR] {rel_path}: lessons_count must be a non-negative int, got "
+            f"{manifest_count!r} ({type(manifest_count).__name__})"
+        )
         manifest_count = 0
 
     disk_count = _count_lesson_entries(lessons_path)
@@ -129,11 +156,14 @@ def _check_entity(
     if manifest_count == 0 and disk_count == 0:
         report.add_info(f"[INFO] {rel_path}: lessons_count=0 (no lessons recorded)")
 
-    # Runs.jsonl presence (warning, not fatal)
+    # Runs.jsonl presence — aspirational until the L4 learning protocol
+    # actually executes (Mouse F3: rule without enforcement mechanism is
+    # aspirational). INFO, not WARN, so --strict stays meaningful for the
+    # hard invariants (lessons_count consistency, type confusion).
     runs_path = entity_dir / "scripts" / "runs.jsonl"
     if not runs_path.is_file():
-        report.add_warning(
-            f"[WARN] {rel_path}: missing scripts/runs.jsonl (execution history absent)"
+        report.add_info(
+            f"[INFO] {rel_path}: missing scripts/runs.jsonl (aspirational — L4 protocol not yet executed)"
         )
 
 

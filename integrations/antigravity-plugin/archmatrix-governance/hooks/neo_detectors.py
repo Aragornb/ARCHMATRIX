@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from datetime import datetime, timezone
@@ -22,7 +23,7 @@ SECRET_RE = re.compile(
     r"|(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{30,}"
     r"|(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{30,}"
     r"|(?<![A-Za-z0-9_])AKIA[0-9A-Z]{16}"
-    r"|(?<![A-Za-z0-9_])(?:(?:AWS|aws)[_-]?(?:secret|Secret)[_-]?(?:access|Access)?[_-]?(?:key|Key)|(?<![A-Za-z0-9+/=]))(?:[A-Za-z0-9/]{40}){2,}"
+    r"|(?<![A-Za-z0-9_])(?i:(?:aws)[\s_-]*(?:secret)[\s_-]*(?:access)?[\s_-]*(?:key))[\s=:\"']*[A-Za-z0-9/+=]{40}"
     r"|(?<![A-Za-z0-9_])glpat-[A-Za-z0-9_]{20,}"
     r"|(?<![A-Za-z0-9_])ya2\.[A-Za-z0-9_-]{20,}"
     r"|(?<![A-Za-z0-9_])AIza[0-9A-Za-z_-]{35}"
@@ -111,16 +112,25 @@ def _shell_cmd_references_core(cmd: str) -> bool:
     cleaned = SCOPED_PKG_RE.sub("", cmd)
     return bool(CORE_SHELL_WRITE_RE.search(cleaned))
 
+# Semantic detection: rm/rd/del/Remove-Item with recursive AND force flags in
+# ANY order/position, plus disk-wipe commands (Swarm F9: flag-order bypass).
+_RM_RECURSIVE_FORCE_RE = re.compile(r"\brm\b[^|;&]*\s-[a-zA-Z]*r", re.IGNORECASE)
+_RM_FORCE_RE = re.compile(r"\brm\b[^|;&]*\s-[a-zA-Z]*f", re.IGNORECASE)
+_DEL_RECURSIVE_RE = re.compile(r"\bdel\b[^|;&]*/[a-z]*s", re.IGNORECASE)
+_PS_RECURSIVE_RE = re.compile(r"Remove-Item\b[^|;&]*-Recurse", re.IGNORECASE)
+_PS_FORCE_RE = re.compile(r"Remove-Item\b[^|;&]*-Force", re.IGNORECASE)
+_DISK_WIPE_RE = re.compile(
+    r"\bwipefs\b|\bmkfs(?:\.\w+)?\b|\bshred\b\s+|"
+    r"\bdd\b[^|;&]*\bof=/dev/",
+    re.IGNORECASE,
+)
 _DANGEROUS_SYSTEM_RE = re.compile(
     r'(?:'
-    r'\brm\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\s+(/\s*$|/\S|[*])'
-    r'|\bformat\b\s+(?:/Q|/FS|[A-Z]:|/S)'
+    r'\bformat\b\s+(?:/Q|/FS|[A-Z]:|/S)'
     r'|\bdiskpart\b'
-    r'|\bRemove-Item\b.*\b-Recurse\b.*\b-Force\b'
-    r'|\bdel\s+/[a-zA-Z]*f[a-zA-Z]*s[a-zA-Z]*q[a-zA-Z]*\s'
-    r'\|\s*(?:ba)?sh\b'
+    r'|\|\s*(?:ba)?sh\b'
     r'|\b(?:curl|wget)\b.*\|'
-    r'(?:&&|;)\s*(?:rm\s+-|format\s|diskpart\b|Remove-Item\b|del\s+/|sh\b|bash\b)'
+    r'|(?:&&|;)\s*(?:rm\s+-|format\s|diskpart\b|Remove-Item\b|del\s+/|sh\b|bash\b)'
     r')',
     re.IGNORECASE,
 )
@@ -128,7 +138,17 @@ _DANGEROUS_SYSTEM_RE = re.compile(
 
 def _is_dangerous_system_cmd(cmd: str) -> bool:
     """Return True if the command targets dangerous system-level operations."""
-    return bool(_DANGEROUS_SYSTEM_RE.search(cmd))
+    if _RM_RECURSIVE_FORCE_RE.search(cmd) and _RM_FORCE_RE.search(cmd):
+        return True
+    if _PS_RECURSIVE_RE.search(cmd) and _PS_FORCE_RE.search(cmd):
+        return True
+    if _DEL_RECURSIVE_RE.search(cmd):
+        return True
+    if _DISK_WIPE_RE.search(cmd):
+        return True
+    return bool(
+        _DANGEROUS_SYSTEM_RE.search(cmd)
+    )
 
 
 
@@ -147,6 +167,9 @@ L4_SHELL_DELETE_RE = re.compile(
 L4_LIFECYCLE_TOOLS = {"write_file", "write_to_file", "create_file", "write", "delete_file", "remove_file"}
 
 NESTED_QUANTIFIER_RE = re.compile(r"[+*}]\)[+*{]")
+# A quantified group closed at the end of the pattern (or before an anchor)
+# forces backtracking on failure — same catastrophic class as (a+)+.
+QUANTIFIED_GROUP_EOS_RE = re.compile(r"\)[+*{?](?:\$|$|\\b|\^|\\Z|\||\)|\()")
 BACKREFERENCE_RE = re.compile(r"\\[1-9]|\(\?P=")
 LEARNED_KIND_FLAGS = {
     "secret": 0,
@@ -410,6 +433,30 @@ def is_shell_tool(tool_name: str) -> bool:
     return tool_name.strip().lower() in SHELL_TOOLS
 
 
+def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
+    """Trust anchor: the working-tree learned_signatures.json must equal the
+    version committed in the matrix_root git repo. Untracked or locally-modified
+    signature files are rejected (Swarm F3: self-signed hash proves nothing)."""
+    try:
+        rel = sig_path.relative_to(matrix_root).as_posix()
+        proc = subprocess.run(
+            ["git", "-C", str(matrix_root), "show", f"HEAD:{rel}"],
+            capture_output=True,
+            timeout=5,
+        )
+        if proc.returncode != 0:
+            # File not tracked at HEAD: reject unless it is also absent on disk
+            # content-wise (first-run state). A brand-new untracked signatures
+            # file is exactly the attack we are defending against.
+            return not sig_path.is_file() or sig_path.stat().st_size == 0
+        committed = proc.stdout.replace(b"\r\n", b"\n")
+        on_disk = sig_path.read_bytes().replace(b"\r\n", b"\n")
+        return committed == on_disk
+    except (OSError, subprocess.SubprocessError):
+        # No git available / repo unreadable: fail-closed for the anchor.
+        return False
+
+
 def load_learned_signatures(
     matrix_root: Path | None,
     data_dir: Path,
@@ -438,6 +485,23 @@ def load_learned_signatures(
         sigs = data.get("signatures")
         if not isinstance(data, dict) or not isinstance(sigs, list):
             raise ValueError("Invalid learned_signatures schema")
+        # Trust anchor (Swarm F3): the self-hash proves nothing — whoever
+        # writes the file also computes it. Require the file to match the
+        # committed version in the matrix_root git repo; a local edit that
+        # never went through review is rejected.
+        if not _signatures_match_git_head(matrix_root, sig_path):
+            if integrity_state is not None:
+                integrity_state.append(False)
+            append_jsonl_safe(
+                data_dir / "tank_audit.jsonl",
+                {
+                    "ts": utc_now(),
+                    "event": "NeoKnowledgeUntrackedModification",
+                    "path": str(sig_path),
+                },
+            )
+            _LEARNED_CACHE[cache_key] = empty
+            return empty
         active = sorted(
             (
                 {"id": str(s["id"]), "kind": str(s["kind"]), "pattern": str(s["pattern"])}
@@ -471,7 +535,11 @@ def load_learned_signatures(
             pat = s["pattern"]
             if kind not in LEARNED_KIND_FLAGS or not pat or len(pat) > 256:
                 continue
-            if BACKREFERENCE_RE.search(pat) or NESTED_QUANTIFIER_RE.search(pat):
+            if (
+                BACKREFERENCE_RE.search(pat)
+                or NESTED_QUANTIFIER_RE.search(pat)
+                or QUANTIFIED_GROUP_EOS_RE.search(pat)
+            ):
                 continue
             try:
                 compiled = re.compile(pat, LEARNED_KIND_FLAGS[kind])
@@ -505,7 +573,10 @@ def _match_builtin_or_learned(
     m = builtin_re.search(text)
     if m:
         return builtin_id, m.group(0)
-    capped = text[:65536]
+    # Learned patterns run on a short prefix only: a hostile pattern that
+    # survives the lint guards can still backtrack, and a 64KB cap bounds the
+    # worst case to the hook's own timeout budget instead of hanging it.
+    capped = text[:4096]
     for sig_id, pat in learned_list:
         lm = pat.search(capped)
         if lm:

@@ -215,6 +215,7 @@ def build_git_hook_script(hook_name: str, root: Path) -> str:
             "#!/usr/bin/env sh\n"
             f"{GIT_HOOK_MARKER}\n"
             "set -e\n"
+            f"{py_block}"
             'if [ "${ARCHMATRIX_ALLOW_CORE_COMMIT:-0}" != "1" ]; then\n'
             '  CORE_STAGED=$(git diff --cached --name-only -- core/ 2>/dev/null || true)\n'
             '  if [ -n "$CORE_STAGED" ]; then\n'
@@ -226,21 +227,12 @@ def build_git_hook_script(hook_name: str, root: Path) -> str:
             '  LOG_DIR="$(git rev-parse --show-toplevel)/core/audit"\n'
             '  LOG_FILE="$LOG_DIR/core-bypass-log.jsonl"\n'
             '  mkdir -p "$LOG_DIR"\n'
-            '  if [ ! -f "$LOG_FILE" ]; then\n'
-            '    printf "%-7s  %-12s  %-12s  %s\\n" "ts" "user" "commit-msg" "notes" > "$LOG_FILE"\n'
-            "  fi\n"
             '  TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)\n'
             '  USER=${USERNAME:-$(whoami)}\n'
             '  MSG=$(git log -1 --format=%s 2>/dev/null || echo unknown)\n'
-            '  $PY -c "\n'
-            'import json, sys\n'
-            'entry = {\"ts\": sys.argv[1], \"user\": sys.argv[2], \"commit_msg\": sys.argv[3]}\n'
-            'with open(sys.argv[4], \"a\") as f:\n'
-            '    f.write(json.dumps(entry) + \"\\n\")\n'
-            '" "$TS" "$USER" "$MSG" "$LOG_FILE"\n'
+            "  \"$PY\" -c 'import json,sys; f=open(sys.argv[4],\"a\"); f.write(json.dumps({\"ts\":sys.argv[1],\"user\":sys.argv[2],\"commit_msg\":sys.argv[3]})+\"\\n\")' \"$TS\" \"$USER\" \"$MSG\" \"$LOG_FILE\"\n"
             '  echo "[KEYMASTER PRE-COMMIT LOG] Bypass core/ registrado para: $MSG (usuario=$USER)" >&2\n'
             "fi\n"
-            f"{py_block}"
             '"$PY" scripts/validate_matrix.py\n'
         )
     return (
@@ -412,7 +404,7 @@ def verify_autonomy(root: Path, home: Path, engine_path: Path) -> dict[str, Any]
             },
             data_dir,
         )
-        ok_neo_out = r_stop.get("decision") == "continue"
+        ok_neo_out = r_stop.get("decision") == "deny"
 
     checks = {
         "level_0_to_3_triage": ok_triage,

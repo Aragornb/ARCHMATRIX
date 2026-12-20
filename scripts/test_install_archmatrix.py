@@ -28,6 +28,9 @@ def setup_temp_repo(dst_repo: Path) -> None:
     for sub in ("core", "plugins", "agents", "integrations", "scripts"):
         shutil.copytree(REPO_ROOT / sub, dst_repo / sub)
     (dst_repo / ".git" / "hooks").mkdir(parents=True, exist_ok=True)
+    # HF-002: the engine validates that matrix_root is a real git top-level;
+    # the fixture repo must be initialized or the core gate never engages.
+    subprocess.run(["git", "init", "-q", str(dst_repo)], check=True, capture_output=True)
 
 
 def run_claude_hook(engine_path: Path, event: str, payload: dict, plugin_data: Path, cfg_path: Path) -> dict:
@@ -67,7 +70,8 @@ def main() -> int:
         )
         assert rep_dry["dry_run"] is True
         assert list(home.rglob("*")) == [], f"Dry-run created files in home: {list(home.rglob('*'))}"
-        assert list((repo / ".git" / "hooks").rglob("*")) == [], "Dry-run created git hooks"
+        dry_hook_files = [f for f in (repo / ".git" / "hooks").rglob("*") if f.suffix != ".sample"]
+        assert not dry_hook_files, f"Dry-run created git hooks: {dry_hook_files}"
 
     # 2, 4, 5, 6: Full install (--ide all), preserves pre-existing Claude hook, idempotency, --format claude, verify_autonomy
     with tempfile.TemporaryDirectory() as tmp:
