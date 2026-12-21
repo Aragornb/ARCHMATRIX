@@ -1,4 +1,5 @@
 mod governance;
+mod governance_extra;
 mod ipc;
 mod json;
 mod neo;
@@ -630,9 +631,388 @@ fn main() {
                 provider_id, 0.0, max_attempts, 100, delay);
         }
 
+        // ─── Governance Extra subcommands ────────────────────────────────
+
+        "oracle-fallback" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let activity = parsed.get("activity").and_then(|v| v.as_str()).unwrap_or("auto");
+            let chains = governance_extra::default_fallback_chains();
+            let (model, chain) = governance_extra::select_model_full_fallback(activity, &chains);
+            let mut out = String::from("{\"activity\":\"");
+            write_escaped_string(activity, &mut out);
+            out.push_str("\",\"selected\":\"");
+            write_escaped_string(&model, &mut out);
+            out.push_str("\",\"fallback_chain\":[");
+            for (i, c) in chain.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                write_escaped_string(c, &mut out);
+            }
+            out.push_str("],\"chain_length\":");
+            out.push_str(&chain.len().to_string());
+            out.push('}');
+            println!("{}", out);
+        }
+
+        "drift-log" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("log");
+            let mut logger = governance_extra::DriftLogger::new();
+
+            if action == "log" {
+                let agent = parsed.get("agent").and_then(|v| v.as_str()).unwrap_or("unknown");
+                let domain = parsed.get("domain").and_then(|v| v.as_str()).unwrap_or("governance");
+                let drift_type = parsed.get("drift_type").and_then(|v| v.as_str()).unwrap_or("scope");
+                let severity_str = parsed.get("severity").and_then(|v| v.as_str()).unwrap_or("high");
+                let severity = governance::Severity::from_str(severity_str).unwrap_or(governance::Severity::High);
+                let action_str = parsed.get("action_type").and_then(|v| v.as_str()).unwrap_or("warn");
+                let details = parsed.get("details").and_then(|v| v.as_str()).unwrap_or("");
+                logger.log(agent, domain, drift_type, severity, &[], action_str, details);
+                println!("{{\"action\":\"logged\",\"count\":{}}}", logger.count());
+            } else if action == "jsonl" {
+                // Log a sample entry
+                logger.log("test", "governance", "scope", governance::Severity::Medium, &vec!["drift".into()], "warn", "sample drift");
+                println!("{}", logger.to_jsonl());
+            } else if action == "stats" {
+                logger.log("neo", "security", "scope", governance::Severity::High, &vec!["bypass".into()], "block", "test");
+                logger.log("trinity", "architect", "tool", governance::Severity::Medium, &vec!["write".into()], "warn", "test");
+                println!("{{\"total\":{},\"by_agent\":{{\"neo\":{},\"trinity\":{}}}}}",
+                    logger.count(), logger.by_agent("neo"), logger.by_agent("trinity"));
+            } else {
+                println!("drift-log <log|jsonl|stats>");
+            }
+        }
+
+        "key-rotation" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("status");
+            let period = parsed.get("period_days").and_then(|v| v.as_number()).map(|n| *n as u64).unwrap_or(90);
+
+            let mut policy = governance_extra::KeyRotationPolicy::new(period);
+
+            match action {
+                "add" => {
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("key-001");
+                    let purpose = parsed.get("purpose").and_then(|v| v.as_str()).unwrap_or("api-gateway");
+                    policy.add_key(id, purpose);
+                    println!("{{\"action\":\"added\",\"id\":\"{}\",\"active\":{}}}", id, policy.active_keys().len());
+                }
+                "rotate" => {
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("key-001");
+                    let new_id = parsed.get("new_id").and_then(|v| v.as_str()).unwrap_or("key-002");
+                    let purpose = parsed.get("purpose").and_then(|v| v.as_str()).unwrap_or("api-gateway");
+                    policy.add_key(id, purpose); // add first
+                    let ok = policy.rotate_key(id, new_id, purpose);
+                    println!("{{\"action\":\"rotated\",\"success\":{},\"active\":{}}}", ok, policy.active_keys().len());
+                }
+                "revoke" => {
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("key-001");
+                    policy.add_key(id, "api-gateway");
+                    let ok = policy.revoke_key(id);
+                    println!("{{\"action\":\"revoked\",\"success\":{}}}", ok);
+                }
+                "status" | _ => {
+                    policy.add_key("key-001", "api-gateway");
+                    policy.add_key("key-002", "database");
+                    println!("{}", policy.to_json());
+                }
+            }
+        }
+
+        "morpheus-sla" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("status");
+            let agent = parsed.get("agent").and_then(|v| v.as_str()).unwrap_or("morpheus");
+
+            let mut tracker = governance_extra::SlaTracker::new(agent);
+
+            match action {
+                "diagnostic" => {
+                    tracker.record_diagnostic();
+                    let health = tracker.sla_health().as_str();
+                    println!("{{\"action\":\"diagnostic-record\",\"agent\":\"{}\",\"health\":\"{}\"}}", agent, health);
+                }
+                "overlay" => {
+                    tracker.record_overlay();
+                    let health = tracker.sla_health().as_str();
+                    println!("{{\"action\":\"overlay-record\",\"agent\":\"{}\",\"health\":\"{}\"}}", agent, health);
+                }
+                "promote" => {
+                    let ok = tracker.stage.promote();
+                    let stage = tracker.stage.as_str();
+                    println!("{{\"action\":\"promote\",\"agent\":\"{}\",\"stage\":\"{}\",\"success\":{}}}", agent, stage, ok);
+                }
+                "status" | _ => {
+                    let health = tracker.sla_health().as_str();
+                    let stage = tracker.stage.as_str();
+                    println!("{{\"agent\":\"{}\",\"health\":\"{}\",\"stage\":\"{}\"}}", agent, health, stage);
+                }
+            }
+        }
+
+        "mouse-swarm" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("validate");
+
+            match action {
+                "validate" => {
+                    let mouse_sev = parsed.get("mouse_severity").and_then(|v| v.as_str()).unwrap_or("critical");
+                    let swarm_sev = parsed.get("swarm_severity").and_then(|v| v.as_str()).unwrap_or("critical");
+                    let mouse_map: std::collections::HashMap<&str, governance_extra::MouseSeverity> = [
+                        ("informational", governance_extra::MouseSeverity::Informational),
+                        ("minor", governance_extra::MouseSeverity::Minor),
+                        ("moderate", governance_extra::MouseSeverity::Moderate),
+                        ("major", governance_extra::MouseSeverity::Major),
+                        ("critical", governance_extra::MouseSeverity::Critical),
+                    ].iter().cloned().collect();
+                    let swarm_map: std::collections::HashMap<&str, governance_extra::SwarmSeverity> = [
+                        ("low", governance_extra::SwarmSeverity::Low),
+                        ("medium", governance_extra::SwarmSeverity::Medium),
+                        ("high", governance_extra::SwarmSeverity::High),
+                        ("critical", governance_extra::SwarmSeverity::Critical),
+                    ].iter().cloned().collect();
+                    let mouse_sev = mouse_map.get(mouse_sev).copied();
+                    let swarm_sev = swarm_map.get(swarm_sev).copied();
+                    let result = governance_extra::cross_validate_mouse_swarm(mouse_sev, swarm_sev, "mouse audit", "swarm test");
+                    let mut out = String::from("{\"finding_id\":\"");
+                    write_escaped_string(&result.finding_id, &mut out);
+                    out.push_str("\",\"agreed\":");
+                    out.push_str(&result.agreed.to_string());
+                    out.push_str(",\"final_severity\":");
+                    if let Some(s) = result.final_severity {
+                        out.push_str(&format!("\"{}\"", s.as_str()));
+                    } else {
+                        out.push_str("null");
+                    }
+                    out.push('}');
+                    println!("{}", out);
+                }
+                "rubric" => {
+                    let rubric = governance_extra::mouse_severity_rubric();
+                    let mut out = String::from("{\"rubric\":[");
+                    for (i, r) in rubric.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        out.push_str("{\"category\":\"");
+                        write_escaped_string(&r.category, &mut out);
+                        out.push_str("\",\"condition\":\"");
+                        write_escaped_string(&r.condition, &mut out);
+                        out.push_str("\",\"severity\":\"");
+                        out.push_str(match r.severity {
+                            governance_extra::MouseSeverity::Informational => "informational",
+                            governance_extra::MouseSeverity::Minor => "minor",
+                            governance_extra::MouseSeverity::Moderate => "moderate",
+                            governance_extra::MouseSeverity::Major => "major",
+                            governance_extra::MouseSeverity::Critical => "critical",
+                        });
+                        out.push_str("\"}");
+                    }
+                    out.push_str("],\"count\":");
+                    out.push_str(&rubric.len().to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                "checklist" => {
+                    let checklist = governance_extra::swarm_adversarial_checklist();
+                    let mut out = String::from("{\"checklist\":[");
+                    for (i, t) in checklist.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        out.push_str("{\"surface\":\"");
+                        write_escaped_string(&t.surface, &mut out);
+                        out.push_str("\",\"expected\":\"");
+                        write_escaped_string(&t.expected, &mut out);
+                        out.push_str("\",\"severity\":\"");
+                        out.push_str(match t.severity {
+                            governance_extra::SwarmSeverity::Low => "low",
+                            governance_extra::SwarmSeverity::Medium => "medium",
+                            governance_extra::SwarmSeverity::High => "high",
+                            governance_extra::SwarmSeverity::Critical => "critical",
+                        });
+                        out.push_str("\",\"category\":\"");
+                        write_escaped_string(&t.category, &mut out);
+                        out.push_str("\"}");
+                    }
+                    out.push_str("],\"count\":");
+                    out.push_str(&checklist.len().to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                _ => {
+                    println!("mouse-swarm <validate|rubric|checklist>");
+                }
+            }
+        }
+
+        "domain-kpis" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("list");
+            let domain_filter = parsed.get("domain").and_then(|v| v.as_str());
+
+            let kpis = governance_extra::domain_kpis();
+
+            match action {
+                "list" => {
+                    let filtered: Vec<_> = if let Some(df) = domain_filter {
+                        kpis.iter().filter(|d| d.domain == df || d.controller == df).collect()
+                    } else {
+                        kpis.iter().collect()
+                    };
+                    let mut out = String::from("{\"domains\":[");
+                    for (i, d) in filtered.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        out.push_str("{\"domain\":\"");
+                        write_escaped_string(&d.domain, &mut out);
+                        out.push_str("\",\"controller\":\"");
+                        write_escaped_string(&d.controller, &mut out);
+                        out.push_str("\",\"kpis\":[");
+                        for (j, k) in d.kpis.iter().enumerate() {
+                            if j > 0 { out.push(','); }
+                            out.push_str("{\"name\":\"");
+                            write_escaped_string(&k.name, &mut out);
+                            out.push_str("\",\"target\":");
+                            out.push_str(&k.target.to_string());
+                            out.push_str(",\"unit\":\"");
+                            write_escaped_string(&k.unit, &mut out);
+                            out.push_str("\",\"direction\":\"");
+                            write_escaped_string(&k.direction.as_str(), &mut out);
+                            out.push_str("\"}");
+                        }
+                        out.push_str("]}");
+                    }
+                    out.push_str("],\"total\":");
+                    out.push_str(&filtered.len().to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                _ => {
+                    println!("domain-kpis <list>");
+                }
+            }
+        }
+
+        "domain-conflict" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("resolve");
+
+            match action {
+                "resolve" => {
+                    let context = parsed.get("context").and_then(|v| v.as_str()).unwrap_or("");
+                    let resolution = governance_extra::apply_split_resolution(context);
+                    let conflict = governance_extra::resolve_thompson_merovingian_conflict();
+                    let mut out = String::from("{\"agent_a\":\"");
+                    write_escaped_string(&conflict.agent_a, &mut out);
+                    out.push_str("\",\"agent_b\":\"");
+                    write_escaped_string(&conflict.agent_b, &mut out);
+                    out.push_str("\",\"overlapping\":\"");
+                    write_escaped_string(&conflict.overlapping_domain, &mut out);
+                    out.push_str("\",\"resolution\":\"");
+                    write_escaped_string(&resolution.as_str(), &mut out);
+                    out.push_str("\",\"context\":\"");
+                    write_escaped_string(context, &mut out);
+                    out.push_str("\"}");
+                    println!("{}", out);
+                }
+                "default" => {
+                    let conflict = governance_extra::resolve_thompson_merovingian_conflict();
+                    let mut out = String::from("{\"agent_a\":\"");
+                    write_escaped_string(&conflict.agent_a, &mut out);
+                    out.push_str("\",\"agent_b\":\"");
+                    write_escaped_string(&conflict.agent_b, &mut out);
+                    out.push_str("\",\"overlapping\":\"");
+                    write_escaped_string(&conflict.overlapping_domain, &mut out);
+                    out.push_str("\",\"resolution\":\"");
+                    write_escaped_string(&conflict.resolution.as_str(), &mut out);
+                    out.push_str("\"}");
+                    println!("{}", out);
+                }
+                _ => {
+                    println!("domain-conflict <resolve|default>");
+                }
+            }
+        }
+
+        "aesthetic-score" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("score");
+
+            let guide = governance_extra::merovingian_style_guide();
+
+            match action {
+                "score" => {
+                    let scores_raw = parsed.get("scores").and_then(|v| v.as_str()).unwrap_or("8,7,6,7,8,9");
+                    let scores: Vec<f64> = scores_raw.split(',')
+                        .filter_map(|s| s.trim().parse().ok())
+                        .collect();
+                    let score = governance_extra::calculate_aesthetic_score(&scores, &guide);
+                    let meets = governance_extra::meets_aesthetic_threshold(&scores, &guide, 6.0);
+                    let mut out = String::from("{\"score\":");
+                    out.push_str(&format!("{:.2}", score));
+                    out.push_str(",\"meets_threshold_6\":");
+                    out.push_str(&meets.to_string());
+                    out.push_str(",\"criteria_count\":");
+                    out.push_str(&guide.criteria.len().to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                "guide" => {
+                    let mut out = String::from("{\"name\":\"");
+                    write_escaped_string(&guide.name, &mut out);
+                    out.push_str("\",\"criteria\":[");
+                    for (i, c) in guide.criteria.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        out.push_str("{\"name\":\"");
+                        write_escaped_string(&c.name, &mut out);
+                        out.push_str("\",\"weight\":");
+                        out.push_str(&c.weight.to_string());
+                        out.push_str(",\"min_score\":");
+                        out.push_str(&c.min_score.to_string());
+                        out.push('}');
+                    }
+                    out.push_str("],\"total_criteria\":");
+                    out.push_str(&guide.criteria.len().to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                _ => {
+                    println!("aesthetic-score <score|guide>");
+                }
+            }
+        }
+
         _ => {
             println!("archmatrix-fast <session-start|pre-invocation|pre-tool-use|post-tool-use|stop|scan-security [file]|ipc-roundtrip|bench [n]>");
             println!("governance: <governance-pre-tool-use|lifecycle|kpi-record|mitre-mappings|forbidden-terms|git-status|handoff-validate|registry-check|semver-check|efficacy-report|twins-health>");
+            println!("governance-extra: <oracle-fallback|drift-log|key-rotation|morpheus-sla|mouse-swarm|domain-kpis|domain-conflict|aesthetic-score>");
         }
     }
 }
