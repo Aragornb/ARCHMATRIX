@@ -32,8 +32,10 @@ import validate_matrix  # noqa: E402
 
 
 def copy_repo(dst: Path) -> Path:
-    for sub in ("core", "plugins", "agents", "integrations", "scripts", "docs", ".github"):
-        shutil.copytree(REPO_ROOT / sub, dst / sub)
+    for sub in ("core", "plugins", "agents", "integrations", "scripts", "docs", ".github", ".git"):
+        src = REPO_ROOT / sub
+        if src.exists():
+            shutil.copytree(src, dst / sub, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for fn in ("README.md", "SECURITY.md"):
         shutil.copy2(REPO_ROOT / fn, dst / fn)
     return dst
