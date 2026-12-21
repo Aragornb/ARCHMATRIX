@@ -16,6 +16,15 @@ use std::ptr;
 use std::sync::atomic::{compiler_fence, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+// CSPRNG for nonce generation (Phase 1 audit improvement)
+use getrandom::getrandom;
+
+// AEAD encryption (Phase 2 audit improvement)
+use chacha20poly1305::aead::{Aead, KeyInit};
+use chacha20poly1305::ChaCha20Poly1305;
+use chacha20poly1305::Nonce;
+use generic_array::GenericArray;
+
 const SHA256_K: [u32; 64] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -211,6 +220,7 @@ impl<const N: usize> Drop for ZeroizedKey<N> {
 }
 
 /// Anti-replay guard combining timestamp clock-skew window and seen-nonce deduplication.
+#[derive(Clone)]
 pub struct NonceReplayWindow {
     max_skew_secs: u64,
     seen: HashMap<String, u64>,
@@ -307,6 +317,127 @@ impl SignedAgentEnvelope {
     }
 }
 
+// --- Phase 1: CSPRNG Nonce Generation ---
+
+/// Generate a cryptographically secure random nonce (16 bytes / 32 hex chars).
+/// Uses OS CSPRNG (getrandom) — suitable for replay protection.
+pub fn generate_nonce_hex() -> Result<String, &'static str> {
+    let mut buf = [0u8; 16];
+    getrandom(&mut buf).map_err(|e| match e.raw_os_error() {
+        Some(12) => "getrandom: ENOMEM — insufficient entropy",
+        _ => "getrandom: CSPRNG failure",
+    })?;
+    Ok(to_hex(&buf))
+}
+
+/// Generate a nonce and immediately validate it against the replay window.
+/// Returns (nonce_hex, result) — result is Err if nonce was already seen.
+pub fn generate_and_check_nonce(
+    window: &mut NonceReplayWindow,
+    timestamp_utc: u64,
+    now_utc: u64,
+) -> Result<(String, ()), &'static str> {
+    let nonce = generate_nonce_hex()?;
+    window.accept(&nonce, timestamp_utc, now_utc).map(|()| (nonce.clone(), ()))
+}
+
+// --- Phase 2: AEAD Encryption (ChaCha20-Poly1305) ---
+
+/// Encrypt payload with a session key using ChaCha20-Poly1305 AEAD.
+/// Returns (nonce_hex, ciphertext_with_tag).
+/// The nonce is random and prepended to the ciphertext.
+pub fn encrypt(session_key: &ZeroizedKey<32>, plaintext: &[u8]) -> Result<(String, Vec<u8>), &'static str> {
+    // Derive an encryption key from the MAC key via HKDF with domain separation
+    let enc_key = hkdf_sha256_32(
+        session_key.as_bytes(),
+        session_key.as_bytes(),
+        b"archmatrix:aead:encrypt:v1",
+    );
+
+    // ChaCha20-Poly1305 uses 256-bit (32-byte) key — use ZeroizedKey directly
+    let cipher = ChaCha20Poly1305::new(GenericArray::from_slice(enc_key.as_bytes()));
+
+    let nonce_bytes: [u8; 12] = {
+        let mut buf = [0u8; 12];
+        getrandom(&mut buf).map_err(|_| "CSPRNG failure during AEAD nonce gen")?;
+        buf
+    };
+    let nonce = Nonce::from_slice(&nonce_bytes);
+
+    let ciphertext = cipher.encrypt(nonce, plaintext).map_err(|_| "AEAD: encryption failed")?;
+
+    Ok((to_hex(&nonce_bytes), ciphertext))
+}
+
+/// Decrypt payload encrypted with ChaCha20-Poly1305 AEAD.
+/// Expects (nonce_hex, ciphertext_with_tag) from encrypt().
+pub fn decrypt(
+    session_key: &ZeroizedKey<32>,
+    nonce_hex: &str,
+    ciphertext: &[u8],
+) -> Result<Vec<u8>, &'static str> {
+    let nonce_bytes = from_hex(nonce_hex).map_err(|_| "decrypt: invalid nonce hex")?;
+    if nonce_bytes.len() != 12 {
+        return Err("decrypt: nonce must be 12 bytes");
+    }
+
+    let enc_key = hkdf_sha256_32(
+        session_key.as_bytes(),
+        session_key.as_bytes(),
+        b"archmatrix:aead:encrypt:v1",
+    );
+
+    let cipher = ChaCha20Poly1305::new(GenericArray::from_slice(enc_key.as_bytes()));
+    let nonce = Nonce::from_slice(&nonce_bytes);
+
+    cipher.decrypt(nonce, ciphertext).map_err(|_| "decrypt: AEAD authentication failed (tampering)")
+}
+
+/// Encrypt a SignedAgentEnvelope's plaintext payload and attach the nonce
+/// to the envelope for transport. The envelope's `payload_sha256_hex` becomes
+/// the hash of the *encrypted* ciphertext (binding integrity to ciphertext).
+pub fn seal_encrypted(
+    session_key: &ZeroizedKey<32>,
+    spiffe_id: &str,
+    sender_id: &str,
+    timestamp_utc: u64,
+    payload: &[u8],
+) -> Result<(SignedAgentEnvelope, String, Vec<u8>), &'static str> {
+    let (nonce_hex, ciphertext) = encrypt(session_key, payload)?;
+    let env = SignedAgentEnvelope::seal_at(session_key, spiffe_id, sender_id, timestamp_utc, &nonce_hex, &ciphertext);
+    Ok((env, nonce_hex, ciphertext))
+}
+
+/// Verify and decrypt an encrypted envelope.
+/// Returns the plaintext payload if authentication succeeds.
+pub fn open_encrypted(
+    env: &SignedAgentEnvelope,
+    session_key: &ZeroizedKey<32>,
+    ciphertext: &[u8],
+) -> Result<Vec<u8>, &'static str> {
+    // Verify the envelope MAC (authenticates sender + nonce + timestamp)
+    let msg = SignedAgentEnvelope::canonical_bytes(
+        &env.spiffe_id, &env.sender_id, env.timestamp_utc, &env.nonce_hex, &env.payload_sha256_hex
+    );
+    let expected_mac = hmac_sha256(session_key.as_bytes(), &msg);
+    let provided_mac = from_hex(&env.mac_hex).map_err(|_| "open_encrypted: invalid hex in envelope")?;
+    if !ct_eq(&expected_mac, &provided_mac) {
+        return Err("open_encrypted: envelope MAC invalid (spoofing or tampering)");
+    }
+
+    // Check replay window
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if now.abs_diff(env.timestamp_utc) > 30 {
+        return Err("open_encrypted: envelope outside timestamp window");
+    }
+
+    // Decrypt the payload
+    decrypt(session_key, &env.nonce_hex, ciphertext)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -365,5 +496,114 @@ mod tests {
         assert!(ct_eq(b"abcdef", b"abcdef"));
         assert!(!ct_eq(b"abcdef", b"abcdeg"));
         assert!(!ct_eq(b"abc", b"abcd"));
+    }
+
+    #[test]
+    fn test_csprng_nonce_generation() {
+        let n1 = generate_nonce_hex().unwrap();
+        let n2 = generate_nonce_hex().unwrap();
+        // 16 bytes = 32 hex chars
+        assert_eq!(n1.len(), 32);
+        assert_eq!(n2.len(), 32);
+        // Two nonces must be different (collision probability ~2^-128)
+        assert_ne!(n1, n2);
+        // All hex chars
+        assert!(n1.chars().all(|c| c >= '0' && c <= '9' || c >= 'a' && c <= 'f'));
+    }
+
+    #[test]
+    fn test_csprng_nonce_uniqueness_under_pressure() {
+        let mut nonces = Vec::new();
+        for _ in 0..1000 {
+            nonces.push(generate_nonce_hex().unwrap());
+        }
+        // All 1000 nonces must be unique
+        nonces.sort();
+        nonces.dedup();
+        assert_eq!(nonces.len(), 1000);
+    }
+
+    #[test]
+    fn test_aead_encrypt_decrypt_roundtrip() {
+        let key = hkdf_sha256_32(b"salt-archmatrix", b"shared-x25519-secret", b"archmatrix:aead:v1");
+        let plaintext = b"Hello, ARCHMATRIX secure IPC!";
+
+        let (nonce_hex, ciphertext) = encrypt(&key, plaintext).unwrap();
+        assert!(!ciphertext.is_empty());
+        assert_eq!(nonce_hex.len(), 24); // 12 bytes = 24 hex chars
+
+        let decrypted = decrypt(&key, &nonce_hex, &ciphertext).unwrap();
+        assert_eq!(decrypted, plaintext);
+    }
+
+    #[test]
+    fn test_aead_tamper_detection() {
+        let key = hkdf_sha256_32(b"salt-archmatrix", b"shared-x25519-secret", b"archmatrix:aead:v1");
+        let plaintext = b"Sensitive data";
+
+        let (nonce_hex, mut ciphertext) = encrypt(&key, plaintext).unwrap();
+
+        // Tamper with one byte of ciphertext
+        ciphertext[10] ^= 0xFF;
+
+        let result = decrypt(&key, &nonce_hex, &ciphertext);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("authentication failed"));
+    }
+
+    #[test]
+    fn test_aead_wrong_key() {
+        let key1 = hkdf_sha256_32(b"salt-archmatrix", b"shared-secret-1", b"archmatrix:aead:v1");
+        let key2 = hkdf_sha256_32(b"salt-archmatrix", b"shared-secret-2", b"archmatrix:aead:v1");
+        let plaintext = b"Secret message";
+
+        let (nonce_hex, ciphertext) = encrypt(&key1, plaintext).unwrap();
+
+        // Decrypt with wrong key must fail
+        let result = decrypt(&key2, &nonce_hex, &ciphertext);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_seal_encrypted_roundtrip() {
+        let key = hkdf_sha256_32(b"salt-archmatrix", b"shared-x25519-secret", b"archmatrix:envelope:v1");
+        let payload = br#"{"action":"deploy","target":"staging"}"#;
+
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+
+        let (env, _nonce_hex, ciphertext) = seal_encrypted(
+            &key,
+            "spiffe://local.archmatrix/l3/tank",
+            "tank",
+            now,
+            payload,
+        ).unwrap();
+
+        assert_eq!(env.spiffe_id, "spiffe://local.archmatrix/l3/tank");
+        assert_eq!(env.sender_id, "tank");
+        assert!(!ciphertext.is_empty());
+
+        // Verify and decrypt
+        let decrypted = open_encrypted(&env, &key, &ciphertext).unwrap();
+        assert_eq!(decrypted, payload);
+    }
+
+    #[test]
+    fn test_generate_and_check_nonce() {
+        let mut window = NonceReplayWindow::new(30);
+        let now = 1_760_000_000u64;
+
+        let (n1, _) = generate_and_check_nonce(&mut window, now, now + 1).unwrap();
+        let (n2, _) = generate_and_check_nonce(&mut window, now, now + 2).unwrap();
+
+        assert_ne!(n1, n2);
+
+        // Same timestamp should still produce different nonces
+        let (n3, _) = generate_and_check_nonce(&mut window, now, now + 3).unwrap();
+        assert_ne!(n3, n1);
+        assert_ne!(n3, n2);
     }
 }

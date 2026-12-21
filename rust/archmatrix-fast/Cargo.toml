@@ -2,12 +2,21 @@
 name = "archmatrix-fast"
 version = "0.1.0"
 edition = "2021"
-description = "Zero-dependency Rust accelerator for ARCHMATRIX L0-L3 lifecycle hooks, Tank SIPOC IPC, Neo security/vibe-coded scanning, governance engine, and resilience primitives."
+description = "Rust accelerator for ARCHMATRIX L0-L3 lifecycle hooks, Tank SIPOC IPC with authenticated encryption (ChaCha20-Poly1305), Neo security scanning, governance engine, and resilience primitives."
 license = "MIT"
 
 [[bin]]
 name = "archmatrix-fast"
 path = "src/main.rs"
+
+[dependencies]
+# CSPRNG for cryptographic nonce generation (Phase 1 — audit finding #3)
+getrandom = "0.2"
+
+# AEAD encryption for confidential IPC channels (Phase 2 — audit finding #4)
+chacha20poly1305 = "0.10"
+rand_core = { version = "0.6", features = ["std"] }
+generic-array = "0.14"
 
 [profile.release]
 opt-level = 3

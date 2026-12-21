@@ -69,15 +69,36 @@ Never trust an agent based on a plaintext label (`agent_id: "orchestrator"`). As
 
 ## 4. Implementation in ARCHMATRIX (`rust/archmatrix-fast/src/crypto.rs`)
 
-ARCHMATRIX's zero-dependency Rust engine (`rust/archmatrix-fast`) provides self-contained, verified runtime primitives:
-- `sha256` (FIPS 180-4) — verified against NIST vectors.
-- `hmac_sha256` (RFC 2104) & `hkdf_sha256` (RFC 5869 Extract + Expand) — verified against RFC 4231 / RFC 5869 vectors.
-- `ct_eq` — constant-time byte slice comparison.
-- `ZeroizedKey<const N: usize>` — volatile `0x00` wipe + `SeqCst` compiler fence on `Drop`.
-- `NonceReplayWindow` — timestamp skew check + bounded seen-nonce deduplication ledger.
-- `SignedAgentEnvelope` — authenticated envelope binding `spiffe_id`, `sender_id`, `timestamp_utc`, `nonce_hex`, and `payload_sha256`.
+ARCHMATRIX's Rust engine (`rust/archmatrix-fast`) provides verified runtime primitives:
 
-> **Production Boundary:** `archmatrix-fast/src/crypto.rs` uses pure `std` Rust with symmetric HMAC/HKDF/SHA-256 to keep zero external dependencies for local IPC hooks. For **networked multi-host agent deployments**, wire the full RustCrypto/Noise/Vault/SPIRE stack (`ed25519-dalek`, `x25519-dalek`, `aes-gcm` or `chacha20poly1305`, `snow`, `zeroize`, Vault Transit/Dynamic Secrets, and SPIRE Workload API).
+### 4.1 Symmetric Primitives (Zero-Dependency Core)
+- `sha256` (FIPS 180-4) — verified against NIST vectors.
+- `hmac_sha256` (RFC 2104) — verified against RFC 4231 vectors.
+- `hkdf_sha256_32` (RFC 5869 Extract + Expand) — verified against RFC 5869 vectors.
+- `ct_eq` — constant-time byte slice comparison (timing-safe).
+- `ZeroizedKey<const N: usize>` — volatile `0x00` wipe + `SeqCst` fence on `Drop`.
+- `NonceReplayWindow` — timestamp skew check + bounded seen-nonce dedup ledger.
+- `SignedAgentEnvelope` — authenticated envelope binding `spiffe_id`, `sender_id`, `timestamp_utc`, `nonce_hex`, `payload_sha256`, and `mac_hex`.
+
+### 4.2 CSPRNG Nonce Generation (Phase 1 — Audit Improvement)
+- `generate_nonce_hex()` — 16-byte random nonce via OS CSPRNG (`getrandom`).
+- `generate_and_check_nonce()` — generates nonce + validates against replay window atomically.
+- 1000-nonce uniqueness verified in test suite (collision probability ~2^-128).
+
+### 4.3 AEAD Encryption (Phase 2 — Audit Improvement)
+- `encrypt()` / `decrypt()` — ChaCha20-Poly1305 AEAD with domain-separated HKDF key derivation.
+- `seal_encrypted()` — combines AEAD encryption with `SignedAgentEnvelope` MAC binding.
+- `open_encrypted()` — verifies envelope MAC + timestamp window, then decrypts.
+- Tamper detection: any byte modification causes AEAD authentication failure.
+- Wrong-key rejection: decryption with different session key fails.
+
+### 4.4 Cargo Dependencies
+- `getrandom = "0.2"` — OS CSPRNG (Windows `BCryptGenRandom`, Linux `/dev/urandom`, macOS `SecRandomCopyBytes`).
+- `chacha20poly1305 = "0.10"` — AEAD from RustCrypto.
+- `generic-array = "0.14"` — cryptographic key/nonce types.
+- `rand_core = "0.6"` — CSPRNG traits.
+
+> **Production Boundary:** For **networked multi-host agent deployments**, add `ed25519-dalek` (signatures), `x25519-dalek` (key exchange), `snow` (Noise Protocol XX/IK handshake), Vault SDK (dynamic secrets), and SPIRE Workload API client (SVIDs).
 
 ---
 
