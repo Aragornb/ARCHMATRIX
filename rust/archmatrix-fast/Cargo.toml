@@ -2,7 +2,7 @@
 name = "archmatrix-fast"
 version = "0.1.0"
 edition = "2021"
-description = "Zero-dependency Rust accelerator for ARCHMATRIX L0-L3 lifecycle hooks, Tank SIPOC IPC, Neo security/vibe-coded scanning, and resilience primitives."
+description = "Zero-dependency Rust accelerator for ARCHMATRIX L0-L3 lifecycle hooks, Tank SIPOC IPC, Neo security/vibe-coded scanning, governance engine, and resilience primitives."
 license = "MIT"
 
 [[bin]]

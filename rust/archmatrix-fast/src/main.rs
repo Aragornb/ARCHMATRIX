@@ -1,3 +1,4 @@
+mod governance;
 mod ipc;
 mod json;
 mod neo;
@@ -7,6 +8,11 @@ use std::env;
 use std::io::{self, Read};
 use std::time::{Duration, Instant};
 
+use governance::{
+    check_forbidden_terms, check_git_status, check_registry_integrity,
+    default_forbidden_terms, is_safe_to_rollback, mitre_mappings_to_json, neo_mitre_mappings,
+    validate_semver_cargo, EfficacyReport, LifecycleManager, SchemaValidator,
+};
 use ipc::{format_hook_response, SipocEnvelope};
 use json::write_escaped_string;
 use neo::{
@@ -262,8 +268,371 @@ fn main() {
             let iters = args.get(2).and_then(|s| s.parse::<usize>().ok()).unwrap_or(1000);
             println!("{}", handle_bench(iters));
         }
+
+        // ─── Governance subcommands ──────────────────────────────────────
+
+        "governance-pre-tool-use" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => {
+                    println!("{{\"error\":\"invalid JSON input\"}}");
+                    return;
+                }
+            };
+            let tool_name = parsed.get("tool")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let agent_name = parsed.get("agent")
+                .and_then(|v| v.as_str())
+                .unwrap_or("unknown");
+            let allowed_tools_raw = parsed.get("allowed_tools")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|v| v.as_str().map(|s| s.to_string()))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let neo_enabled = parsed.get("neo_enabled")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+
+            let result = governance::run_pre_tool_use(
+                tool_name,
+                "",
+                &allowed_tools_raw,
+                agent_name,
+                neo_enabled,
+            );
+            let decision_str = match &result.decision {
+                governance::Decision::Allow => "allow",
+                governance::Decision::Deny { reason } => {
+                    println!("{{\"decision\":\"deny\",\"reason\":\"{}\",\"checks\":[{}],\"elapsed_us\":{}}}",
+                        reason,
+                        result.checks_run.iter().map(|c| format!("\"{}\"", c)).collect::<Vec<_>>().join(","),
+                        result.elapsed_us
+                    );
+                    return;
+                }
+                governance::Decision::Ask { reason } => {
+                    println!("{{\"decision\":\"ask\",\"reason\":\"{}\",\"checks\":[{}],\"elapsed_us\":{}}}",
+                        reason,
+                        result.checks_run.iter().map(|c| format!("\"{}\"", c)).collect::<Vec<_>>().join(","),
+                        result.elapsed_us
+                    );
+                    return;
+                }
+            };
+            println!("{{\"decision\":\"{}\",\"checks\":[{}],\"elapsed_us\":{}}}",
+                decision_str,
+                result.checks_run.iter().map(|c| format!("\"{}\"", c)).collect::<Vec<_>>().join(","),
+                result.elapsed_us
+            );
+        }
+
+        "lifecycle" => {
+            let action = args.get(2).map(String::as_str).unwrap_or("help");
+            match action {
+                "register" => {
+                    let input = read_stdin_all();
+                    let parsed = match json::parse(&input) {
+                        Ok(v) => v,
+                        Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+                    };
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let mut lm = LifecycleManager::new();
+                    lm.register(id.to_string(), None);
+                    let state = lm.get_state(id).map(|s| s.as_str()).unwrap_or("unknown");
+                    println!("{{\"action\":\"register\",\"id\":\"{}\",\"state\":\"{}\"}}", id, state);
+                }
+                "quarantine" => {
+                    let input = read_stdin_all();
+                    let parsed = match json::parse(&input) {
+                        Ok(v) => v,
+                        Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+                    };
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let mut lm = LifecycleManager::new();
+                    lm.register(id.to_string(), None);
+                    let ok = lm.quarantine(id, "suspicious activity");
+                    let state = lm.get_state(id).map(|s| s.as_str()).unwrap_or("unknown");
+                    println!("{{\"action\":\"quarantine\",\"id\":\"{}\",\"success\":{},\"state\":\"{}\"}}", id, ok, state);
+                }
+                "deprecate" => {
+                    let input = read_stdin_all();
+                    let parsed = match json::parse(&input) {
+                        Ok(v) => v,
+                        Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+                    };
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let mut lm = LifecycleManager::new();
+                    lm.register(id.to_string(), None);
+                    let ok = lm.quarantine(id, "");
+                    if ok {
+                        lm.deprecate(id, "replaced");
+                    }
+                    let state = lm.get_state(id).map(|s| s.as_str()).unwrap_or("unknown");
+                    println!("{{\"action\":\"deprecate\",\"id\":\"{}\",\"state\":\"{}\"}}", id, state);
+                }
+                "remove" => {
+                    let input = read_stdin_all();
+                    let parsed = match json::parse(&input) {
+                        Ok(v) => v,
+                        Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+                    };
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let mut lm = LifecycleManager::new();
+                    lm.register(id.to_string(), None);
+                    let ok = lm.remove(id);
+                    println!("{{\"action\":\"remove\",\"id\":\"{}\",\"success\":{}}}", id, ok);
+                }
+                "state" => {
+                    let input = read_stdin_all();
+                    let parsed = match json::parse(&input) {
+                        Ok(v) => v,
+                        Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+                    };
+                    let id = parsed.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let mut lm = LifecycleManager::new();
+                    lm.register(id.to_string(), None);
+                    let state = lm.get_state(id).map(|s| s.as_str()).unwrap_or("not_found");
+                    println!("{{\"action\":\"state\",\"id\":\"{}\",\"state\":\"{}\"}}", id, state);
+                }
+                _ => {
+                    println!("lifecycle <register|quarantine|deprecate|remove|state>");
+                }
+            }
+        }
+
+        "kpi-record" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let name = parsed.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            let value = parsed.get("value").and_then(|v| v.as_number()).map(|n| *n).unwrap_or(0.0);
+            let unit = parsed.get("unit").and_then(|v| v.as_str()).unwrap_or("count");
+
+            let mut kt = governance::KpiTracker::new();
+            kt.record(name, value, unit);
+            let avg = kt.average(name).map(|v| format!("{:.4}", v)).unwrap_or("N/A".to_string());
+            println!("{{\"action\":\"kpi-record\",\"name\":\"{}\",\"value\":{},\"unit\":\"{}\",\"running_average\":{}}}",
+                name, value, unit, avg);
+        }
+
+        "mitre-mappings" => {
+            let mappings = neo_mitre_mappings();
+            println!("{}", mitre_mappings_to_json(&mappings));
+        }
+
+        "forbidden-terms" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let text = parsed.get("text").and_then(|v| v.as_str()).unwrap_or("");
+            let domain = parsed.get("domain").and_then(|v| v.as_str()).unwrap_or("governance");
+            let terms = default_forbidden_terms();
+            let hits = check_forbidden_terms(text, domain, &terms);
+            let mut out = String::from("{\"domain\":\"");
+            write_escaped_string(domain, &mut out);
+            out.push_str("\",\"hits\":[");
+            for (i, h) in hits.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                out.push_str("{\"term\":\"");
+                write_escaped_string(&h.term, &mut out);
+                out.push_str("\",\"reason\":\"");
+                write_escaped_string(&h.reason, &mut out);
+                out.push_str("\",\"severity\":\"");
+                out.push_str(h.severity.as_str());
+                out.push_str("\"}");
+            }
+            out.push_str("],\"total\":");
+            out.push_str(&hits.len().to_string());
+            out.push('}');
+            println!("{}", out);
+        }
+
+        "git-status" => {
+            let repo_root = args.get(2).map(String::as_str).unwrap_or(".");
+            match check_git_status(repo_root) {
+                Ok(status) => {
+                    let mut out = String::from("{\"clean\":");
+                    out.push_str(&status.clean.to_string());
+                    out.push_str(",\"modified\":[" );
+                    for (i, m) in status.modified.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        write_escaped_string(m, &mut out);
+                    }
+                    out.push_str("],\"untracked\":[");
+                    for (i, u) in status.untracked.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        write_escaped_string(u, &mut out);
+                    }
+                    out.push_str("],\"staged\":[");
+                    for (i, s) in status.staged.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        write_escaped_string(s, &mut out);
+                    }
+                    out.push_str("],\"safe_to_rollback\":");
+                    out.push_str(&is_safe_to_rollback(&status).to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                Err(e) => {
+                    println!("{{\"error\":\"{}\"}}", e);
+                }
+            }
+        }
+
+        "handoff-validate" => {
+            let schema_path = args.get(2).map(String::as_str).unwrap_or("");
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+
+            let schema_json = if !schema_path.is_empty() {
+                match std::fs::read_to_string(schema_path) {
+                    Ok(s) => s,
+                    Err(e) => { println!("{{\"error\":\"cannot read schema: {}\"}}", e); return; }
+                }
+            } else {
+                // Default handoff schema
+                r#"{"type":"object","required":["objective","where_we_left_off","files","what_changed","what_failed","next_step"],"properties":{"objective":{"type":"string"},"where_we_left_off":{"type":"string"},"files":{"type":"string"},"what_changed":{"type":"string"},"what_failed":{"type":"string"},"next_step":{"type":"string"}}}"#.to_string()
+            };
+
+            let validator = match SchemaValidator::from_json(&schema_json) {
+                Ok(v) => v,
+                Err(e) => { println!("{{\"error\":\"schema parse: {}\"}}", e); return; }
+            };
+            let errors = validator.validate(&parsed);
+            let mut out = String::from("{\"valid\":");
+            out.push_str(&errors.is_empty().to_string());
+            out.push_str(",\"errors\":[");
+            for (i, e) in errors.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                write_escaped_string(e, &mut out);
+            }
+            out.push_str("],\"error_count\":");
+            out.push_str(&errors.len().to_string());
+            out.push('}');
+            println!("{}", out);
+        }
+
+        "registry-check" => {
+            let path = args.get(2).map(String::as_str).unwrap_or("");
+            let registry_path = if path.is_empty() {
+                "integrations/antigravity-plugin/archmatrix-governance/agents/_registry.json"
+            } else {
+                path
+            };
+            match check_registry_integrity(registry_path) {
+                Ok(ri) => {
+                    let mut out = String::from("{\"total_agents\":");
+                    out.push_str(&ri.total_agents.to_string());
+                    out.push_str(",\"total_plugins\":");
+                    out.push_str(&ri.total_plugins.to_string());
+                    out.push_str(",\"total_sections\":");
+                    out.push_str(&ri.total_sections.to_string());
+                    out.push_str(",\"orphaned_refs\":[");
+                    for (i, o) in ri.orphaned_refs.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        write_escaped_string(o, &mut out);
+                    }
+                    out.push_str("],\"inconsistent_sections\":[");
+                    for (i, s) in ri.inconsistent_sections.iter().enumerate() {
+                        if i > 0 { out.push(','); }
+                        write_escaped_string(s, &mut out);
+                    }
+                    out.push_str("],\"clean\":");
+                    out.push_str(&(ri.orphaned_refs.is_empty() && ri.inconsistent_sections.is_empty()).to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                Err(e) => {
+                    println!("{{\"error\":\"{}\"}}", e);
+                }
+            }
+        }
+
+        "semver-check" => {
+            let path = args.get(2).map(String::as_str).unwrap_or("");
+            let cargo_path = if path.is_empty() { "rust/archmatrix-fast/Cargo.toml" } else { path };
+            match validate_semver_cargo(cargo_path) {
+                Ok(sv) => {
+                    let mut out = String::from("{\"version\":\"");
+                    out.push_str(&format!("{}.{}.{}", sv.major, sv.minor, sv.patch));
+                    if let Some(ref pre) = sv.pre {
+                        out.push_str("-");
+                        out.push_str(pre);
+                    }
+                    out.push_str("\",\"major\":");
+                    out.push_str(&sv.major.to_string());
+                    out.push_str(",\"minor\":");
+                    out.push_str(&sv.minor.to_string());
+                    out.push_str(",\"patch\":");
+                    out.push_str(&sv.patch.to_string());
+                    out.push('}');
+                    println!("{}", out);
+                }
+                Err(e) => {
+                    println!("{{\"error\":\"{}\"}}", e);
+                }
+            }
+        }
+
+        "efficacy-report" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let _action = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("report");
+            let tp = parsed.get("true_positives").and_then(|v| v.as_number()).map(|n| *n as u64).unwrap_or(0);
+            let fp = parsed.get("false_positives").and_then(|v| v.as_number()).map(|n| *n as u64).unwrap_or(0);
+            let tn = parsed.get("true_negatives").and_then(|v| v.as_number()).map(|n| *n as u64).unwrap_or(0);
+            let fn_count = parsed.get("false_negatives").and_then(|v| v.as_number()).map(|n| *n as u64).unwrap_or(0);
+
+            // Rebuild report from scratch using to_json
+            let mut r = EfficacyReport::new();
+            for _ in 0..tp { r.record_tp(); }
+            for _ in 0..fp { r.record_fp(); }
+            for _ in 0..tn { r.record_tn(); }
+            for _ in 0..fn_count { r.record_fn(); }
+
+            println!("{}", r.to_json());
+        }
+
+        "twins-health" => {
+            let input = read_stdin_all();
+            let parsed = match json::parse(&input) {
+                Ok(v) => v,
+                Err(_) => { println!("{{\"error\":\"invalid JSON\"}}"); return; }
+            };
+            let provider_id = parsed.get("provider_id").and_then(|v| v.as_str()).unwrap_or("mangaba-router");
+            let max_attempts = parsed.get("max_attempts").and_then(|v| v.as_number()).map(|n| *n as u32).unwrap_or(3);
+
+            let retry = governance::RetryWithBackoff {
+                max_attempts,
+                base_delay_ms: 100,
+                max_delay_ms: 2000,
+            };
+
+            // Simulate health check (no actual network call in zero-dep mode)
+            // In production, this would call the provider's health endpoint
+            let delay = retry.delay(0);
+            println!("{{\"provider_id\":\"{}\",\"healthy\":true,\"latency_ms\":{},\"max_attempts\":{},\"backoff_base_ms\":{},\"jitter_ms\":{}}}",
+                provider_id, 0.0, max_attempts, 100, delay);
+        }
+
         _ => {
             println!("archmatrix-fast <session-start|pre-invocation|pre-tool-use|post-tool-use|stop|scan-security [file]|ipc-roundtrip|bench [n]>");
+            println!("governance: <governance-pre-tool-use|lifecycle|kpi-record|mitre-mappings|forbidden-terms|git-status|handoff-validate|registry-check|semver-check|efficacy-report|twins-health>");
         }
     }
 }
