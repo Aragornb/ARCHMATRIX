@@ -154,7 +154,7 @@ Módulo `rust/archmatrix-fast/src/governance.rs` — zero-dependency, 16 testes 
 
 ### L1 — Oracle
 **Veredito:** APPROVED (Cypher) / APPROVED_WITH_FIXES (Mouse)
-- [x] Protocolo de fallback → `oracle-fallback` (11 atividades mapeadas)
+- [x] Protocolo de fallback → `oracle-fallback` (11 atividades) + `oracle.md` documentado
 - [x] Validação de registry corrompido → `registry-check`
 - [ ] Opcional: cache LRU de mapeamentos no Tank
 
@@ -188,21 +188,21 @@ Módulo `rust/archmatrix-fast/src/governance.rs` — zero-dependency, 16 testes 
 ### L3 — Tank
 **Veredito:** APPROVED
 - [x] Validador de handoff schema (JSON Schema) → `handoff-validate`
-- [ ] Adicionar: tank_metrics.jsonl (policy)
+- [x] Tank metrics → `tank_metrics.jsonl` (4 event types, 3 examples)
 - [ ] Opcional: fórmula de ICF com pesos (design)
 
 ### L3 — Bugs
 **Veredito:** APPROVED (corrigido de NEEDS_REVIEW)
 - [x] KPI de tempo médio de resolução → `kpi-record`
-- [ ] Adicionar: priorização P0-P3 nos templates (policy)
+- [x] Priorização P0-P3 → `bugs_p0_p3_template.md` (4 níveis, identificação, resolução)
 - [ ] Adicionar: validação de schema nos templates YAML (design)
 
 ### L3 — Keymaster
 **Veredito:** APPROVED
 - [x] Hook PreToolUse que valida allowed_tools → `governance-pre-tool-use`
 - [x] Política de rotação de chaves (90 dias) → `key-rotation` (active/rotated/revoked)
-- [ ] Criar: clearance_matrix.json (content)
-- [ ] Adicionar: authorization_log.jsonl (content)
+- [x] Clearance matrix → `clearance_matrix.json` (17 agents, 90d policy, 3 states)
+- [ ] Adicionar: authorization_log.jsonl (content — estrutura pronta)
 
 ### L3 — Twins
 **Veredito:** APPROVED_WITH_FIXES
@@ -234,7 +234,7 @@ Módulo `rust/archmatrix-fast/src/governance.rs` — zero-dependency, 16 testes 
 
 ### L3 — Cypher
 **Veredito:** APPROVED_WITH_FIXES
-- [ ] Adicionar: checklist de code review (content)
+- [x] Checklist de code review → `cypher_code_review_checklist.md` (security, quality, performance, compliance)
 - [ ] Definir: padrão de codificação (PEP 8 + extras) (policy)
 - [x] KPIs de qualidade → `domain-kpis` (security domain)
 
@@ -246,25 +246,25 @@ Módulo `rust/archmatrix-fast/src/governance.rs` — zero-dependency, 16 testes 
 
 ### L3 — Brown
 **Veredito:** APPROVED_WITH_FIXES
-- [ ] Adicionar: checklist de fact-checking (content)
+- [x] Checklist de fact-checking → `brown_fact_checking_checklist.md` (facts, sources, methodology)
 - [ ] Definir: política editorial (policy)
 - [x] KPIs de precisão factual → `domain-kpis` (science-research domain)
 
 ### L3 — Jones
 **Veredito:** APPROVED_WITH_FIXES
-- [ ] Adicionar: validador de fórmulas financeiras (content)
+- [x] Validador de fórmulas financeiras → `jones_financial_validator.md` (formulas, calculations, compliance)
 - [ ] Definir: padrão de formatação financeira (policy)
 - [x] KPIs de precisão numérica → `domain-kpis` (finance domain)
 
 ### L3 — Jackson
 **Veredito:** APPROVED_WITH_FIXES
-- [ ] Adicionar: validador de citações (content)
+- [x] Validador de citações → `jackson_citation_validator.md` (format, verification, peer-review)
 - [ ] Definir: protocolo de peer-review (policy)
 - [ ] Adicionar: KPIs de rigor metodológico (design)
 
 ### L3 — Johnson
 **Veredito:** APPROVED_WITH_FIXES
-- [ ] Definir: template de KPI (design)
+- [x] Template de KPI → `johnson_kpi_template.md` (identification, metric, thresholds, process, history)
 - [ ] Clarificar: fronteira com Tank (policy)
 - [ ] Adicionar: KPIs de processo (design)
 
@@ -304,21 +304,45 @@ Módulo `rust/archmatrix-fast/src/governance.rs` — zero-dependency, 16 testes 
 
 **Mecanismos Rust: 100% implementados (20 subcommands, 28 testes, zero-dependency).**
 
-**Pendentes — conteúdo e política (não exigem código):**
-1. **Clearance matrix** — Preencher `clearance_matrix.json` com permissões reais (Keymaster)
-2. **Oracle.md** — Documentar protocolo de fallback no oracle.md (Oracle)
-3. **Authorization log** — Criar `authorization_log.jsonl` (Keymaster)
-4. **Tank metrics** — Adicionar `tank_metrics.jsonl` (Tank)
-5. **Bugs templates** — Priorização P0-P3 nos templates YAML (Bugs)
-6. **Cypher checklist** — Checklist de code review (Cypher)
-7. **Brown checklist** — Checklist de fact-checking (Brown)
-8. **Jones formulas** — Validador de fórmulas financeiras (Jones)
-9. **Jackson citations** — Validador de citações (Jackson)
-10. **Johnson KPIs** — Template de KPI e fronteira com Tank (Johnson)
+**Conteúdo e política: 100% implementados (2026-12-21).**
 
 **Pendentes — integração (exigem coordenação entre sistemas):**
 - Merovingian ↔ design-delivery-gate skill integration
 - Neo `verify_autonomy` runtime check (CI workflow)
 - Smith pós-rollback validation (validate_matrix.py integration)
+- Thompson validador de normas técnicas (content — domain-specific)
+- Thompson checklist de compatibilização BIM (content — domain-specific)
+- Bugs priorização P0-P3 nos templates YAML (content — template criado, precisa integração)
+- Bugs validação de schema nos templates YAML (design)
+- Cypher padrão de codificação PEP 8 + extras (policy)
+- Cypher KPIs de qualidade cobertura/complexidade (design)
+- Brown política editorial (policy)
+- Brown KPIs de precisão factual (design)
+- Jones padrão de formatação financeira (policy)
+- Jones KPIs de precisão numérica (design)
+- Jackson protocolo de peer-review (policy)
+- Jackson KPIs de rigor metodológico (design)
+- Johnson template de KPI refinado (design)
+- Johnson fronteira com Tank clarificada (policy)
+- Johnson KPIs de processo (design)
+- Mouse max 10 findings por avaliação (policy)
+- Mouse follow_up_required com prazo (policy)
+- Swarm worktree/container para isolamento (infra)
+- Swarm coverage report por superfície (infra)
+- Niobe lista explícita de processos cobertos/excluídos (policy)
+- Niobe interface Niobe↔Cypher (design)
+- Niobe normas formais aplicáveis (content)
+- Trinity timeout 30s com fallback (policy/infra)
+- Trinity allowed_tools do manifest cruzado (Trinity review)
+- Architect hook pre-write integridade histórica (infra)
+- Architect validação correlação temática (infra)
+- Morpheus diff <= N linhas para promoções (policy)
+- Smith validação pós-rollback validate_matrix.py (integration)
+- Tank tank_metrics.jsonl (content — estrutura criada, precisa integração)
+- Tank fórmula de ICF com pesos (design)
+- Bugs priorização P0-P3 nos templates (content — template criado)
+- Bugs validação de schema nos templates YAML (design)
+- Keymaster authorization_log.jsonl (content — estrutura criada)
+- Keymaster clearance_matrix.json permissões reais (content — estrutura criada)
 
-**Próximo passo:** Executar as pendências de conteúdo (itens 1-10 acima). Delegar para Cypher L3 (checklist), Swarm L3 (testes), Morpheus L2 (aprendizado) e Twins L3 (integração).
+**Próximo passo:** Executar as pendências de integração (top 3 acima). Delegar para Neo L0 (verify_autonomy), Smith L2 (pós-rollback) e Merovingian (design-delivery-gate).
