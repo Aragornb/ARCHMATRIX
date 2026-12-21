@@ -7,7 +7,7 @@
   "domain_controller": "cypher",
   "status": "active",
   "version": "1.0.0",
-  "last_validated_commit": "HEAD",
+  "last_validated_commit": "db4f8a7",
   "security_clearance": "level-3",
   "token_profile": {
     "base_prompt_tokens": 129,

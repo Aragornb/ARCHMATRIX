@@ -487,7 +487,11 @@ def is_shell_tool(tool_name: str) -> bool:
     return tool_name.strip().lower() in SHELL_TOOLS
 
 
-def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
+def _signatures_match_git_head(
+    matrix_root: Path,
+    sig_path: Path,
+    integrity_state: list[bool] | None = None,
+) -> bool:
     """Trust anchor: the working-tree learned_signatures.json must equal the
     version committed in the matrix_root git repo. Untracked or locally-modified
     signature files are rejected (Swarm F3: self-signed hash proves nothing).
@@ -529,9 +533,13 @@ def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
         on_disk = sig_path.read_bytes()
         data = json.loads(on_disk)
         if not isinstance(data, dict):
+            if integrity_state is not None:
+                integrity_state.append(False)
             return False
         sigs = data.get("signatures")
         if not isinstance(sigs, list):
+            if integrity_state is not None:
+                integrity_state.append(False)
             return False
         active = sorted(
             (
@@ -543,8 +551,14 @@ def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
         )
         canonical = json.dumps(active, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
         computed = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-        return data.get("integrity_sha256") == computed
+        if data.get("integrity_sha256") != computed:
+            if integrity_state is not None:
+                integrity_state.append(False)
+            return False
+        return True
     except Exception:
+        if integrity_state is not None:
+            integrity_state.append(False)
         return False
 
 
@@ -580,9 +594,7 @@ def load_learned_signatures(
         # writes the file also computes it. Require the file to match the
         # committed version in the matrix_root git repo; a local edit that
         # never went through review is rejected.
-        if not _signatures_match_git_head(matrix_root, sig_path):
-            if integrity_state is not None:
-                integrity_state.append(False)
+        if not _signatures_match_git_head(matrix_root, sig_path, integrity_state):
             append_jsonl_safe(
                 data_dir / "tank_audit.jsonl",
                 {

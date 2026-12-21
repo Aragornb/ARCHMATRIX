@@ -42,7 +42,18 @@ Todo trabalho opera sob seis restrições interdependentes:
 
 ## 5. Índice dos Manuais Mestres (`core/governance-knowledge/`)
 - [`process-governance.md`](process-governance.md) — Governança de processos consolidada: gates de mudança, gestão de riscos, interfaces/handoff, escopo, contratos e orquestração comunicacional (F5, 2026-12-19).
+- [`architecture-resilience-guide.md`](architecture-resilience-guide.md) — 19 fundamentos de tráfego, entrega, resiliência e mensageria; CI/CD rollback, circuit breakers, idempotência, retry, DLQ. Proprietários: Smith, Cypher, Bugs, Tank.
+- [`security-vibe-coded-guide.md`](security-vibe-coded-guide.md) — 21 vulnerabilidades de código (SQLi, XSS, CSRF, SSRF, RCE, IDOR, etc.). Proprietários: Neo, Cypher, Bugs, Smith.
+- [`consulting-storyline-and-sourcing.md`](consulting-storyline-and-sourcing.md) — QA híbrido determinístico + crítico LLM com MAX_QA_RETRIES=2. Proprietário: Bugs.
+- [`core-agents-lessons-learned.md`](core-agents-lessons-learned.md) — Lições aprendidas transversais entre agentes. Proprietários: Mouse, Swarm.
 - *Aposentados em 2026-12-19 (avaliação Mouse L3 — conteúdo de teatro sem enforcement):* `projects-and-processes-master.md`, `contracts-risks-orchestration.md`, `interface-management-manual.md`, `scope-and-change-management-manual.md` (PMBOK/BPM CBOK: PIRI, PDRI, ICAT, PCO→CO→CCD — não executados por nenhum agente).
+
+  | Manual aposentado | Equivalente vigente |
+  |---|---|
+  | `projects-and-processes-master.md` | `process-governance.md` + `architecture-resilience-guide.md` |
+  | `contracts-risks-orchestration.md` | `process-governance.md` + `security-vibe-coded-guide.md` |
+  | `interface-management-manual.md` | `tank-knowledge/communications-management-manual.md` + `process-governance.md` |
+  | `scope-and-change-management-manual.md` | `process-governance.md` + `architecture-resilience-guide.md` |
 
 ---
 

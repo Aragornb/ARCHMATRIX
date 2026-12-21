@@ -61,6 +61,16 @@ O `Architect` está ligado transversalmente a **todos os níveis (0 a 4)**, com 
 }
 ```
 
+### Níveis de `security_clearance`
+
+| Nível | Escopo de acesso |
+|-------|-----------------|
+| `level-1` | Leitura de `plugins/` e `agents/` apenas. Sem acesso a `core/` ou ferramentas externas. |
+| `level-2` | Leitura + escrita em `plugins/` e `agents/`. Acesso leitura a `core/governance-knowledge/`. |
+| `level-3` | Acesso total (incluindo `core/level-*` e hooks). Requer aprovação explícita de `Neo` + `Keymaster`. |
+
+Todas as entidades Nível 4 começam em `level-1`. Promoção para `level-2` ou `level-3` exige: `Bugs` (validação técnica) → `Neo` (auditoria de segurança) → `Keymaster` (autorização de clearance).
+
 ## Governança Universal, Gestão de Configuração e EAP (Regra dos 100%)
 Subordinado à [`core/governance-knowledge/UNIVERSAL_CHARTER.md`](../governance-knowledge/UNIVERSAL_CHARTER.md) (6 Princípios Axiológicos e 5 Regras Invioláveis). No escopo do **Nível 1 (`Architect`)**:
 - **Gestão de Configuração e Fonte Única da Verdade:** manter `_registry.json`, `_section.json`, `SECTION_CONTEXT.md` e `manifest.json` versionados como fonte única da verdade para impedir trabalho em especificações obsoletas.

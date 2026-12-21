@@ -113,6 +113,10 @@
         {
           "file": "scripts/build_archmatrix_graph.py",
           "symbol": "build_and_write"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "validate_governance_manifest"
         }
       ],
       "ides_code_enforced": ["Antigravity (PreToolUse/Stop)", "Claude Code", "Git Hooks & CI"],
@@ -456,10 +460,14 @@
       "id": "mouse",
       "level": 3,
       "spec_path": "core/level-3-domain-controllers/mouse.md",
-      "enforcement_type": "prompt_only",
+      "enforcement_type": "hybrid",
       "mechanisms": [
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/agents/mouse.md"
+        },
+        {
+          "file": "scripts/validate_matrix.py",
+          "symbol": "validate_mouse_spec"
         }
       ],
       "ides_code_enforced": [],

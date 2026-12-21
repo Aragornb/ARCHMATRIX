@@ -40,6 +40,19 @@ Campos obrigatórios:
 ### `_registry.json`
 `plugins/_registry.json` e `agents/_registry.json` consolidam os blocos `"sections"` e `"plugins"`/`"agents"` consultados pela `Oracle` antes de carregar qualquer `SKILL.md`, `AGENT.md` ou `knowledge/`.
 
+### `_section.json`
+Cada seção temática (`plugins/<section-slug>/_section.json` ou `agents/<section-slug>/_section.json`) deve conter:
+- `section_id`: slug da pasta (ex: `example-data-analytics`)
+- `title`: nome descritivo da seção
+- `entity_type`: `"plugin"` ou `"agent"`
+- `domain_controller`: controlador de domínio responsável (`niobe`, `cypher`, etc.)
+- `process_family`: família de processos (kebab-case)
+- `thematic_scope`: descrição do escopo temático da seção
+- `correlated_knowledge_topics`: array de tópicos de conhecimento correlacionados
+- `correlated_sections`: array de IDs de seções correlacionadas
+- `entity_count`: número de entidades na seção
+- `entity_ids`: array de IDs das entidades na seção
+
 ## Fluxo Hierárquico e Conectividade Transversal
 
 ```mermaid

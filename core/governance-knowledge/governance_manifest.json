@@ -3,9 +3,9 @@
   "universal_charter": "UNIVERSAL_CHARTER.md",
   "manuals": [
     "process-governance.md",
-    "process-governance.md",
-    "process-governance.md",
-    "process-governance.md"
+    "architecture-resilience-guide.md",
+    "security-vibe-coded-guide.md",
+    "consulting-storyline-and-sourcing.md"
   ],
   "universal_rules": [
     "zero-verbal-change",
@@ -19,8 +19,8 @@
       "level": 0,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "contracts-risks-orchestration.md",
-        "projects-and-processes-master.md"
+        "security-vibe-coded-guide.md",
+        "process-governance.md"
       ],
       "governance_focus": [
         "stakeholder-confidentiality-and-ip-masking",
@@ -34,8 +34,8 @@
       "level": 1,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "lifecycle-selection-predictive-iterative-incremental-agile-hybrid",
@@ -48,9 +48,9 @@
       "level": 1,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "interface-management-manual.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md",
+        "security-vibe-coded-guide.md"
       ],
       "governance_focus": [
         "configuration-management-and-single-source-of-truth",
@@ -64,9 +64,9 @@
       "level": 2,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md",
+        "core-agents-lessons-learned.md"
       ],
       "governance_focus": [
         "pdca-and-progressive-elaboration",
@@ -80,8 +80,8 @@
       "level": 2,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "scope-and-change-management-manual.md",
-        "projects-and-processes-master.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "anti-scope-creep-and-zero-verbal-change",
@@ -95,8 +95,8 @@
       "level": 2,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "architecture-resilience-guide.md",
+        "security-vibe-coded-guide.md"
       ],
       "governance_focus": [
         "ear-rbs-risk-containment",
@@ -110,9 +110,9 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "interface-management-manual.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md",
+        "core-agents-lessons-learned.md"
       ],
       "governance_focus": [
         "ims-stage-4-ip-ia-idr-iaf-icd-7-step-workflow",
@@ -126,9 +126,8 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "interface-management-manual.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "security-vibe-coded-guide.md",
+        "process-governance.md"
       ],
       "governance_focus": [
         "raci-decision-authority-and-ccb-gates",
@@ -140,9 +139,9 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "scope-and-change-management-manual.md",
-        "interface-management-manual.md"
+        "process-governance.md",
+        "security-vibe-coded-guide.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "prevention-over-inspection",
@@ -156,8 +155,8 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "contract-lifecycle-and-claim-prevention",
@@ -171,9 +170,9 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "interface-management-manual.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "security-vibe-coded-guide.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "agile-scrum-2020-and-hybrid-delivery",
@@ -186,9 +185,9 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "interface-management-manual.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md",
+        "security-vibe-coded-guide.md"
       ],
       "governance_focus": [
         "knowledge-intensive-non-repetitive-processes",
@@ -200,8 +199,8 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "stakeholder-change-impact-mapping",
@@ -214,9 +213,9 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md",
+        "security-vibe-coded-guide.md"
       ],
       "governance_focus": [
         "evm-pv-ev-ac-bac-cv-sv-cpi-spi-tcpi",
@@ -229,8 +228,8 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "contracts-risks-orchestration.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "iterative-progressive-elaboration-under-uncertainty",
@@ -243,9 +242,9 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "interface-management-manual.md",
-        "scope-and-change-management-manual.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md",
+        "core-agents-lessons-learned.md"
       ],
       "governance_focus": [
         "bpm-cbok-v3-as-is-to-be-simulation-bpms-bam-cep",
@@ -258,9 +257,9 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "interface-management-manual.md",
-        "scope-and-change-management-manual.md",
-        "contracts-risks-orchestration.md"
+        "process-governance.md",
+        "security-vibe-coded-guide.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "hard-interfaces-battery-limits-icds-icat-piri",
@@ -273,8 +272,8 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "interface-management-manual.md",
-        "contracts-risks-orchestration.md"
+        "process-governance.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "multi-provider-model-routing-ide-agnostic",
@@ -288,8 +287,8 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "projects-and-processes-master.md",
-        "interface-management-manual.md"
+        "process-governance.md",
+        "core-agents-lessons-learned.md"
       ],
       "governance_focus": [
         "evidence-based-constructive-critique",
@@ -302,8 +301,8 @@
       "level": 3,
       "manuals": [
         "UNIVERSAL_CHARTER.md",
-        "contracts-risks-orchestration.md",
-        "scope-and-change-management-manual.md"
+        "security-vibe-coded-guide.md",
+        "architecture-resilience-guide.md"
       ],
       "governance_focus": [
         "adversarial-red-team-and-chaos-probing",

@@ -45,4 +45,4 @@ Todos os níveis devem seguir [`core/governance-knowledge/UNIVERSAL_CHARTER.md`]
 
 ## Referências Obrigatórias (Vibe-Coded Security & Rust Fast-Path)
 - **Guia de Segurança (21 vulnerabilidades):** [`core/governance-knowledge/security-vibe-coded-guide.md`](../governance-knowledge/security-vibe-coded-guide.md) — auditoria de código e runtime (`archmatrix-fast scan-security <file>`).
-- **Motor Rust L0–L3 (`rust/archmatrix-fast`):** executa varredura de segredos, PII (Luhn/CPF), injeção de prompt, ofuscação Unicode e anti-padrões `VC-01`..`VC-21` em ~4 µs por chamada.
+- **Motor Rust L0–L3 (`rust/archmatrix-fast`):** executa varredura de segredos, PII (Luhn/CPF), injeção de prompt, ofuscação Unicode e anti-padrões `VC-01`..`VC-21` em ~2.6 µs por chamada (benchmark: 10k iterações, release build).

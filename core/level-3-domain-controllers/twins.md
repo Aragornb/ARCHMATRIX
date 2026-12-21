@@ -24,4 +24,4 @@ Classifique a atividade (`code`, `reasoning`, `long_context`, `fast`, `creative`
 ## 4. Integração Multi-IDE
 - **Antigravity / Claude Code:** hooks nativos (`PreInvocation` / `UserPromptSubmit` e `PostToolUse`) executam triagem automática, contabilizam tokens em `twins_quota_state.json` e registram feedback em `twins_cypher_feedback.jsonl`.
 - **Cursor / Windsurf / Gemini CLI / Codex / Copilot:** utilizam o mesmo catálogo `~/.archmatrix/twins-providers.json` (ou `ARCHMATRIX_TWINS_PROVIDERS_PATH`) e as diretrizes sincronizadas em `integrations/universal-adapters/` (`CLAUDE.md`, `.cursorrules`, `GEMINI.md`, `AGENTS.md`).
-- **Skills Recomendadas Vinculadas (`recommended-skills-matrix.json`):** correlação com `caveman` (compressão de payloads e telemetria de economia de tokens).
+- **Skills Recomendadas Vinculadas (`core/governance-knowledge/recommended-skills-matrix.json`):** correlação com `caveman` (compressão de payloads e telemetria de economia de tokens).

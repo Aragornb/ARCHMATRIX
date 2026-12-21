@@ -405,6 +405,53 @@ def scan_secrets(root: Path | None = None) -> list[tuple[Path, str]]:
     return hits
 
 
+MOUSE_REQUIRED_SECTIONS = ("OVERALL_IMPRESSION", "FINDINGS_TABLE", "WHAT_WORKS_WELL", "TOP_RECOMMENDATIONS")
+
+
+def validate_mouse_spec(root: Path | None = None) -> list[str]:
+    """Validate that the Mouse L3 agent spec defines required output sections."""
+    repo_root = root or ROOT
+    mouse_spec = repo_root / "core" / "level-3-domain-controllers" / "mouse.md"
+    findings: list[str] = []
+    if not mouse_spec.is_file():
+        findings.append("Mouse L3 spec missing: core/level-3-domain-controllers/mouse.md")
+        return findings
+    content = mouse_spec.read_text(encoding="utf-8")
+    for section in MOUSE_REQUIRED_SECTIONS:
+        if section not in content:
+            findings.append(f"Mouse L3 spec missing required output section: {section}")
+    return findings
+
+
+def validate_governance_manifest(root: Path | None = None) -> list[str]:
+    """Validate governance_manifest.json references existing files and covers all agents."""
+    repo_root = root or ROOT
+    gm_path = repo_root / "core" / "governance-knowledge" / "governance_manifest.json"
+    findings: list[str] = []
+    if not gm_path.is_file():
+        findings.append("Missing core/governance-knowledge/governance_manifest.json")
+        return findings
+    try:
+        gm = json.loads(gm_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        findings.append(f"Invalid JSON in governance_manifest.json: {exc}")
+        return findings
+    # Check manuals array has no duplicates
+    manuals = gm.get("manuals", [])
+    if len(manuals) != len(set(manuals)):
+        findings.append(f"governance_manifest.json: duplicate entries in manuals: {[m for m in manuals if manuals.count(m) > 1]}")
+    # Check all referenced manual files exist
+    kg_dir = repo_root / "core" / "governance-knowledge"
+    for manual in manuals:
+        if not (kg_dir / manual).is_file():
+            findings.append(f"governance_manifest.json: missing manual file: {manual}")
+    for agent_bindings in gm.get("agent_bindings", {}).values():
+        for manual in agent_bindings.get("manuals", []):
+            if not (kg_dir / manual).is_file():
+                findings.append(f"governance_manifest.json: agent_binding references missing manual: {manual}")
+    return findings
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="ARCHMATRIX structural, inventory, and security validator.")
     parser.add_argument("--root", type=Path, default=None, help="Override ARCHMATRIX repository root.")
@@ -437,6 +484,18 @@ def main(argv: list[str] | None = None) -> int:
         if inv_findings:
             inv_ok = False
             structural_findings.extend(inv_findings)
+
+    gm_ok = True
+    gm_findings = validate_governance_manifest(repo_root)
+    if gm_findings:
+        gm_ok = False
+        structural_findings.extend(gm_findings)
+
+    mouse_ok = True
+    mouse_findings = validate_mouse_spec(repo_root)
+    if mouse_findings:
+        mouse_ok = False
+        structural_findings.extend(mouse_findings)
 
     adapters_ok = True
     if (repo_root / "integrations" / "universal-adapters" / "SOURCE.md").is_file():
@@ -500,8 +559,8 @@ def main(argv: list[str] | None = None) -> int:
         f"[ARCHITECT & BUGS] Validated {json_count} JSON files | "
         f"{p_cnt} plugins in {p_sec} sections | {a_cnt} agents in {a_sec} sections (evolution enabled)."
     )
-    if inv_ok and adapters_ok:
-        print("[ARCHITECT & BUGS] Enforcement inventory & adapter sync verified.")
+    if inv_ok and adapters_ok and gm_ok and mouse_ok:
+        print("[ARCHITECT & BUGS] Enforcement inventory, adapter sync, governance_manifest, and Mouse spec verified.")
     if neo_msg:
         print(neo_msg)
     if not secret_hits:
