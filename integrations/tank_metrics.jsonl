@@ -1,0 +1,5 @@
+# Tank L3 — Coordenação, Handoff e Compactação do MATRIX
+# Schema: timestamp, session_id, event_type, metrics
+{"timestamp":"2026-12-21T10:00:00Z","session_id":"sess-001","event_type":"handoff_created","context_pressure_pct":41,"handoff_size_bytes":2048,"compact_triggered":false}
+{"timestamp":"2026-12-21T10:05:00Z","session_id":"sess-001","event_type":"compact_executed","context_before_tokens":15000,"context_after_tokens":6200,"compression_ratio":0.41,"handoff_updated":true}
+{"timestamp":"2026-12-21T10:10:00Z","session_id":"sess-001","event_type":"state_snapshot","active_agents":5,"pending_tasks":2,"completed_tasks":12,"error_count":0}

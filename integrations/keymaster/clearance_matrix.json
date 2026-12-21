@@ -1,0 +1,360 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Keymaster L3 — Portao transversal de permissoes, chaves e clearance do MATRIX",
+  "created": "2026-12-21",
+  "last_updated": "2026-12-21",
+  "rotation_policy": {
+    "cycle_days": 90,
+    "grace_period_days": 7,
+    "revocation_immediate": true,
+    "states": [
+      "active",
+      "rotated",
+      "revoked"
+    ]
+  },
+  "clearance_levels": [
+    {
+      "agent": "Neo",
+      "clearance_level": "L0",
+      "description": "Sanitizacao de entrada e saida do MATRIX. Audita prompts, ferramentas e respostas finais por segredos, PII, prompt injection e Unicode perigoso. Mascara tokens em toda saida.",
+      "level": 0,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Bash"
+      ],
+      "key_id": "mr-neo-l0",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Oracle",
+      "clearance_level": "L1",
+      "description": "Triagem e economia de tokens do MATRIX. Classifica atividade, escolhe modelo Mangaba Router adequado, decide single/parallel, injeta apenas regras relevantes.",
+      "level": 1,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Glob",
+        "WebSearch",
+        "WebFetch"
+      ],
+      "key_id": "mr-oracle-l1",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Architect",
+      "clearance_level": "L1",
+      "description": "Engenheiro estrutural e bibliotecario do MATRIX. Mapeia secoes tematicas em _registry.json, padroniza manifests e mantem coerencia de catalogo.",
+      "level": 1,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Glob"
+      ],
+      "key_id": "mr-architect-l1",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Morpheus",
+      "clearance_level": "L2",
+      "description": "Mentor evolutivo do MATRIX. Forca aprendizado continuo em lessons-learned.md apos erros ou feedback do Bugs e conduz pesquisa segura.",
+      "level": 2,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "WebSearch",
+        "WebFetch"
+      ],
+      "key_id": "mr-morpheus-l2",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Trinity",
+      "clearance_level": "L2",
+      "description": "Fiscal de comportamento, escopo e guardrails do MATRIX. Detecta drift de dominio, bloqueia scope creep e aciona Smith em violacoes.",
+      "level": 2,
+      "allowed_tools": [
+        "Grep",
+        "Read"
+      ],
+      "key_id": "mr-trinity-l2",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Smith",
+      "clearance_level": "L2",
+      "description": "Agente de contencacao, rollback via Git e quarentena do MATRIX. Isola entidades comprometidas e reverte alteracoes problematicas.",
+      "level": 2,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Bash"
+      ],
+      "key_id": "mr-smith-l2",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Tank",
+      "clearance_level": "L3",
+      "description": "Coordenacao, handoff e compactacao do MATRIX. Gerencia estado da sessao, Handoff.md, compactacao 40%/60%, SIPOC payloads.",
+      "level": 3,
+      "allowed_tools": [
+        "Read",
+        "Write",
+        "Grep",
+        "Bash"
+      ],
+      "key_id": "mr-tank-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Keymaster",
+      "clearance_level": "L3",
+      "description": "Portao transversal de permissoes, chaves e clearance do MATRIX. Valida allowed_tools, protege core/ e autoriza comunicacoes no Tank.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read"
+      ],
+      "key_id": "mr-keymaster-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Bugs",
+      "clearance_level": "L3",
+      "description": "Engenheiro de QA e validador do MATRIX. Captura falhas, verifica testes pre-producao e emite feedback tecnico para Morpheus e Twins.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Bash"
+      ],
+      "key_id": "mr-bugs-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Twins",
+      "clearance_level": "L3",
+      "description": "Ponte bidirecional matrix-governance mangaba-router. Orquestra especialistas Mangaba, gerencia cotas, devolve resultado + telemetria.",
+      "level": 3,
+      "allowed_tools": [
+        "call_mcp_tool",
+        "send_message",
+        "Read"
+      ],
+      "key_id": "mr-twins-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Mouse",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controle e monitoramento de sistema.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-mouse-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Swarm",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — coordenacao de tarefas paralelas e delegacao.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-swarm-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Niobe",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controlador geral e orchestracao de dominio.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-niobe-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Cypher",
+      "clearance_level": "L3",
+      "description": "Controlador de dominio de seguranca e auditoria do MATRIX. Audita saidas, registra feedback tecnico, gerencia ponytail (codigo enxuto).",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-cypher-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Merovingian",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controlador criativo e geracao de conteudo.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-merovingian-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Brown",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controle de dominio e monitoramento.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-brown-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Jones",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controle de dominio e monitoramento.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-jones-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Jackson",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controle de dominio e monitoramento.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-jackson-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Johnson",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controle de dominio e monitoramento.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-johnson-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    },
+    {
+      "agent": "Thompson",
+      "clearance_level": "L3",
+      "description": "Agente L3 do MATRIX — controlador bim-cad e orchestracao de dominio.",
+      "level": 3,
+      "allowed_tools": [
+        "Grep",
+        "Read",
+        "Write",
+        "Bash",
+        "Agent"
+      ],
+      "key_id": "mr-thompson-l3",
+      "key_state": "active",
+      "issued": "2026-12-21",
+      "expires": "2027-03-21",
+      "last_rotated": "2026-12-21"
+    }
+  ],
+  "authorization_log_ref": "integrations/keymaster/authorization_log.jsonl"
+}
