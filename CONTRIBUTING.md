@@ -1,39 +1,41 @@
-# Guia de Contribuição — ARCHMATRIX
+# Contributing Guide — ARCHMATRIX
 
-Todas as alterações neste repositório seguem o fluxo de governança em 5 camadas (`Neo` → `Oracle`/`Architect` → `Morpheus`/`Trinity`/`Smith` → Coordenadores Nível 3 → Execução Nível 4) para preservar segurança, economia de tokens e correlação temática por seção.
+All changes in this repository follow the 5-layer governance pipeline (`Neo` → `Oracle`/`Architect` → `Morpheus`/`Trinity`/`Smith` → Level 3 Controllers → Level 4 Execution) to preserve security, token economy, and thematic section organization.
 
-## Fluxo de Aprovação
+## Approval Flow
 
-1. **Proposta (`Morpheus` & `Bugs`):** defina o objetivo, o controlador (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson` ou `thompson`), a seção temática (`section`) e o escopo da nova Skill ou Agente (utilize os templates administrados pelo `Bugs` em `.github/ISSUE_TEMPLATE/`).
-2. **Aprendizado Contínuo (Skill/Agente + `Morpheus`):** após correções de erro ou feedback do `Bugs`, a própria Skill ou Agente designado registra a lição em `knowledge/lessons-learned.md` e atualiza `evolution` no `manifest.json` conforme [`docs/MORPHEUS_EVOLUTION_PROTOCOL.md`](docs/MORPHEUS_EVOLUTION_PROTOCOL.md).
-3. **Padronização e Seção (`Architect`):**
-   - Associe a entidade a uma seção temática existente em `plugins/<section-slug>/` ou `agents/<section-slug>/` com processo e domínio compatíveis — ou crie uma nova seção com `_section.json` e `SECTION_CONTEXT.md` caso não exista.
-   - Atribua o próximo ID sequencial (`skill-###` ou `agent-###`) sem reutilizar IDs antigos.
-   - Garanta a estrutura obrigatória: `SKILL.md` (ou `AGENT.md`), `manifest.json` (com `"section"` e `"evolution"`), `knowledge/` e `scripts/`.
-   - Atualize `_section.json`, `SECTION_CONTEXT.md` e [`plugins/_registry.json`](plugins/_registry.json) / [`agents/_registry.json`](agents/_registry.json).
-4. **Validação Técnica (`Bugs` & `Neo`):**
+1. **Proposal (`Morpheus` & `Bugs`):** define the goal, controller (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson`, or `thompson`), thematic `section`, and scope of the new Skill or Agent (use the issue templates managed by `Bugs` under `.github/ISSUE_TEMPLATE/`).
+2. **Continuous Learning (Skill/Agent + `Morpheus`):** after error fixes or `Bugs` feedback, the designated Skill or Agent records the lesson in `knowledge/lessons-learned.md` and updates `evolution` in `manifest.json` per [`docs/MORPHEUS_EVOLUTION_PROTOCOL.md`](docs/MORPHEUS_EVOLUTION_PROTOCOL.md).
+3. **Standardization & Section (`Architect`):**
+   - Place the entity inside an existing thematic section under `plugins/<section-slug>/` or `agents/<section-slug>/` with matching process and domain — or create a new section with `_section.json` and `SECTION_CONTEXT.md`.
+   - Assign the next sequential ID (`skill-###` or `agent-###`) without reusing retired IDs.
+   - Ensure the required layout: `SKILL.md` (or `AGENT.md`), `manifest.json` (with `"section"` and `"evolution"`), `knowledge/`, and `scripts/`.
+   - Update `_section.json`, `SECTION_CONTEXT.md`, and [`plugins/_registry.json`](plugins/_registry.json) / [`agents/_registry.json`](agents/_registry.json).
+4. **Technical Validation (`Bugs` & `Neo`):**
    ```bash
    python scripts/validate_matrix.py
-   python scripts/test_matrix_hooks.py
+   python -m pytest scripts/ -q
+   cargo test --manifest-path rust/archmatrix-fast/Cargo.toml
    ```
-5. **Conformidade de Escopo (`Trinity` & `Keymaster`):** confirme que `allowed_tools`, `security_clearance`, `section` e `domain_controller` correspondem exatamente ao comportamento descrito no `.md` e ao `SECTION_CONTEXT.md`.
+5. **Scope Compliance (`Trinity` & `Keymaster`):** confirm that `allowed_tools`, `security_clearance`, `section`, and `domain_controller` match the behavior described in `.md` and `SECTION_CONTEXT.md`.
 
-## Convenção de Branches e Commits
+## Branches & Commits
 
 - **Branches:**
-  - `feat/<escopo>` para novas skills, agentes, seções ou melhorias em `docs/`/`scripts/`/`integrations/`.
-  - `fix/<escopo>` para correções de metadados, scripts ou prompts.
-  - `quarantine/<id>` para isolamento emergencial de entidades comprometidas.
-- **Commits (Conventional Commits):**
+  - `feat/<scope>` for new skills, agents, sections, or improvements in `docs/`, `scripts/`, `rust/`, or `integrations/`.
+  - `fix/<scope>` for metadata, script, or prompt fixes.
+  - `quarantine/<id>` for emergency isolation of compromised entities.
+- **Conventional Commits:**
   - `feat(plugin): catalog skill-004 (<alias>) in <section>`
   - `feat(agent): catalog agent-004 (<alias>) in <section>`
   - `fix(core): update domain controller guidelines`
   - `docs(repo): update documentation`
   - `chore(quarantine): isolate skill-###`
 
-## Checklist para Pull Requests
+## Pull Request Checklist
 
-- [ ] `python scripts/validate_matrix.py` e `python scripts/test_matrix_hooks.py` executados com saída `0`.
-- [ ] Nenhum segredo, token, chave de API ou dado pessoal sensível adicionado.
-- [ ] Seção temática associada ou criada com `_section.json`, `SECTION_CONTEXT.md` e `_registry.json` atualizados.
-- [ ] Escopo restrito ao `domain_controller` declarado (`niobe`, `cypher`, `merovingian`, `brown`, `jones`, `jackson`, `johnson` ou `thompson`).
+- [ ] `validate_matrix.py`, `pytest scripts/`, and `cargo test` all exit `0`.
+- [ ] No secrets, tokens, API keys, or sensitive personal data added.
+- [ ] Thematic section updated with `_section.json`, `SECTION_CONTEXT.md`, and `_registry.json`.
+- [ ] Scope restricted to the declared `domain_controller`.
+- [ ] Security & resilience compliance checked against [`security-vibe-coded-guide.md`](core/governance-knowledge/security-vibe-coded-guide.md) and [`architecture-resilience-guide.md`](core/governance-knowledge/architecture-resilience-guide.md).

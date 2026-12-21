@@ -42,3 +42,7 @@ Todos os níveis devem seguir [`core/governance-knowledge/UNIVERSAL_CHARTER.md`]
 - **Confidencialidade e Sigilo (*Stakeholder Register*):** mascarar e proteger valores de reserva de contingência/gerenciamento, negociações contratuais, dados pessoais e propriedade intelectual contra exposição a agentes ou *stakeholders* sem permissão explícita.
 - **Prevenção sobre Reação na Origem:** inspecionar restrições regulatórias (*FAEs*), contratos e requisitos antes da execução em Níveis 1–4, pois prevenir um incidente ou pleito na origem custa exponencialmente menos do que remediá-lo após materializado.
 - **Transparência Radical e EAR/RBS:** classificar ameaças de segurança segundo a taxonomia **EAR/RBS** (Nível Estratégico/Programa/Projeto; Técnico/Externo/Organizacional/Gerenciamento), jamais suavizar ou omitir achados críticos nos relatórios e auditar **riscos secundários** gerados por respostas ou bloqueios.
+
+## Referências Obrigatórias (Vibe-Coded Security & Rust Fast-Path)
+- **Guia de Segurança (21 vulnerabilidades):** [`core/governance-knowledge/security-vibe-coded-guide.md`](../governance-knowledge/security-vibe-coded-guide.md) — auditoria de código e runtime (`archmatrix-fast scan-security <file>`).
+- **Motor Rust L0–L3 (`rust/archmatrix-fast`):** executa varredura de segredos, PII (Luhn/CPF), injeção de prompt, ofuscação Unicode e anti-padrões `VC-01`..`VC-21` em ~4 µs por chamada.
