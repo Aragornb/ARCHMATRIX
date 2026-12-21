@@ -57,6 +57,16 @@ flowchart TD
 
 ---
 
+## Neural Network Visualization
+
+Interactive 3D visualization of the ARCHMATRIX agent graph (Three.js):
+
+[![Neural Network Graph](https://img.shields.io/badge/View-Neural_Network_Graph-9B59B6?style=for-the-badge&logo=graphviz)](integrations/antigravity-plugin/archmatrix-governance/graphify-out/graph.html)
+
+Open [`graph.html`](integrations/antigravity-plugin/archmatrix-governance/graphify-out/graph.html) locally to explore the 3D graph with node filtering by level, controller sidebar, and interactive controls.
+
+---
+
 ## Core Agents (Levels 0\u20133)
 
 ### Level 0 \u2014 Security (Top of Hierarchy)
