@@ -1,5 +1,6 @@
 mod governance;
 mod governance_extra;
+mod crypto;
 mod ipc;
 mod json;
 mod neo;
@@ -264,6 +265,38 @@ fn main() {
         }
         "ipc-roundtrip" => {
             println!("{}", handle_ipc_roundtrip());
+        }
+        "crypto-selftest" => {
+            let t0 = Instant::now();
+            let key = crypto::hkdf_sha256_32(b"archmatrix-salt", b"ephemeral-dh-ikm", b"archmatrix:l3:tank->cypher");
+            let payload = br#"{"action":"verify_envelope","ok":true}"#;
+            let now = 1_760_000_000u64;
+            let env = crypto::SignedAgentEnvelope::seal_at(
+                &key,
+                "spiffe://local.archmatrix/l3/tank",
+                "tank",
+                now,
+                "aabbccddeeff001122334455",
+                payload,
+            );
+            let mut win = crypto::NonceReplayWindow::new(30);
+            let first_ok = env.verify(&key, payload, &mut win, now + 2).is_ok();
+            let replay_blocked = env.verify(&key, payload, &mut win, now + 3).is_err();
+            let mut win2 = crypto::NonceReplayWindow::new(30);
+            let tamper_blocked = env.verify(&key, b"tampered", &mut win2, now + 2).is_err();
+            let sha_ok = crypto::to_hex(&crypto::sha256(b"abc"))
+                == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+            let ok = first_ok && replay_blocked && tamper_blocked && sha_ok;
+            println!(
+                "{{\"status\":\"{}\",\"sha256_nist\":{},\"envelope_verified\":{},\"replay_blocked\":{},\"tamper_blocked\":{},\"spiffe_id\":\"{}\",\"elapsed_us\":{}}}",
+                if ok { "OK" } else { "FAIL" },
+                sha_ok,
+                first_ok,
+                replay_blocked,
+                tamper_blocked,
+                env.spiffe_id,
+                t0.elapsed().as_micros()
+            );
         }
         "bench" => {
             let iters = args.get(2).and_then(|s| s.parse::<usize>().ok()).unwrap_or(1000);
