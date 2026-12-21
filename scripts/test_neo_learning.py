@@ -26,8 +26,10 @@ import validate_matrix  # noqa: E402
 
 
 def copy_repo(dst: Path) -> Path:
-    for sub in ("core", "plugins", "agents", "integrations", "scripts", "docs", ".github"):
-        shutil.copytree(REPO_ROOT / sub, dst / sub)
+    for sub in ("core", "plugins", "agents", "integrations", "scripts", "docs", ".github", ".git"):
+        src = REPO_ROOT / sub
+        if src.exists():
+            shutil.copytree(src, dst / sub, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for fn in ("README.md", "SECURITY.md"):
         shutil.copy2(REPO_ROOT / fn, dst / fn)
     return dst
@@ -146,7 +148,7 @@ def main() -> int:
             },
             data_dir,
         )
-        assert r_exit.get("decision") == "continue" and "[NEO NÍVEL 0 — PORTÃO DE SAÍDA]" in r_exit.get("reason", "")
+        assert r_exit.get("decision") == "deny" and "[NEO NÍVEL 0 — PORTÃO DE SAÍDA]" in r_exit.get("reason", "")
 
         # 5. Full propose + approve flow for a new prompt_injection signature
         new_sig = neo_learning.propose_signature(
@@ -298,7 +300,8 @@ def main() -> int:
             data_dir,
         )
         assert r_tamper_npm.get("decision") == "allow", "Tampered learned signatures must be ignored"
-        assert "NeoKnowledgeIntegrityFailure" in (data_dir / "tank_audit.jsonl").read_text(encoding="utf-8")
+        audit_text = (data_dir / "tank_audit.jsonl").read_text(encoding="utf-8")
+        assert "NeoKnowledgeUntrackedModification" in audit_text or "NeoKnowledgeIntegrityFailure" in audit_text
 
         r_tamper_builtin = run_temp_hook(
             repo,

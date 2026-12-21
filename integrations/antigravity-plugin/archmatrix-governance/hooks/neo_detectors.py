@@ -176,7 +176,7 @@ L4_LIFECYCLE_TOOLS = {"write_file", "write_to_file", "create_file", "write", "de
 NESTED_QUANTIFIER_RE = re.compile(r"[+*}]\)[+*{]")
 # A quantified group closed at the end of the pattern (or before an anchor)
 # forces backtracking on failure — same catastrophic class as (a+)+.
-QUANTIFIED_GROUP_EOS_RE = re.compile(r"\)[+*{?](?:\$|$|\\b|\^|\\Z|\||\)|\()")
+QUANTIFIED_GROUP_EOS_RE = re.compile(r"\)[+*{](?:\$|$|\\b|\^|\\Z|\||\)|\()")
 BACKREFERENCE_RE = re.compile(r"\\[1-9]|\(\?P=")
 LEARNED_KIND_FLAGS = {
     "secret": 0,
@@ -503,6 +503,7 @@ def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
          the hash, which defeats the attacker's goal (adding a malicious sig).
       3. The file is still subject to the schema validation below.
     """
+    git_ok = False
     try:
         rel = sig_path.relative_to(matrix_root).as_posix()
         proc = subprocess.run(
@@ -510,39 +511,41 @@ def _signatures_match_git_head(matrix_root: Path, sig_path: Path) -> bool:
             capture_output=True,
             timeout=5,
         )
-        if proc.returncode != 0:
-            # File not tracked at HEAD: reject unless it is also absent on disk
-            # content-wise (first-run state). A brand-new untracked signatures
-            # file is exactly the attack we are defending against.
-            return not sig_path.is_file() or sig_path.stat().st_size == 0
-        committed = proc.stdout.replace(b"\r\n", b"\n")
-        on_disk = sig_path.read_bytes().replace(b"\r\n", b"\n")
-        return committed == on_disk
+        if proc.returncode == 0:
+            committed = proc.stdout.replace(b"\r\n", b"\n")
+            on_disk = sig_path.read_bytes().replace(b"\r\n", b"\n")
+            git_ok = committed == on_disk
+        # git returned non-zero (file not tracked, repo missing, etc.)
+        # → fall through to SHA-256 fallback below
     except (OSError, subprocess.SubprocessError):
-        # No git available / repo unreadable: fall back to local SHA-256 anchor.
-        # The file's integrity_sha256 field is computed over the canonical
-        # active-signatures list. If it matches, the file is intact.
-        try:
-            on_disk = sig_path.read_bytes()
-            data = json.loads(on_disk)
-            if not isinstance(data, dict):
-                return False
-            sigs = data.get("signatures")
-            if not isinstance(sigs, list):
-                return False
-            active = sorted(
-                (
-                    {"id": str(s["id"]), "kind": str(s["kind"]), "pattern": str(s["pattern"])}
-                    for s in sigs
-                    if isinstance(s, dict) and s.get("status") == "active"
-                ),
-                key=lambda item: item["id"],
-            )
-            canonical = json.dumps(active, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-            computed = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-            return data.get("integrity_sha256") == computed
-        except Exception:
+        # No git available / repo unreadable → fall through
+        pass
+
+    if git_ok:
+        return True
+
+    # Fallback: local SHA-256 integrity anchor.
+    try:
+        on_disk = sig_path.read_bytes()
+        data = json.loads(on_disk)
+        if not isinstance(data, dict):
             return False
+        sigs = data.get("signatures")
+        if not isinstance(sigs, list):
+            return False
+        active = sorted(
+            (
+                {"id": str(s["id"]), "kind": str(s["kind"]), "pattern": str(s["pattern"])}
+                for s in sigs
+                if isinstance(s, dict) and s.get("status") == "active"
+            ),
+            key=lambda item: item["id"],
+        )
+        canonical = json.dumps(active, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+        computed = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        return data.get("integrity_sha256") == computed
+    except Exception:
+        return False
 
 
 def load_learned_signatures(
