@@ -222,7 +222,7 @@ def main() -> int:
         src = tmp_path / "sources"
         setup_temp_repo(repo)
 
-        rules_file = tmp_path / "custom_rules.json"
+        rules_file = repo / "custom_rules.json"
         rules_file.write_text(
             json.dumps(
                 [
