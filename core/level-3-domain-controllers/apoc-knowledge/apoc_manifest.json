@@ -1,0 +1,38 @@
+{
+  "entity": "apoc",
+  "level": 3,
+  "role": "autonomous-pmo-and-roadmap-orchestrator",
+  "core_skill": "roadmap-orchestrator",
+  "runtime_script": "scripts/apoc_roadmap.py",
+  "templates_dir": "core/level-3-domain-controllers/apoc-knowledge/templates",
+  "decisions_log": "core/level-3-domain-controllers/apoc-knowledge/decisions_log.md",
+  "supported_project_types": [
+    "saas_web",
+    "automacao_ia",
+    "produto_fisico_ou_servico",
+    "custom"
+  ],
+  "state_machine": [
+    "BACKLOG",
+    "WAITING_DEPS",
+    "READY",
+    "IN_PROGRESS",
+    "NEEDS_REVIEW",
+    "REWORK_REQUIRED",
+    "BLOCKED_AGENT",
+    "BLOCKED_HUMAN",
+    "DONE",
+    "CANCELLED"
+  ],
+  "integrations": {
+    "trinity": "route_deviation_alerts",
+    "tank": "sipoc_progress_and_handoff_sync",
+    "keymaster": "human_gate_and_clearance_validation",
+    "bugs": "acceptance_criteria_and_rework_qa",
+    "smith": "downstream_containment_and_rollback",
+    "morpheus": "post_mortem_learning_protocol",
+    "oracle": "active_milestone_routing",
+    "neo": "entry_exit_payload_sanitization"
+  },
+  "protocol_version": "1.0.0"
+}

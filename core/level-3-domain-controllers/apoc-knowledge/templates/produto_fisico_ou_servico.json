@@ -1,0 +1,90 @@
+{
+  "project_type": "produto_fisico_ou_servico",
+  "title": "Physical Product, Engineering & Service Roadmap",
+  "description": "Roadmap for physical products, civil/MEP/BIM engineering works, budgets, and service delivery.",
+  "keywords": ["fisico", "obra", "engenharia", "bim", "ifc", "sinapi", "servico", "produto", "orcamento", "construcao", "fornecedor"],
+  "milestones": [
+    "M1_Escopo_Viabilidade",
+    "M2_Legal_Fornecedores",
+    "M3_Prototipo_Orcamento",
+    "M4_Execucao",
+    "M5_Entrega_Pos_Venda"
+  ],
+  "tasks": [
+    {
+      "id": "T-101",
+      "milestone": "M1_Escopo_Viabilidade",
+      "title": "Definir escopo técnico, requisitos normativos (ABNT) e viabilidade",
+      "owner_agent": "thompson",
+      "dependencies": [],
+      "blocking_downstream": ["T-201", "T-301"],
+      "priority": "CRITICAL",
+      "human_gate": true,
+      "expected_outputs": ["docs/escopo_tecnico.md"],
+      "acceptance_criteria": [
+        "Unidades explícitas, normas aplicáveis e PDRI inicial definidos",
+        "Critérios de aceite e restrições físicas documentados"
+      ]
+    },
+    {
+      "id": "T-201",
+      "milestone": "M2_Legal_Fornecedores",
+      "title": "Validar contratos, licenças, fornecedores e teto financeiro (NTE)",
+      "owner_agent": "niobe",
+      "dependencies": ["T-101"],
+      "blocking_downstream": ["T-401"],
+      "priority": "CRITICAL",
+      "human_gate": true,
+      "expected_outputs": ["docs/contratos_fornecedores.md"],
+      "acceptance_criteria": [
+        "Cláusulas PCO->CO e prevenção de pleitos revisadas",
+        "Teto financeiro e SLA de fornecedores formalizados"
+      ]
+    },
+    {
+      "id": "T-301",
+      "milestone": "M3_Prototipo_Orcamento",
+      "title": "Consolidar protótipo/projeto, quantitativos e orçamento base (EVM)",
+      "owner_agent": "jones",
+      "dependencies": ["T-101"],
+      "blocking_downstream": ["T-401"],
+      "priority": "HIGH",
+      "human_gate": true,
+      "expected_outputs": ["budget/orcamento_base.md"],
+      "acceptance_criteria": [
+        "Premissas numéricas, perdas/BDI e reservas de contingência declaradas",
+        "Baseline de custo e cronograma aprovada para frente"
+      ]
+    },
+    {
+      "id": "T-401",
+      "milestone": "M4_Execucao",
+      "title": "Executar entregas com inspeção de qualidade e controle de mudanças",
+      "owner_agent": "thompson",
+      "dependencies": ["T-201", "T-301"],
+      "blocking_downstream": ["T-501"],
+      "priority": "CRITICAL",
+      "human_gate": false,
+      "expected_outputs": ["docs/relatorio_execucao.md"],
+      "acceptance_criteria": [
+        "Checklist de conformidade técnica aprovado por Bugs",
+        "Desvios de custo/prazo (CPI/SPI) reportados via Tank"
+      ]
+    },
+    {
+      "id": "T-501",
+      "milestone": "M5_Entrega_Pos_Venda",
+      "title": "Realizar entrega formal, aceite final e registro de lições aprendidas",
+      "owner_agent": "johnson",
+      "dependencies": ["T-401"],
+      "blocking_downstream": [],
+      "priority": "HIGH",
+      "human_gate": true,
+      "expected_outputs": ["docs/termo_aceite.md"],
+      "acceptance_criteria": [
+        "Termo de aceite assinado sem pendências críticas abertas",
+        "Lições aprendidas encaminhadas ao Morpheus"
+      ]
+    }
+  ]
+}

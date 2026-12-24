@@ -492,6 +492,37 @@
       "ides_code_enforced": ["Git Hooks & CI (test_smith_containment.py)"],
       "ides_prompt_only": ["Antigravity", "Claude Code", "Cursor", "Windsurf", "Gemini CLI", "Codex"],
       "limitations": "Sondagem adversarial sob comando do Smith é orientada por protocolo; contenção, rollback e quarentena pós-achado são executados deterministicamente por smith_containment.py."
+    },
+    {
+      "id": "apoc",
+      "level": 3,
+      "spec_path": "core/level-3-domain-controllers/apoc.md",
+      "enforcement_type": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "transition_task"
+        },
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "ingest_task_report"
+        },
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "build_trinity_deviation_alert"
+        },
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "build_tank_progress_envelope"
+        },
+        {
+          "file": "scripts/test_apoc_roadmap.py",
+          "symbol": "test_rework_exhaustion_escalates_to_blocked_human_and_alerts_trinity"
+        }
+      ],
+      "ides_code_enforced": ["CLI (scripts/apoc_roadmap.py)", "CI (test_apoc_roadmap.py)"],
+      "ides_prompt_only": ["Cursor", "Windsurf", "Gemini CLI", "Codex"],
+      "limitations": "As transições de estado, human_gate, limite de retrabalho e alertas ROUTE_DEVIATION/SIPOC são impostos por scripts/apoc_roadmap.py; o disparo automático no chat depende da invocação da skill roadmap-orchestrator."
     }
   ],
   "rules": [
@@ -723,6 +754,30 @@
         {
           "file": "integrations/antigravity-plugin/archmatrix-governance/hooks/matrix_hook_engine.py",
           "symbol": "detect_parallel_tracks"
+        }
+      ]
+    },
+    {
+      "id": "rule-apoc-roadmap-state-machine",
+      "rule": "Orquestrar roadmaps em 10 estados com templates dedicados por tipo de projeto, bloqueando pulo de etapa, bypass de human_gate e retrabalho > 2 com alertas ROUTE_DEVIATION à Trinity e progresso SIPOC ao Tank.",
+      "owner": "apoc",
+      "enforcement_level": "code_enforced",
+      "mechanisms": [
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "transition_task"
+        },
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "ingest_task_report"
+        },
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "build_trinity_deviation_alert"
+        },
+        {
+          "file": "scripts/apoc_roadmap.py",
+          "symbol": "build_tank_progress_envelope"
         }
       ]
     },

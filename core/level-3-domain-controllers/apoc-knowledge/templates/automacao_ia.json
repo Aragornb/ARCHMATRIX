@@ -1,0 +1,90 @@
+{
+  "project_type": "automacao_ia",
+  "title": "AI Automation & Multi-Agent System Roadmap",
+  "description": "Roadmap for autonomous agents, LLM workflows, RAG pipelines, MCP integrations, and process automations.",
+  "keywords": ["ia", "ai", "llm", "agent", "agente", "automacao", "automation", "rag", "mcp", "prompt", "workflow"],
+  "milestones": [
+    "M1_Mapeamento_Processo",
+    "M2_Dados_APIs",
+    "M3_Desenvolvimento_Prompts",
+    "M4_Testes_Eval",
+    "M5_Deploy_Monitoramento"
+  ],
+  "tasks": [
+    {
+      "id": "T-101",
+      "milestone": "M1_Mapeamento_Processo",
+      "title": "Mapear processo AS-IS -> TO-BE, KPIs e limites de autonomia",
+      "owner_agent": "johnson",
+      "dependencies": [],
+      "blocking_downstream": ["T-201"],
+      "priority": "CRITICAL",
+      "human_gate": true,
+      "expected_outputs": ["docs/process_map.md"],
+      "acceptance_criteria": [
+        "Dono do processo, entradas, saídas e KPIs definidos",
+        "Limites de ação autônoma e pontos HITL especificados"
+      ]
+    },
+    {
+      "id": "T-201",
+      "milestone": "M2_Dados_APIs",
+      "title": "Auditar fontes de dados, contratos de API/MCP e permissões PoLP",
+      "owner_agent": "keymaster",
+      "dependencies": ["T-101"],
+      "blocking_downstream": ["T-301"],
+      "priority": "CRITICAL",
+      "human_gate": false,
+      "expected_outputs": ["docs/data_and_permissions.md"],
+      "acceptance_criteria": [
+        "Fontes classificadas por tier T1-T4 e LGPD verificada",
+        "allowed_tools mínimos definidos; zero chaves no contexto do LLM"
+      ]
+    },
+    {
+      "id": "T-301",
+      "milestone": "M3_Desenvolvimento_Prompts",
+      "title": "Implementar agentes, prompts, contratos SIPOC e guardrails de runtime",
+      "owner_agent": "cypher",
+      "dependencies": ["T-201"],
+      "blocking_downstream": ["T-401"],
+      "priority": "CRITICAL",
+      "human_gate": false,
+      "expected_outputs": ["src/", "prompts/"],
+      "acceptance_criteria": [
+        "Separação estrita entre instruções de sistema e dados não confiáveis",
+        "Timeouts, retries limitados e fallback seguro implementados"
+      ]
+    },
+    {
+      "id": "T-401",
+      "milestone": "M4_Testes_Eval",
+      "title": "Executar eval de precisão, testes de prompt injection e regressão",
+      "owner_agent": "bugs",
+      "dependencies": ["T-301"],
+      "blocking_downstream": ["T-501"],
+      "priority": "CRITICAL",
+      "human_gate": false,
+      "expected_outputs": ["docs/eval_report.md"],
+      "acceptance_criteria": [
+        "Bateria Swarm contra prompt injection, bypass e vazamento aprovada",
+        "Métricas TP/FP/TN/FN ou acurácia registradas contra baseline"
+      ]
+    },
+    {
+      "id": "T-501",
+      "milestone": "M5_Deploy_Monitoramento",
+      "title": "Publicar automação com telemetria de custo, drift e rollback",
+      "owner_agent": "cypher",
+      "dependencies": ["T-401"],
+      "blocking_downstream": [],
+      "priority": "CRITICAL",
+      "human_gate": true,
+      "expected_outputs": ["docs/monitoring_runbook.md"],
+      "acceptance_criteria": [
+        "Alertas de latência, erro e custo de tokens configurados",
+        "Procedimento de contenção/quarentena testado com Smith"
+      ]
+    }
+  ]
+}

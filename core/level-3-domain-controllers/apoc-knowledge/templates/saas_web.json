@@ -1,0 +1,138 @@
+{
+  "project_type": "saas_web",
+  "title": "SaaS & Web Application Roadmap",
+  "description": "End-to-end roadmap for web applications, SaaS platforms, APIs, and subscription products.",
+  "keywords": ["saas", "web", "app", "api", "frontend", "backend", "stripe", "dashboard", "nextjs", "react"],
+  "milestones": [
+    "M1_Concepcao",
+    "M2_Legal_Fiscal",
+    "M3_Arquitetura_UX",
+    "M4_Engenharia",
+    "M5_Deploy_Observabilidade",
+    "M6_Go_To_Market",
+    "M7_Operacao"
+  ],
+  "tasks": [
+    {
+      "id": "T-101",
+      "milestone": "M1_Concepcao",
+      "title": "Definir problema, escopo, métricas de sucesso e público-alvo",
+      "owner_agent": "johnson",
+      "dependencies": [],
+      "blocking_downstream": ["T-201", "T-301"],
+      "priority": "CRITICAL",
+      "human_gate": true,
+      "expected_outputs": ["docs/prd.md"],
+      "acceptance_criteria": [
+        "Problema mensurável e critério de sucesso declarados",
+        "Escopo mínimo (MVP) e itens fora de escopo listados"
+      ]
+    },
+    {
+      "id": "T-201",
+      "milestone": "M2_Legal_Fiscal",
+      "title": "Elaborar Política de Privacidade, Termos de Uso (LGPD) e premissas fiscais",
+      "owner_agent": "niobe",
+      "dependencies": ["T-101"],
+      "blocking_downstream": ["T-501"],
+      "priority": "CRITICAL",
+      "human_gate": true,
+      "expected_outputs": ["legal/politica_privacidade.md", "legal/termos_de_uso.md"],
+      "acceptance_criteria": [
+        "Base legal LGPD explicitada para cada dado coletado",
+        "Canal de contato do DPO/encarregado informado",
+        "Cláusula de cancelamento e reembolso definida"
+      ]
+    },
+    {
+      "id": "T-301",
+      "milestone": "M3_Arquitetura_UX",
+      "title": "Definir arquitetura resiliente, modelo de dados e direção visual Unslop",
+      "owner_agent": "merovingian",
+      "dependencies": ["T-101"],
+      "blocking_downstream": ["T-401"],
+      "priority": "HIGH",
+      "human_gate": false,
+      "expected_outputs": ["docs/architecture.md", "docs/ui_direction.md"],
+      "acceptance_criteria": [
+        "Fluxo principal e wireframes aprovados",
+        "Contratos de API e estratégia de timeout/idempotência definidos"
+      ]
+    },
+    {
+      "id": "T-401",
+      "milestone": "M4_Engenharia",
+      "title": "Implementar MVP, segurança (21 defesas Vibe-Coded) e suíte de testes",
+      "owner_agent": "cypher",
+      "dependencies": ["T-301"],
+      "blocking_downstream": ["T-402"],
+      "priority": "CRITICAL",
+      "human_gate": false,
+      "expected_outputs": ["src/", "tests/"],
+      "acceptance_criteria": [
+        "Testes unitários e de integração passando",
+        "Zero achados CRITICAL/HIGH no scan de segurança"
+      ]
+    },
+    {
+      "id": "T-402",
+      "milestone": "M4_Engenharia",
+      "title": "Executar auditoria QA, testes adversariais e revisão criptográfica",
+      "owner_agent": "bugs",
+      "dependencies": ["T-401"],
+      "blocking_downstream": ["T-501"],
+      "priority": "CRITICAL",
+      "human_gate": false,
+      "expected_outputs": ["docs/qa_security_report.md"],
+      "acceptance_criteria": [
+        "Validação Swarm (auth, IDOR, CSRF, SSRF, replay) concluída",
+        "Nenhum segredo exposto no repositório ou logs"
+      ]
+    },
+    {
+      "id": "T-501",
+      "milestone": "M5_Deploy_Observabilidade",
+      "title": "Publicar em produção com CI/CD, health checks, rollback e monitoramento",
+      "owner_agent": "cypher",
+      "dependencies": ["T-201", "T-402"],
+      "blocking_downstream": ["T-601"],
+      "priority": "CRITICAL",
+      "human_gate": true,
+      "expected_outputs": ["ci/pipeline.yml", "docs/runbook.md"],
+      "acceptance_criteria": [
+        "Pipeline bloqueia merge em falha de teste ou secret scan",
+        "Rollback rápido documentado e testado"
+      ]
+    },
+    {
+      "id": "T-601",
+      "milestone": "M6_Go_To_Market",
+      "title": "Executar lançamento, comunicação e métricas de aquisição",
+      "owner_agent": "brown",
+      "dependencies": ["T-501"],
+      "blocking_downstream": ["T-701"],
+      "priority": "MEDIUM",
+      "human_gate": false,
+      "expected_outputs": ["marketing/launch_plan.md"],
+      "acceptance_criteria": [
+        "Posicionamento ICP e materiais com fontes verificadas",
+        "KPIs de conversão configurados"
+      ]
+    },
+    {
+      "id": "T-701",
+      "milestone": "M7_Operacao",
+      "title": "Acompanhar custos, SLA, feedbacks e ciclo PDCA de evolução",
+      "owner_agent": "jones",
+      "dependencies": ["T-601"],
+      "blocking_downstream": [],
+      "priority": "MEDIUM",
+      "human_gate": false,
+      "expected_outputs": ["docs/operations_review.md"],
+      "acceptance_criteria": [
+        "Custos/EVM acompanhados com alertas de desvio",
+        "Backlog de melhorias priorizado com donos definidos"
+      ]
+    }
+  ]
+}

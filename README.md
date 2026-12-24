@@ -25,7 +25,7 @@
   - Measured benchmark (Windows): **14.1× faster cold-start** (`20.34 ms` Rust vs `285.59 ms` Python), **`4.24 µs`** per in-process `pre-tool-use` evaluation, **`27 µs`** static security scan.
 - **Token-Economical Routing (`Oracle` & `Architect` — Level 1):** queries lightweight `_registry.json` indexes before loading full `SKILL.md` / `AGENT.md` instructions.
 - **Governance & Continuous Evolution (`Morpheus`, `Trinity`, `Smith` — Level 2):** enforces domain boundaries, Git rollback/quarantine, and continuous learning (`lessons-learned.md` + `manifest.json`).
-- **Sector Coordination (`Tank`, `Keymaster`, `Bugs`, `Swarm`, `Mouse`, `Twins` + 8 Domain Controllers — Level 3):** normalizes handoffs, validates `allowed_tools` permissions, runs red-team probes, and integrates consulting-grade problem solving & sourcing rules inspired by [`brianlee0113/hire-your-mck`](https://github.com/brianlee0113/hire-your-mck).
+- **Sector Coordination (`Tank`, `Keymaster`, `Bugs`, `Swarm`, `Mouse`, `Twins`, `Apoc` + 8 Domain Controllers — Level 3):** normalizes handoffs, validates `allowed_tools` permissions, runs red-team probes, orchestrates autonomous roadmaps via `Apoc` + `roadmap-orchestrator` templates (`core/level-3-domain-controllers/apoc-knowledge/templates/`), and integrates consulting-grade problem solving & sourcing rules inspired by [`brianlee0113/hire-your-mck`](https://github.com/brianlee0113/hire-your-mck).
 
 ---
 
